@@ -1,0 +1,937 @@
+{
+  "minecraft": "26.3",
+  "entries": [
+    {"type": "ALLAY", "variant": null, "baby": false, "layer": "minecraft:allay#main",
+     "pivot": [0.0, 4.506, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 4.506, -2.5], "to": [2.5, 9.506, 2.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.506, 0.0]}
+     ]},
+    {"type": "ARMADILLO", "variant": null, "baby": false, "layer": "minecraft:armadillo#main",
+     "pivot": [0.0, 5.016, -7.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head_cube", "from": [-1.5, 1.016, -8.0], "to": [1.5, 6.016, -6.0], "rotation": [0.1951, 0.0, 0.0, 0.9808], "pivot": [0.0, 5.016, -7.0]},
+       {"part": "left_ear_cube", "from": [-3.5, 4.016, -7.6], "to": [-1.5, 9.016, -7.6], "rotation": [-0.0855, -0.1943, 0.017, 0.9771], "pivot": [-1.5, 6.016, -7.6]},
+       {"part": "right_ear_cube", "from": [1.5, 4.016, -7.6], "to": [3.5, 9.016, -7.6], "rotation": [-0.0855, 0.1943, -0.017, 0.9771], "pivot": [1.5, 6.016, -7.6]}
+     ]},
+    {"type": "ARMADILLO", "variant": null, "baby": true, "layer": "minecraft:armadillo_baby#main",
+     "pivot": [0.0, 4.016, -2.7], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head_cube", "from": [-1.0, 4.016, -6.7], "to": [1.0, 6.016, -2.7], "rotation": [-0.3624, 0.0, 0.0, 0.932], "pivot": [0.0, 4.016, -2.7]},
+       {"part": "left_ear", "from": [-2.8, 4.2879, -4.2724], "to": [-0.8, 7.2879, -4.2724], "rotation": [-0.1533, -0.0616, 0.0097, 0.9862], "pivot": [-1.0, 5.2879, -4.2724]},
+       {"part": "right_ear", "from": [0.8, 4.2879, -4.2724], "to": [2.8, 7.2879, -4.2724], "rotation": [-0.1533, 0.0616, -0.0097, 0.9862], "pivot": [1.0, 5.2879, -4.2724]}
+     ]},
+    {"type": "AXOLOTL", "variant": null, "baby": false, "layer": "minecraft:axolotl#main",
+     "pivot": [0.0, 4.516, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.001, 2.515, -9.001], "to": [4.001, 7.517, -3.999], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.516, -4.0]},
+       {"part": "left_gills", "from": [3.999, 2.515, -5.001], "to": [7.001, 9.517, -4.999], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.0, 4.516, -5.0]},
+       {"part": "right_gills", "from": [-7.001, 2.515, -5.001], "to": [-3.999, 9.517, -4.999], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-4.0, 4.516, -5.0]},
+       {"part": "top_gills", "from": [-4.001, 7.515, -5.001], "to": [4.001, 10.517, -4.999], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.516, -5.0]}
+     ]},
+    {"type": "AXOLOTL", "variant": null, "baby": true, "layer": "minecraft:axolotl_baby#main",
+     "pivot": [0.0, 1.016, -1.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 0.016, -5.0], "to": [3.0, 3.016, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 1.016, -1.0]},
+       {"part": "left_gills", "from": [-6.0, 0.016, -3.0], "to": [-3.0, 5.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-3.0, 1.516, -3.0]},
+       {"part": "right_gills", "from": [3.0, 0.016, -3.0], "to": [6.0, 5.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [3.0, 1.516, -3.0]},
+       {"part": "top_gills", "from": [-3.0, 3.016, -3.0], "to": [3.0, 6.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 3.016, -3.0]}
+     ]},
+    {"type": "BAT", "variant": null, "baby": false, "layer": "minecraft:bat#main",
+     "pivot": [0.0, 7.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 7.016, -1.0], "to": [2.0, 10.016, 1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.016, 0.0]},
+       {"part": "left_ear", "from": [-4.0, 8.016, 0.0], "to": [-1.0, 13.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.1, 10.016, 0.0]},
+       {"part": "right_ear", "from": [1.0, 8.016, 0.0], "to": [4.0, 13.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.5, 9.016, 0.0]}
+     ]},
+    {"type": "BLAZE", "variant": null, "baby": false, "layer": "minecraft:blaze#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 20.016, -4.0], "to": [4.0, 28.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "BOGGED", "variant": null, "baby": false, "layer": "minecraft:bogged#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 32.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "brown_mushroom_1", "from": [0.0, 31.016, -3.0], "to": [6.0, 35.016, -3.0], "rotation": [0.0, -0.3827, 0.0, 0.9239], "pivot": [3.0, 32.016, -3.0]},
+       {"part": "brown_mushroom_2", "from": [0.0, 31.016, -3.0], "to": [6.0, 35.016, -3.0], "rotation": [0.0, -0.9239, 0.0, 0.3827], "pivot": [3.0, 32.016, -3.0]},
+       {"part": "brown_mushroom_3", "from": [-1.0, 25.016, 4.0], "to": [5.0, 29.016, 4.0], "rotation": [0.6533, 0.2706, 0.2706, 0.6533], "pivot": [2.0, 25.016, 4.0]},
+       {"part": "brown_mushroom_4", "from": [-1.0, 25.016, 4.0], "to": [5.0, 29.016, 4.0], "rotation": [0.2706, 0.6533, 0.6533, 0.2706], "pivot": [2.0, 25.016, 4.0]},
+       {"part": "red_mushroom_1", "from": [-6.0, 31.016, 3.0], "to": [0.0, 35.016, 3.0], "rotation": [0.0, -0.3827, 0.0, 0.9239], "pivot": [-3.0, 32.016, 3.0]},
+       {"part": "red_mushroom_2", "from": [-6.0, 31.016, 3.0], "to": [0.0, 35.016, 3.0], "rotation": [0.0, -0.9239, 0.0, 0.3827], "pivot": [-3.0, 32.016, 3.0]}
+     ]},
+    {"type": "BREEZE", "variant": null, "baby": false, "layer": "minecraft:breeze#main",
+     "pivot": [0.0, 20.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 22.016, -4.2], "to": [5.0, 25.016, -0.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, 0.0]},
+       {"part": "head", "from": [-4.0, 20.016, -4.0], "to": [4.0, 28.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, 0.0]},
+       {"part": "eyes", "from": [-5.0, 22.016, -4.2], "to": [5.0, 25.016, -0.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, 0.0]},
+       {"part": "eyes", "from": [-4.0, 20.016, -4.0], "to": [4.0, 28.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, 0.0]}
+     ]},
+    {"type": "CAMEL", "variant": null, "baby": false, "layer": "minecraft:camel#main",
+     "pivot": [0.0, 23.016, -10.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 22.016, -25.0], "to": [3.5, 30.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-3.5, 30.016, -25.0], "to": [3.5, 44.016, -18.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-2.5, 39.016, -31.0], "to": [2.5, 44.016, -25.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "left_ear", "from": [-5.0, 42.516, -20.5], "to": [-2.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.5, 44.016, -19.5]},
+       {"part": "right_ear", "from": [2.0, 42.516, -20.5], "to": [5.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.5, 44.016, -19.5]}
+     ]},
+    {"type": "CAMEL", "variant": null, "baby": true, "layer": "minecraft:camel_baby#main",
+     "pivot": [0.0, 16.016, -7.5], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 14.016, -15.0], "to": [2.5, 19.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.016, -7.5]},
+       {"part": "head", "from": [-2.5, 19.016, -15.0], "to": [2.5, 28.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.016, -7.5]},
+       {"part": "head", "from": [-2.5, 24.016, -18.0], "to": [2.5, 28.016, -15.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.016, -7.5]},
+       {"part": "left_ear", "from": [-5.5, 26.516, -12.5], "to": [-2.5, 27.516, -10.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.5, 27.016, -11.5]},
+       {"part": "right_ear", "from": [2.5, 26.516, -12.5], "to": [5.5, 27.516, -10.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.5, 27.016, -11.5]}
+     ]},
+    {"type": "CAMEL_HUSK", "variant": null, "baby": false, "layer": "minecraft:camel#main",
+     "pivot": [0.0, 23.016, -10.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 22.016, -25.0], "to": [3.5, 30.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-3.5, 30.016, -25.0], "to": [3.5, 44.016, -18.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-2.5, 39.016, -31.0], "to": [2.5, 44.016, -25.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "left_ear", "from": [-5.0, 42.516, -20.5], "to": [-2.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.5, 44.016, -19.5]},
+       {"part": "right_ear", "from": [2.0, 42.516, -20.5], "to": [5.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.5, 44.016, -19.5]}
+     ]},
+    {"type": "CAMEL_HUSK", "variant": null, "baby": true, "layer": "minecraft:camel#main",
+     "pivot": [0.0, 23.016, -10.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 22.016, -25.0], "to": [3.5, 30.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-3.5, 30.016, -25.0], "to": [3.5, 44.016, -18.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "head", "from": [-2.5, 39.016, -31.0], "to": [2.5, 44.016, -25.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 23.016, -10.0]},
+       {"part": "left_ear", "from": [-5.0, 42.516, -20.5], "to": [-2.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.5, 44.016, -19.5]},
+       {"part": "right_ear", "from": [2.0, 42.516, -20.5], "to": [5.0, 43.516, -18.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.5, 44.016, -19.5]}
+     ]},
+    {"type": "CAT", "variant": null, "baby": false, "layer": "minecraft:cat#main",
+     "pivot": [0.0, 7.2128, -7.2], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 5.6128, -9.6], "to": [2.0, 8.8128, -5.6], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.2128, -7.2]},
+       {"part": "head", "from": [-1.2, 5.6136, -10.4], "to": [1.2, 7.2136, -8.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.2128, -7.2]},
+       {"part": "head", "from": [0.8, 8.8128, -7.2], "to": [1.6, 9.6128, -5.6], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.2128, -7.2]},
+       {"part": "head", "from": [-1.6, 8.8128, -7.2], "to": [-0.8, 9.6128, -5.6], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.2128, -7.2]}
+     ]},
+    {"type": "CAT", "variant": null, "baby": true, "layer": "minecraft:cat_baby#main",
+     "pivot": [0.0, 4.016, -3.125], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 3.016, -6.0], "to": [2.5, 7.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [1.0, 7.016, -4.0], "to": [2.0, 8.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [-2.0, 7.016, -4.0], "to": [-1.0, 8.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [-1.5, 3.016, -7.0], "to": [1.5, 5.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]}
+     ]},
+    {"type": "CAVE_SPIDER", "variant": null, "baby": false, "layer": "minecraft:cave_spider#main",
+     "pivot": [0.0, 6.3112, -2.1], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.8, 3.5112, -7.7], "to": [2.8, 9.1112, -2.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.3112, -2.1]}
+     ]},
+    {"type": "CHICKEN", "variant": "cold", "baby": false, "layer": "minecraft:cold_chicken#main",
+     "pivot": [0.0, 9.016, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 9.016, -6.0], "to": [2.0, 15.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "head", "from": [-3.0, 13.016, -6.015], "to": [3.0, 16.016, -2.015], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "beak", "from": [-2.0, 11.016, -8.0], "to": [2.0, 13.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "red_thing", "from": [-1.0, 9.016, -7.0], "to": [1.0, 11.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]}
+     ]},
+    {"type": "CHICKEN", "variant": "temperate", "baby": false, "layer": "minecraft:chicken#main",
+     "pivot": [0.0, 9.016, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 9.016, -6.0], "to": [2.0, 15.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "beak", "from": [-2.0, 11.016, -8.0], "to": [2.0, 13.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "red_thing", "from": [-1.0, 9.016, -7.0], "to": [1.0, 11.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]}
+     ]},
+    {"type": "CHICKEN", "variant": "warm", "baby": false, "layer": "minecraft:chicken#main",
+     "pivot": [0.0, 9.016, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 9.016, -6.0], "to": [2.0, 15.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "beak", "from": [-2.0, 11.016, -8.0], "to": [2.0, 13.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]},
+       {"part": "red_thing", "from": [-1.0, 9.016, -7.0], "to": [1.0, 11.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]}
+     ]},
+    {"type": "COD", "variant": null, "baby": false, "layer": "minecraft:cod#main",
+     "pivot": [0.0, 2.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.0, 0.016, -3.0], "to": [1.0, 4.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 2.016, 0.0]}
+     ]},
+    {"type": "COPPER_GOLEM", "variant": null, "baby": false, "layer": "minecraft:copper_golem#main",
+     "pivot": [0.0, 11.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.015, 11.001, -5.015], "to": [4.015, 16.031, 5.015], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, 0.0]},
+       {"part": "head", "from": [-1.0, 10.016, -6.0], "to": [1.0, 13.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, 0.0]},
+       {"part": "head", "from": [-0.985, 16.031, -0.985], "to": [0.985, 20.001, 0.985], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, 0.0]},
+       {"part": "head", "from": [-1.985, 20.031, -1.985], "to": [1.985, 24.001, 1.985], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, 0.0]}
+     ]},
+    {"type": "COW", "variant": "cold", "baby": false, "layer": "minecraft:cold_cow#main",
+     "pivot": [0.0, 20.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 16.016, -14.0], "to": [4.0, 24.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-3.0, 16.016, -15.0], "to": [3.0, 19.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "left_horn", "from": [-6.0, 19.516, -13.5], "to": [-4.0, 25.516, -11.5], "rotation": [-0.7071, 0.0, 0.0, 0.7071], "pivot": [-5.5, 22.516, -13.0]},
+       {"part": "right_horn", "from": [4.0, 21.016, -12.0], "to": [6.0, 27.016, -10.0], "rotation": [-0.7071, 0.0, 0.0, 0.7071], "pivot": [4.5, 22.516, -11.5]}
+     ]},
+    {"type": "COW", "variant": "cold", "baby": true, "layer": "minecraft:cold_cow_baby#main",
+     "pivot": [0.0, 10.447, -5.1667], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -10.0], "to": [3.0, 15.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-4.0, 14.016, -9.0], "to": [-3.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [3.0, 14.016, -9.0], "to": [4.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-2.0, 9.016, -11.0], "to": [2.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]}
+     ]},
+    {"type": "COW", "variant": "temperate", "baby": false, "layer": "minecraft:cow#main",
+     "pivot": [0.0, 20.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 16.016, -14.0], "to": [4.0, 24.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-3.0, 16.016, -15.0], "to": [3.0, 19.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [4.0, 22.016, -13.0], "to": [5.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-5.0, 22.016, -13.0], "to": [-4.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]}
+     ]},
+    {"type": "COW", "variant": "temperate", "baby": true, "layer": "minecraft:cow_baby#main",
+     "pivot": [0.0, 10.447, -5.1667], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -10.0], "to": [3.0, 15.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-4.0, 14.016, -9.0], "to": [-3.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [3.0, 14.016, -9.0], "to": [4.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-2.0, 9.016, -11.0], "to": [2.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]}
+     ]},
+    {"type": "COW", "variant": "warm", "baby": false, "layer": "minecraft:warm_cow#main",
+     "pivot": [0.0, 20.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 16.016, -14.0], "to": [4.0, 24.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-3.0, 16.016, -15.0], "to": [3.0, 19.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [4.0, 21.016, -13.0], "to": [8.0, 23.016, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [6.0, 23.016, -13.0], "to": [8.0, 25.016, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-8.0, 21.016, -13.0], "to": [-4.0, 23.016, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-8.0, 23.016, -13.0], "to": [-6.0, 25.016, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]}
+     ]},
+    {"type": "COW", "variant": "warm", "baby": true, "layer": "minecraft:warm_cow_baby#main",
+     "pivot": [0.0, 10.447, -5.1667], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -10.0], "to": [3.0, 15.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-4.0, 14.016, -9.0], "to": [-3.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [3.0, 14.016, -9.0], "to": [4.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-2.0, 9.016, -11.0], "to": [2.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]}
+     ]},
+    {"type": "CREAKING", "variant": null, "baby": false, "layer": "minecraft:creaking#main",
+     "pivot": [4.0, 30.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [1.0, 30.016, -3.0], "to": [7.0, 40.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.0, 30.016, 0.0]},
+       {"part": "head", "from": [1.0, 40.016, -3.0], "to": [7.0, 43.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.0, 30.016, 0.0]},
+       {"part": "head", "from": [-8.0, 29.016, 0.0], "to": [1.0, 43.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.0, 30.016, 0.0]},
+       {"part": "head", "from": [7.0, 30.016, 0.0], "to": [16.0, 44.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.0, 30.016, 0.0]}
+     ]},
+    {"type": "CREEPER", "variant": null, "baby": false, "layer": "minecraft:creeper#main",
+     "pivot": [0.0, 18.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 18.016, -4.0], "to": [4.0, 26.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.016, 0.0]}
+     ]},
+    {"type": "DOLPHIN", "variant": null, "baby": false, "layer": "minecraft:dolphin#main",
+     "pivot": [0.0, 6.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 2.016, -11.0], "to": [4.0, 9.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.016, -8.0]},
+       {"part": "nose", "from": [-1.0, 2.016, -15.0], "to": [1.0, 4.016, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.016, -8.0]}
+     ]},
+    {"type": "DOLPHIN", "variant": null, "baby": true, "layer": "minecraft:dolphin_baby#main",
+     "pivot": [0.0, 1.516, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 0.016, -8.0], "to": [3.0, 5.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 1.516, -4.0]},
+       {"part": "nose", "from": [-1.0, 0.016, -10.0], "to": [1.0, 2.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 1.016, -8.0]}
+     ]},
+    {"type": "DONKEY", "variant": null, "baby": false, "layer": "minecraft:donkey#main",
+     "pivot": [0.0, 17.4139, -10.44], "restRotation": [-0.2588, 0.0, 0.0, 0.9659], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.61, 22.6339, -12.18], "to": [2.61, 26.9839, -6.09], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.4139, -10.44]},
+       {"part": "left_ear", "from": [-1.9575, 26.1139, -6.96], "to": [-0.2175, 32.2039, -6.09], "rotation": [-0.1294, -0.017, 0.1294, 0.983], "pivot": [-1.0875, 26.1139, -6.96]},
+       {"part": "right_ear", "from": [0.2175, 26.1139, -6.96], "to": [1.9575, 32.2039, -6.09], "rotation": [-0.1294, 0.017, -0.1294, 0.983], "pivot": [1.0875, 26.1139, -6.96]}
+     ]},
+    {"type": "DONKEY", "variant": null, "baby": true, "layer": "minecraft:donkey_baby#main",
+     "pivot": [-1.0, 18.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head_r1", "from": [-3.0, 18.616, -15.4], "to": [3.0, 22.616, -6.4], "rotation": [-0.1951, 0.0, 0.0, 0.9808], "pivot": [-1.0, 19.016, -7.0]},
+       {"part": "left_ear", "from": [-3.0, 21.016, -9.3], "to": [-1.0, 28.016, -8.3], "rotation": [-0.2309, -0.0565, 0.2309, 0.9435], "pivot": [-3.0, 21.516, -9.0]},
+       {"part": "right_ear", "from": [1.0, 21.016, -9.3], "to": [3.0, 28.016, -8.3], "rotation": [-0.2309, 0.0565, -0.2309, 0.9435], "pivot": [1.0, 21.516, -9.0]}
+     ]},
+    {"type": "DROWNED", "variant": null, "baby": false, "layer": "minecraft:drowned#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 32.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "DROWNED", "variant": null, "baby": true, "layer": "minecraft:drowned_baby#main",
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
+       {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
+     ]},
+    {"type": "ELDER_GUARDIAN", "variant": null, "baby": false, "layer": "minecraft:elder_guardian#main",
+     "pivot": [0.0, 56.4376, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-14.1, 4.7376, -18.8], "to": [14.1, 32.9376, 18.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "head", "from": [14.1, 4.7376, -14.1], "to": [18.8, 32.9376, 14.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "head", "from": [-18.8, 4.7376, -14.1], "to": [-14.1, 32.9376, 14.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "head", "from": [-14.1, 32.9376, -14.1], "to": [14.1, 37.6376, 14.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "head", "from": [-14.1, 0.0376, -14.1], "to": [14.1, 4.7376, 14.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "eye", "from": [-2.35, 16.4876, -19.3875], "to": [2.35, 21.1876, -17.0375], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, -19.3875]},
+       {"part": "spike0", "from": [-2.35, 27.2506, 16.638], "to": [2.35, 48.4006, 21.338], "rotation": [0.3827, 0.0, 0.0, 0.9239], "pivot": [0.0, 37.8256, 18.988]},
+       {"part": "spike1", "from": [-2.35, 27.1642, -21.2516], "to": [2.35, 48.3142, -16.5516], "rotation": [-0.3827, 0.0, 0.0, 0.9239], "pivot": [0.0, 37.7392, -18.9016]},
+       {"part": "spike10", "from": [-20.9922, -10.3796, -2.35], "to": [-16.2922, 10.7704, 2.35], "rotation": [0.0, 0.0, 0.9239, 0.3827], "pivot": [-18.6422, 0.1954, 0.0]},
+       {"part": "spike11", "from": [16.4508, -10.5382, -2.35], "to": [21.1508, 10.6118, 2.35], "rotation": [0.0, 0.0, -0.9239, 0.3827], "pivot": [18.8008, 0.0368, 0.0]},
+       {"part": "spike2", "from": [-21.0718, 26.9844, -2.35], "to": [-16.3718, 48.1344, 2.35], "rotation": [0.0, 0.0, 0.3827, 0.9239], "pivot": [-18.7218, 37.5594, 0.0]},
+       {"part": "spike3", "from": [16.2639, 26.8765, -2.35], "to": [20.9639, 48.0265, 2.35], "rotation": [0.0, 0.0, -0.3827, 0.9239], "pivot": [18.6139, 37.4515, 0.0]},
+       {"part": "spike4", "from": [16.3271, 8.2626, -21.0271], "to": [21.0271, 29.4126, -16.3271], "rotation": [-0.6533, -0.2706, -0.2706, 0.6533], "pivot": [18.6771, 18.8376, -18.6771]},
+       {"part": "spike5", "from": [-21.2033, 8.2626, -21.2033], "to": [-16.5033, 29.4126, -16.5033], "rotation": [-0.6533, 0.2706, 0.2706, 0.6533], "pivot": [-18.8533, 18.8376, -18.8533]},
+       {"part": "spike6", "from": [-21.3305, 8.2626, 16.6305], "to": [-16.6305, 29.4126, 21.3305], "rotation": [-0.2706, 0.6533, 0.6533, 0.2706], "pivot": [-18.9805, 18.8376, 18.9805]},
+       {"part": "spike7", "from": [16.5917, 8.2626, 16.5917], "to": [21.2917, 29.4126, 21.2917], "rotation": [-0.2706, -0.6533, -0.6533, 0.2706], "pivot": [18.9417, 18.8376, 18.9417]},
+       {"part": "spike8", "from": [-2.35, -10.51, 16.4226], "to": [2.35, 10.64, 21.1226], "rotation": [0.9239, 0.0, 0.0, 0.3827], "pivot": [0.0, 0.065, 18.7726]},
+       {"part": "spike9", "from": [-2.35, -10.3661, -20.9787], "to": [2.35, 10.7839, -16.2787], "rotation": [-0.9239, 0.0, 0.0, 0.3827], "pivot": [0.0, 0.2089, -18.6287]},
+       {"part": "tail0", "from": [-4.7, 14.1376, 16.45], "to": [4.7, 23.5376, 35.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 56.4376, 0.0]},
+       {"part": "tail1", "from": [-3.525, 15.3126, 32.9], "to": [3.525, 22.3626, 49.35], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [3.525, 55.2626, 32.9]},
+       {"part": "tail2", "from": [-2.35, 16.4876, 47.0], "to": [2.35, 21.1876, 61.1], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.35, 54.0876, 47.0]},
+       {"part": "tail2", "from": [-2.35, 8.2626, 54.05], "to": [0.0, 29.4126, 75.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.35, 54.0876, 47.0]}
+     ]},
+    {"type": "ENDERMAN", "variant": null, "baby": false, "layer": "minecraft:enderman#main",
+     "pivot": [0.0, 37.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 37.016, -4.0], "to": [4.0, 45.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 37.016, 0.0]},
+       {"part": "hat", "from": [-3.5, 37.516, -3.5], "to": [3.5, 44.516, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 37.016, 0.0]}
+     ]},
+    {"type": "EVOKER", "variant": null, "baby": false, "layer": "minecraft:evoker#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.1719, 20.2181, -4.1719], "to": [4.1719, 32.3119, 4.1719], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "FOX", "variant": null, "baby": false, "layer": "minecraft:fox#main",
+     "pivot": [1.0, 7.516, -3.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 3.516, -8.0], "to": [4.0, 9.516, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 7.516, -3.0]},
+       {"part": "left_ear", "from": [-4.0, 9.516, -7.0], "to": [-2.0, 11.516, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 7.516, -3.0]},
+       {"part": "nose", "from": [-2.0, 3.506, -11.0], "to": [2.0, 5.506, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 7.516, -3.0]},
+       {"part": "right_ear", "from": [2.0, 9.516, -7.0], "to": [4.0, 11.516, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 7.516, -3.0]}
+     ]},
+    {"type": "FOX", "variant": null, "baby": true, "layer": "minecraft:fox_baby#main",
+     "pivot": [0.0, 5.891, 0.125], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 3.016, -5.0], "to": [3.0, 8.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.891, 0.125]},
+       {"part": "head", "from": [-1.0, 3.016, -7.0], "to": [1.0, 5.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.891, 0.125]},
+       {"part": "head", "from": [1.0, 8.016, -4.0], "to": [3.0, 10.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.891, 0.125]},
+       {"part": "head", "from": [-3.0, 8.016, -4.0], "to": [-1.0, 10.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.891, 0.125]}
+     ]},
+    {"type": "FROG", "variant": null, "baby": false, "layer": "minecraft:frog#main",
+     "pivot": [0.0, 4.016, 3.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 5.016, -4.0], "to": [3.5, 5.016, 5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, 3.0]},
+       {"part": "head", "from": [-3.5, 3.016, -4.0], "to": [3.5, 6.016, 5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, 3.0]},
+       {"part": "left_eye", "from": [-3.5, 6.016, -3.0], "to": [-0.5, 8.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.0, 7.016, -1.5]},
+       {"part": "right_eye", "from": [0.5, 6.016, -3.0], "to": [3.5, 8.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.0, 7.016, -1.5]}
+     ]},
+    {"type": "FROG", "variant": null, "baby": true, "layer": "minecraft:frog#main",
+     "pivot": [0.0, 4.016, 3.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 5.016, -4.0], "to": [3.5, 5.016, 5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, 3.0]},
+       {"part": "head", "from": [-3.5, 3.016, -4.0], "to": [3.5, 6.016, 5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, 3.0]},
+       {"part": "left_eye", "from": [-3.5, 6.016, -3.0], "to": [-0.5, 8.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.0, 7.016, -1.5]},
+       {"part": "right_eye", "from": [0.5, 6.016, -3.0], "to": [3.5, 8.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.0, 7.016, -1.5]}
+     ]},
+    {"type": "GIANT", "variant": null, "baby": false, "layer": "minecraft:giant#main",
+     "pivot": [0.0, 144.096, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-24.0, 144.096, -24.0], "to": [24.0, 192.096, 24.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 144.096, 0.0]},
+       {"part": "hat", "from": [-27.0, 141.096, -27.0], "to": [27.0, 195.096, 27.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 144.096, 0.0]}
+     ]},
+    {"type": "GOAT", "variant": null, "baby": false, "layer": "minecraft:goat#main",
+     "pivot": [-1.0, 10.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [2.0, 19.016, -10.0], "to": [5.0, 21.016, -9.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
+       {"part": "head", "from": [-6.0, 19.016, -10.0], "to": [-3.0, 21.016, -9.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
+       {"part": "head", "from": [-0.5, 6.016, -14.0], "to": [-0.5, 13.016, -9.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
+       {"part": "left_horn", "from": [-2.99, 19.016, -10.0], "to": [-0.99, 26.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
+       {"part": "nose", "from": [-3.0, 15.016, -16.0], "to": [2.0, 22.016, -6.0], "rotation": [-0.4617, 0.0, 0.0, 0.887], "pivot": [-1.0, 18.016, -8.0]},
+       {"part": "right_horn", "from": [-0.01, 19.016, -10.0], "to": [1.99, 26.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]}
+     ]},
+    {"type": "GOAT", "variant": null, "baby": true, "layer": "minecraft:goat_baby#main",
+     "pivot": [0.0, 8.516, -3.0], "restRotation": [-0.2164, 0.0, 0.0, 0.9763], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 8.3286, -8.1548], "to": [2.0, 12.3286, -2.1548], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.516, -3.0]},
+       {"part": "HeadMain", "from": [-2.0, 8.3286, -8.1548], "to": [2.0, 12.3286, -2.1548], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.8286, -4.1548]},
+       {"part": "left_ear", "from": [-3.7, 10.3286, -3.3548], "to": [-1.7, 11.3286, -2.3548], "rotation": [0.0, -0.2588, 0.0, 0.9659], "pivot": [-1.7, 10.8286, -2.8548]},
+       {"part": "left_horn", "from": [-1.5, 12.516, -4.0], "to": [-0.5, 14.516, -3.0], "rotation": [0.1951, 0.0, 0.0, 0.9808], "pivot": [1.5, 10.016, -4.0]},
+       {"part": "right_ear", "from": [1.7, 10.3286, -3.3548], "to": [3.7, 11.3286, -2.3548], "rotation": [0.0, 0.2588, 0.0, 0.9659], "pivot": [1.7, 10.8286, -2.8548]},
+       {"part": "right_horn", "from": [0.5, 12.516, -4.0], "to": [1.5, 14.516, -3.0], "rotation": [0.1951, 0.0, 0.0, 0.9808], "pivot": [1.5, 10.016, -4.0]}
+     ]},
+    {"type": "GUARDIAN", "variant": null, "baby": false, "layer": "minecraft:guardian#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-6.0, 2.016, -8.0], "to": [6.0, 14.016, 8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [6.0, 2.016, -6.0], "to": [8.0, 14.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-8.0, 2.016, -6.0], "to": [-6.0, 14.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-6.0, 14.016, -6.0], "to": [6.0, 16.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-6.0, 0.016, -6.0], "to": [6.0, 2.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "eye", "from": [-1.0, 7.016, -8.25], "to": [1.0, 9.016, -7.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, -8.25]},
+       {"part": "spike0", "from": [-1.0, 11.596, 7.08], "to": [1.0, 20.596, 9.08], "rotation": [0.3827, 0.0, 0.0, 0.9239], "pivot": [0.0, 16.096, 8.08]},
+       {"part": "spike1", "from": [-1.0, 11.5592, -9.0432], "to": [1.0, 20.5592, -7.0432], "rotation": [-0.3827, 0.0, 0.0, 0.9239], "pivot": [0.0, 16.0592, -8.0432]},
+       {"part": "spike10", "from": [-8.9329, -4.4169, -1.0], "to": [-6.9329, 4.5831, 1.0], "rotation": [0.0, 0.0, 0.9239, 0.3827], "pivot": [-7.9329, 0.0831, 0.0]},
+       {"part": "spike11", "from": [7.0004, -4.4844, -1.0], "to": [9.0004, 4.5156, 1.0], "rotation": [0.0, 0.0, -0.9239, 0.3827], "pivot": [8.0004, 0.0156, 0.0]},
+       {"part": "spike2", "from": [-8.9667, 11.4827, -1.0], "to": [-6.9667, 20.4827, 1.0], "rotation": [0.0, 0.0, 0.3827, 0.9239], "pivot": [-7.9667, 15.9827, 0.0]},
+       {"part": "spike3", "from": [6.9208, 11.4368, -1.0], "to": [8.9208, 20.4368, 1.0], "rotation": [0.0, 0.0, -0.3827, 0.9239], "pivot": [7.9208, 15.9368, 0.0]},
+       {"part": "spike4", "from": [6.9477, 3.516, -8.9477], "to": [8.9477, 12.516, -6.9477], "rotation": [-0.6533, -0.2706, -0.2706, 0.6533], "pivot": [7.9477, 8.016, -7.9477]},
+       {"part": "spike5", "from": [-9.0227, 3.516, -9.0227], "to": [-7.0227, 12.516, -7.0227], "rotation": [-0.6533, 0.2706, 0.2706, 0.6533], "pivot": [-8.0227, 8.016, -8.0227]},
+       {"part": "spike6", "from": [-9.0768, 3.516, 7.0768], "to": [-7.0768, 12.516, 9.0768], "rotation": [-0.2706, 0.6533, 0.6533, 0.2706], "pivot": [-8.0768, 8.016, 8.0768]},
+       {"part": "spike7", "from": [7.0603, 3.516, 7.0603], "to": [9.0603, 12.516, 9.0603], "rotation": [-0.2706, -0.6533, -0.6533, 0.2706], "pivot": [8.0603, 8.016, 8.0603]},
+       {"part": "spike8", "from": [-1.0, -4.4724, 6.9884], "to": [1.0, 4.5276, 8.9884], "rotation": [0.9239, 0.0, 0.0, 0.3827], "pivot": [0.0, 0.0276, 7.9884]},
+       {"part": "spike9", "from": [-1.0, -4.4111, -8.9271], "to": [1.0, 4.5889, -6.9271], "rotation": [-0.9239, 0.0, 0.0, 0.3827], "pivot": [0.0, 0.0889, -7.9271]},
+       {"part": "tail0", "from": [-2.0, 6.016, 7.0], "to": [2.0, 10.016, 15.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "tail1", "from": [-1.5, 6.516, 14.0], "to": [1.5, 9.516, 21.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.5, 23.516, 14.0]},
+       {"part": "tail2", "from": [-1.0, 7.016, 20.0], "to": [1.0, 9.016, 26.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 23.016, 20.0]},
+       {"part": "tail2", "from": [-1.0, 3.516, 23.0], "to": [0.0, 12.516, 32.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 23.016, 20.0]}
+     ]},
+    {"type": "HOGLIN", "variant": null, "baby": false, "layer": "minecraft:hoglin#main",
+     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-7.0, 19.016, -31.0], "to": [7.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.016, -12.0]},
+       {"part": "left_ear", "from": [-12.0, 24.016, -17.0], "to": [-6.0, 25.016, -13.0], "rotation": [0.0, 0.0, 0.342, 0.9397], "pivot": [-6.0, 24.016, -15.0]},
+       {"part": "left_horn", "from": [-8.0, 20.016, -25.0], "to": [-6.0, 31.016, -23.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-7.0, 20.016, -24.0]},
+       {"part": "right_ear", "from": [6.0, 24.016, -17.0], "to": [12.0, 25.016, -13.0], "rotation": [0.0, 0.0, -0.342, 0.9397], "pivot": [6.0, 24.016, -15.0]},
+       {"part": "right_horn", "from": [6.0, 20.016, -25.0], "to": [8.0, 31.016, -23.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [7.0, 20.016, -24.0]}
+     ]},
+    {"type": "HOGLIN", "variant": null, "baby": true, "layer": "minecraft:hoglin_baby#main",
+     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 9.2765, -17.547], "to": [5.0, 13.2765, -5.547], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "head", "from": [5.0, 10.1141, -15.4879], "to": [7.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "head", "from": [-7.0, 10.1141, -15.4879], "to": [-5.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "left_ear", "from": [-10.1, 11.516, -10.5], "to": [-4.1, 12.516, -6.5], "rotation": [0.0, 0.0, 0.4226, 0.9063], "pivot": [-5.0, 12.016, -8.5]},
+       {"part": "right_ear", "from": [4.1, 11.516, -10.5], "to": [10.1, 12.516, -6.5], "rotation": [0.0, 0.0, -0.4226, 0.9063], "pivot": [5.0, 12.016, -8.5]}
+     ]},
+    {"type": "HORSE", "variant": null, "baby": false, "layer": "minecraft:horse#main",
+     "pivot": [0.0, 22.0176, -13.2], "restRotation": [-0.2588, 0.0, 0.0, 0.9659], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.3, 28.6176, -15.4], "to": [3.3, 34.1176, -7.7], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.0176, -13.2]},
+       {"part": "left_ear", "from": [-2.8039, 33.0187, -8.7989], "to": [-0.6061, 36.3165, -7.7011], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.0176, -13.2]},
+       {"part": "right_ear", "from": [0.6061, 33.0187, -8.7989], "to": [2.8039, 36.3165, -7.7011], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.0176, -13.2]}
+     ]},
+    {"type": "HORSE", "variant": null, "baby": true, "layer": "minecraft:horse_baby#main",
+     "pivot": [0.0, 18.8038, -9.713], "restRotation": [-0.3007, 0.0, 0.0, 0.9537], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 18.7522, -16.418], "to": [3.0, 22.7522, -7.418], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.8038, -9.713]},
+       {"part": "left_ear", "from": [-3.0, 22.5522, -8.5679], "to": [-1.0, 25.5522, -7.5679], "rotation": [0.0, 0.0, 0.1305, 0.9914], "pivot": [-2.0, 23.0522, -7.7679]},
+       {"part": "right_ear", "from": [1.0, 22.5522, -8.568], "to": [3.0, 25.5522, -7.568], "rotation": [0.0, 0.0, -0.1305, 0.9914], "pivot": [2.0, 23.0522, -8.068]}
+     ]},
+    {"type": "HUSK", "variant": null, "baby": false, "layer": "minecraft:husk#main",
+     "pivot": [0.0, 25.517, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.25, 25.517, -4.25], "to": [4.25, 34.017, 4.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 25.517, 0.0]},
+       {"part": "hat", "from": [-4.7812, 24.9858, -4.7812], "to": [4.7813, 34.5483, 4.7813], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 25.517, 0.0]}
+     ]},
+    {"type": "HUSK", "variant": null, "baby": true, "layer": "minecraft:husk_baby#main",
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
+       {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
+     ]},
+    {"type": "ILLUSIONER", "variant": null, "baby": false, "layer": "minecraft:illusioner#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.1719, 20.2181, -4.1719], "to": [4.1719, 32.3119, 4.1719], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "IRON_GOLEM", "variant": null, "baby": false, "layer": "minecraft:iron_golem#main",
+     "pivot": [0.0, 31.016, -2.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 33.016, -7.5], "to": [4.0, 43.016, 0.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 31.016, -2.0]},
+       {"part": "head", "from": [-1.0, 32.016, -9.5], "to": [1.0, 36.016, -7.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 31.016, -2.0]}
+     ]},
+    {"type": "LLAMA", "variant": null, "baby": false, "layer": "minecraft:llama#main",
+     "pivot": [0.0, 17.016, -6.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 27.016, -16.0], "to": [2.0, 31.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [-4.0, 15.016, -12.0], "to": [4.0, 33.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [1.0, 33.016, -10.0], "to": [4.0, 36.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [-4.0, 33.016, -10.0], "to": [-1.0, 36.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]}
+     ]},
+    {"type": "LLAMA", "variant": null, "baby": true, "layer": "minecraft:llama_baby#main",
+     "pivot": [0.0, 12.016, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 10.016, -8.0], "to": [3.0, 21.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [-1.5, 16.016, -11.0], "to": [1.5, 19.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [-2.5, 21.016, -7.0], "to": [-0.5, 23.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [0.5, 21.016, -7.0], "to": [2.5, 23.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]}
+     ]},
+    {"type": "MOOSHROOM", "variant": null, "baby": false, "layer": "minecraft:mooshroom#main",
+     "pivot": [0.0, 20.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 16.016, -14.0], "to": [4.0, 24.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-3.0, 16.016, -15.0], "to": [3.0, 19.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [4.0, 22.016, -13.0], "to": [5.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]},
+       {"part": "head", "from": [-5.0, 22.016, -13.0], "to": [-4.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -8.0]}
+     ]},
+    {"type": "MOOSHROOM", "variant": null, "baby": true, "layer": "minecraft:mooshroom_baby#main",
+     "pivot": [0.0, 10.447, -5.1667], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -10.0], "to": [3.0, 15.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-4.0, 14.016, -9.0], "to": [-3.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [3.0, 14.016, -9.0], "to": [4.0, 16.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]},
+       {"part": "head", "from": [-2.0, 9.016, -11.0], "to": [2.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.447, -5.1667]}
+     ]},
+    {"type": "MULE", "variant": null, "baby": false, "layer": "minecraft:mule#main",
+     "pivot": [0.0, 18.4147, -11.04], "restRotation": [-0.2588, 0.0, 0.0, 0.9659], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.76, 23.9347, -12.88], "to": [2.76, 28.5347, -6.44], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.4147, -11.04]},
+       {"part": "left_ear", "from": [-2.07, 27.6147, -7.36], "to": [-0.23, 34.0547, -6.44], "rotation": [-0.1294, -0.017, 0.1294, 0.983], "pivot": [-1.15, 27.6147, -7.36]},
+       {"part": "right_ear", "from": [0.23, 27.6147, -7.36], "to": [2.07, 34.0547, -6.44], "rotation": [-0.1294, 0.017, -0.1294, 0.983], "pivot": [1.15, 27.6147, -7.36]}
+     ]},
+    {"type": "MULE", "variant": null, "baby": true, "layer": "minecraft:mule_baby#main",
+     "pivot": [-1.0, 18.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head_r1", "from": [-3.0, 18.616, -15.4], "to": [3.0, 22.616, -6.4], "rotation": [-0.1951, 0.0, 0.0, 0.9808], "pivot": [-1.0, 19.016, -7.0]},
+       {"part": "left_ear", "from": [-3.0, 21.016, -9.3], "to": [-1.0, 28.016, -8.3], "rotation": [-0.2309, -0.0565, 0.2309, 0.9435], "pivot": [-3.0, 21.516, -9.0]},
+       {"part": "right_ear", "from": [1.0, 21.016, -9.3], "to": [3.0, 28.016, -8.3], "rotation": [-0.2309, 0.0565, -0.2309, 0.9435], "pivot": [1.0, 21.516, -9.0]}
+     ]},
+    {"type": "OCELOT", "variant": null, "baby": false, "layer": "minecraft:ocelot#main",
+     "pivot": [0.0, 9.016, -9.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 7.016, -12.0], "to": [2.5, 11.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -9.0]},
+       {"part": "head", "from": [-1.5, 7.017, -13.0], "to": [1.5, 9.017, -11.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -9.0]},
+       {"part": "head", "from": [1.0, 11.016, -9.0], "to": [2.0, 12.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -9.0]},
+       {"part": "head", "from": [-2.0, 11.016, -9.0], "to": [-1.0, 12.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -9.0]}
+     ]},
+    {"type": "OCELOT", "variant": null, "baby": true, "layer": "minecraft:ocelot_baby#main",
+     "pivot": [0.0, 4.016, -3.125], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 3.016, -6.0], "to": [2.5, 7.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [1.0, 7.016, -4.0], "to": [2.0, 8.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [-2.0, 7.016, -4.0], "to": [-1.0, 8.016, -2.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]},
+       {"part": "head", "from": [-1.5, 3.016, -7.0], "to": [1.5, 5.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -3.125]}
+     ]},
+    {"type": "PANDA", "variant": null, "baby": false, "layer": "minecraft:panda#main",
+     "pivot": [0.0, 12.516, -17.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-6.5, 7.516, -21.0], "to": [6.5, 17.516, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -17.0]},
+       {"part": "head", "from": [-3.5, 7.516, -23.0], "to": [3.5, 12.516, -21.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -17.0]},
+       {"part": "head", "from": [-8.5, 16.516, -18.0], "to": [-3.5, 20.516, -17.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -17.0]},
+       {"part": "head", "from": [3.5, 16.516, -18.0], "to": [8.5, 20.516, -17.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -17.0]}
+     ]},
+    {"type": "PANDA", "variant": null, "baby": true, "layer": "minecraft:panda_baby#main",
+     "pivot": [0.0, 5.016, -3.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 2.016, -8.0], "to": [3.5, 8.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -3.0]},
+       {"part": "head", "from": [-2.0, 2.016, -9.0], "to": [2.0, 4.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -3.0]},
+       {"part": "head", "from": [1.5, 6.016, -6.5], "to": [4.5, 9.016, -5.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -3.0]},
+       {"part": "head", "from": [-4.5, 6.016, -6.5], "to": [-1.5, 9.016, -5.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -3.0]}
+     ]},
+    {"type": "PARCHED", "variant": null, "baby": false, "layer": "minecraft:parched#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-4.2, 23.816, -4.2], "to": [4.2, 32.216, 4.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "PARROT", "variant": null, "baby": false, "layer": "minecraft:parrot#main",
+     "pivot": [0.0, 8.326, -2.76], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.0, 6.826, -3.76], "to": [1.0, 9.826, -1.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.326, -2.76]},
+       {"part": "beak1", "from": [-0.5, 7.826, -4.76], "to": [0.5, 9.826, -3.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.826, -4.26]},
+       {"part": "beak2", "from": [-0.5, 8.076, -5.71], "to": [0.5, 10.076, -4.71], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.076, -5.21]},
+       {"part": "feather", "from": [0.0, 9.476, -4.61], "to": [0.0, 14.476, -0.61], "rotation": [0.1105, 0.0, 0.0, 0.9939], "pivot": [0.0, 10.476, -2.61]},
+       {"part": "head2", "from": [-1.0, 9.826, -5.76], "to": [1.0, 10.826, -1.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.326, -3.76]}
+     ]},
+    {"type": "PARROT", "variant": null, "baby": true, "layer": "minecraft:parrot#main",
+     "pivot": [0.0, 8.326, -2.76], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.0, 6.826, -3.76], "to": [1.0, 9.826, -1.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.326, -2.76]},
+       {"part": "beak1", "from": [-0.5, 7.826, -4.76], "to": [0.5, 9.826, -3.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.826, -4.26]},
+       {"part": "beak2", "from": [-0.5, 8.076, -5.71], "to": [0.5, 10.076, -4.71], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.076, -5.21]},
+       {"part": "feather", "from": [0.0, 9.476, -4.61], "to": [0.0, 14.476, -0.61], "rotation": [0.1105, 0.0, 0.0, 0.9939], "pivot": [0.0, 10.476, -2.61]},
+       {"part": "head2", "from": [-1.0, 9.826, -5.76], "to": [1.0, 10.826, -1.76], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.326, -3.76]}
+     ]},
+    {"type": "PIG", "variant": "cold", "baby": false, "layer": "minecraft:cold_pig#main",
+     "pivot": [0.0, 12.016, -6.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 8.016, -14.0], "to": [4.0, 16.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]},
+       {"part": "head", "from": [-2.0, 9.016, -15.0], "to": [2.0, 12.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]}
+     ]},
+    {"type": "PIG", "variant": "cold", "baby": true, "layer": "minecraft:pig_baby#main",
+     "pivot": [0.0, 5.016, -2.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.525, 3.991, -7.025], "to": [3.525, 10.041, -0.975], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]},
+       {"part": "head", "from": [-1.515, 4.976, -8.015], "to": [1.515, 7.006, -6.985], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]}
+     ]},
+    {"type": "PIG", "variant": "temperate", "baby": false, "layer": "minecraft:pig#main",
+     "pivot": [0.0, 12.016, -6.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 8.016, -14.0], "to": [4.0, 16.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]},
+       {"part": "head", "from": [-2.0, 9.016, -15.0], "to": [2.0, 12.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]}
+     ]},
+    {"type": "PIG", "variant": "temperate", "baby": true, "layer": "minecraft:pig_baby#main",
+     "pivot": [0.0, 5.016, -2.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.525, 3.991, -7.025], "to": [3.525, 10.041, -0.975], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]},
+       {"part": "head", "from": [-1.515, 4.976, -8.015], "to": [1.515, 7.006, -6.985], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]}
+     ]},
+    {"type": "PIG", "variant": "warm", "baby": false, "layer": "minecraft:pig#main",
+     "pivot": [0.0, 12.016, -6.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 8.016, -14.0], "to": [4.0, 16.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]},
+       {"part": "head", "from": [-2.0, 9.016, -15.0], "to": [2.0, 12.016, -14.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -6.0]}
+     ]},
+    {"type": "PIG", "variant": "warm", "baby": true, "layer": "minecraft:pig_baby#main",
+     "pivot": [0.0, 5.016, -2.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.525, 3.991, -7.025], "to": [3.525, 10.041, -0.975], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]},
+       {"part": "head", "from": [-1.515, 4.976, -8.015], "to": [1.515, 7.006, -6.985], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -2.0]}
+     ]},
+    {"type": "PIGLIN", "variant": null, "baby": false, "layer": "minecraft:piglin#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 24.016, -4.0], "to": [5.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-2.0, 24.016, -5.0], "to": [2.0, 28.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-3.0, 24.016, -5.0], "to": [-2.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [2.0, 24.016, -5.0], "to": [3.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "left_ear", "from": [-5.5, 25.016, -2.0], "to": [-4.5, 30.016, 2.0], "rotation": [0.0, 0.0, -0.2588, 0.9659], "pivot": [-4.5, 30.016, 0.0]},
+       {"part": "right_ear", "from": [4.5, 25.016, -2.0], "to": [5.5, 30.016, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [4.5, 30.016, 0.0]}
+     ]},
+    {"type": "PIGLIN", "variant": null, "baby": true, "layer": "minecraft:piglin_baby#main",
+     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-1.5, 9.016, -4.5], "to": [1.5, 12.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
+       {"part": "head", "from": [-4.5, 9.016, -3.5], "to": [4.5, 15.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
+       {"part": "left_ear_r1", "from": [-5.7, 8.266, -2.0], "to": [-4.7, 14.266, 2.0], "rotation": [0.0, 0.0, -0.3007, 0.9537], "pivot": [-5.2, 11.266, 0.0]},
+       {"part": "right_ear_r1", "from": [4.7, 8.266, -2.0], "to": [5.7, 14.266, 2.0], "rotation": [0.0, 0.0, 0.3007, 0.9537], "pivot": [5.2, 11.266, 0.0]}
+     ]},
+    {"type": "PIGLIN_BRUTE", "variant": null, "baby": false, "layer": "minecraft:piglin_brute#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 24.016, -4.0], "to": [5.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-2.0, 24.016, -5.0], "to": [2.0, 28.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-3.0, 24.016, -5.0], "to": [-2.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [2.0, 24.016, -5.0], "to": [3.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "left_ear", "from": [-5.5, 25.016, -2.0], "to": [-4.5, 30.016, 2.0], "rotation": [0.0, 0.0, -0.2588, 0.9659], "pivot": [-4.5, 30.016, 0.0]},
+       {"part": "right_ear", "from": [4.5, 25.016, -2.0], "to": [5.5, 30.016, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [4.5, 30.016, 0.0]}
+     ]},
+    {"type": "PIGLIN_BRUTE", "variant": null, "baby": true, "layer": "minecraft:piglin_brute#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 24.016, -4.0], "to": [5.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-2.0, 24.016, -5.0], "to": [2.0, 28.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-3.0, 24.016, -5.0], "to": [-2.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [2.0, 24.016, -5.0], "to": [3.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "left_ear", "from": [-5.5, 25.016, -2.0], "to": [-4.5, 30.016, 2.0], "rotation": [0.0, 0.0, -0.2588, 0.9659], "pivot": [-4.5, 30.016, 0.0]},
+       {"part": "right_ear", "from": [4.5, 25.016, -2.0], "to": [5.5, 30.016, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [4.5, 30.016, 0.0]}
+     ]},
+    {"type": "PILLAGER", "variant": null, "baby": false, "layer": "minecraft:pillager#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.1719, 20.2181, -4.1719], "to": [4.1719, 32.3119, 4.1719], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "POLAR_BEAR", "variant": null, "baby": false, "layer": "minecraft:polar_bear#main",
+     "pivot": [0.0, 16.8192, -19.2], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.2, 12.0192, -22.8], "to": [4.2, 20.4192, -14.4], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.8192, -19.2]},
+       {"part": "head", "from": [-3.0, 12.0192, -26.4], "to": [3.0, 15.6192, -22.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.8192, -19.2]},
+       {"part": "head", "from": [3.0, 19.2192, -20.4], "to": [5.4, 21.6192, -19.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.8192, -19.2]},
+       {"part": "head", "from": [-5.4, 19.2192, -20.4], "to": [-3.0, 21.6192, -19.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 16.8192, -19.2]}
+     ]},
+    {"type": "POLAR_BEAR", "variant": null, "baby": true, "layer": "minecraft:polar_bear_baby#main",
+     "pivot": [0.0, 5.391, -5.75], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 3.016, -10.0], "to": [3.0, 8.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.391, -5.75]},
+       {"part": "head", "from": [-2.0, 3.016, -12.0], "to": [2.0, 5.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.391, -5.75]},
+       {"part": "head", "from": [2.0, 7.016, -8.5], "to": [4.0, 9.016, -7.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.391, -5.75]},
+       {"part": "head", "from": [-4.0, 7.016, -8.5], "to": [-2.0, 9.016, -7.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.391, -5.75]}
+     ]},
+    {"type": "RABBIT", "variant": null, "baby": false, "layer": "minecraft:rabbit#main",
+     "pivot": [0.0, 9.0139, -1.4776], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 7.0139, -5.4776], "to": [2.5, 12.0139, -0.4776], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.0139, -1.4776]},
+       {"part": "left_ear", "from": [-2.5, 12.0139, -2.4776], "to": [-0.5, 17.0139, -1.4776], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.5, 12.721, -2.3563]},
+       {"part": "right_ear", "from": [0.5, 12.0139, -2.4776], "to": [2.5, 17.0139, -1.4776], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.5, 12.721, -2.3563]}
+     ]},
+    {"type": "RABBIT", "variant": null, "baby": true, "layer": "minecraft:rabbit_baby#main",
+     "pivot": [0.0, 6.016, -1.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 5.016, -4.0], "to": [2.5, 9.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.016, -1.0]},
+       {"part": "left_ear", "from": [-2.5, 9.016, -2.0], "to": [-0.5, 13.016, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.5, 9.516, -1.5]},
+       {"part": "right_ear", "from": [0.5, 9.016, -2.0], "to": [2.5, 13.016, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.5, 9.516, -1.5]}
+     ]},
+    {"type": "RAVAGER", "variant": null, "baby": false, "layer": "minecraft:ravager#main",
+     "pivot": [0.0, 15.016, -11.5], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-8.0, 15.016, -25.5], "to": [8.0, 35.016, -9.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 15.016, -11.5]},
+       {"part": "head", "from": [-2.0, 13.016, -29.5], "to": [2.0, 21.016, -25.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 15.016, -11.5]},
+       {"part": "left_horn", "from": [-10.0, 29.016, -21.5], "to": [-8.0, 43.016, -17.5], "rotation": [-0.5225, 0.0, 0.0, 0.8526], "pivot": [-8.0, 29.016, -19.5]},
+       {"part": "mouth", "from": [-8.0, 14.016, -25.5], "to": [8.0, 17.016, -9.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -9.5]},
+       {"part": "right_horn", "from": [8.0, 29.016, -21.5], "to": [10.0, 43.016, -17.5], "rotation": [-0.5225, 0.0, 0.0, 0.8526], "pivot": [10.0, 29.016, -19.5]}
+     ]},
+    {"type": "SALMON", "variant": "large", "baby": false, "layer": "minecraft:salmon_large#main",
+     "pivot": [0.0, 6.024, -10.8], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.5, 3.024, -15.3], "to": [1.5, 9.024, -10.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.024, -10.8]}
+     ]},
+    {"type": "SALMON", "variant": "medium", "baby": false, "layer": "minecraft:salmon#main",
+     "pivot": [0.0, 4.016, -7.2], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.0, 2.016, -10.2], "to": [1.0, 6.016, -7.2], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 4.016, -7.2]}
+     ]},
+    {"type": "SALMON", "variant": "small", "baby": false, "layer": "minecraft:salmon_small#main",
+     "pivot": [0.0, 2.008, -3.6], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-0.5, 1.008, -5.1], "to": [0.5, 3.008, -3.6], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 2.008, -3.6]}
+     ]},
+    {"type": "SHEEP", "variant": null, "baby": false, "layer": "minecraft:sheep#main",
+     "pivot": [0.0, 18.016, -8.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 16.016, -14.0], "to": [3.0, 22.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.016, -8.0]}
+     ]},
+    {"type": "SHEEP", "variant": null, "baby": true, "layer": "minecraft:sheep_baby#main",
+     "pivot": [0.0, 8.516, -2.5], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 8.016, -6.0], "to": [2.5, 13.016, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.516, -2.5]}
+     ]},
+    {"type": "SKELETON", "variant": null, "baby": false, "layer": "minecraft:skeleton#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 32.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "SKELETON_HORSE", "variant": null, "baby": false, "layer": "minecraft:skeleton_horse#main",
+     "pivot": [0.0, 20.016, -12.0], "restRotation": [-0.2588, 0.0, 0.0, 0.9659], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 26.016, -14.0], "to": [3.0, 31.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]},
+       {"part": "left_ear", "from": [-2.549, 30.017, -7.999], "to": [-0.551, 33.015, -7.001], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]},
+       {"part": "right_ear", "from": [0.551, 30.017, -7.999], "to": [2.549, 33.015, -7.001], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]}
+     ]},
+    {"type": "SKELETON_HORSE", "variant": null, "baby": true, "layer": "minecraft:skeleton_horse_baby#main",
+     "pivot": [0.0, 18.8038, -9.713], "restRotation": [-0.3007, 0.0, 0.0, 0.9537], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 18.7522, -16.418], "to": [3.0, 22.7522, -7.418], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.8038, -9.713]},
+       {"part": "left_ear", "from": [-3.0, 22.5522, -8.5679], "to": [-1.0, 25.5522, -7.5679], "rotation": [0.0, 0.0, 0.1305, 0.9914], "pivot": [-2.0, 23.0522, -7.7679]},
+       {"part": "right_ear", "from": [1.0, 22.5522, -8.568], "to": [3.0, 25.5522, -7.568], "rotation": [0.0, 0.0, -0.1305, 0.9914], "pivot": [2.0, 23.0522, -8.068]}
+     ]},
+    {"type": "SNIFFER", "variant": null, "baby": false, "layer": "minecraft:sniffer#main",
+     "pivot": [0.0, 12.516, -19.48], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-6.5, 2.016, -30.98], "to": [6.5, 20.016, -19.98], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -19.48]},
+       {"part": "head", "from": [-6.5, 5.016, -30.98], "to": [6.5, 5.016, -19.98], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, -19.48]},
+       {"part": "left_ear", "from": [-7.51, 1.016, -26.99], "to": [-6.51, 20.016, -19.99], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-6.51, 20.016, -23.99]},
+       {"part": "lower_beak", "from": [-6.5, 5.016, -39.98], "to": [6.5, 17.016, -30.98], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.016, -31.98]},
+       {"part": "nose", "from": [-6.5, 17.016, -39.98], "to": [6.5, 19.016, -30.98], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -30.98]},
+       {"part": "right_ear", "from": [6.51, 1.016, -26.99], "to": [7.51, 20.016, -19.99], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [6.51, 20.016, -23.99]}
+     ]},
+    {"type": "SNIFFER", "variant": null, "baby": true, "layer": "minecraft:sniffer_baby#main",
+     "pivot": [0.0, 7.766, -9.5], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 3.016, -17.0], "to": [5.0, 12.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.766, -9.5]},
+       {"part": "head", "from": [-5.0, 4.016, -17.0], "to": [5.0, 4.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 7.766, -9.5]},
+       {"part": "left_ear", "from": [-6.0, 1.016, -13.0], "to": [-5.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-5.0, 12.016, -11.0]},
+       {"part": "lower_beak", "from": [-5.0, 4.016, -21.0], "to": [5.0, 9.016, -17.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.516, -19.0]},
+       {"part": "nose", "from": [-5.0, 9.016, -21.0], "to": [5.0, 12.016, -17.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -19.0]},
+       {"part": "right_ear", "from": [5.0, 1.016, -13.0], "to": [6.0, 12.016, -10.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [5.0, 12.016, -11.0]}
+     ]},
+    {"type": "SNOW_GOLEM", "variant": null, "baby": false, "layer": "minecraft:snow_golem#main",
+     "pivot": [0.0, 20.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.5, 20.516, -3.5], "to": [3.5, 27.516, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, 0.0]}
+     ]},
+    {"type": "SPIDER", "variant": null, "baby": false, "layer": "minecraft:spider#main",
+     "pivot": [0.0, 9.016, -3.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 5.016, -11.0], "to": [4.0, 13.016, -3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -3.0]}
+     ]},
+    {"type": "STRAY", "variant": null, "baby": false, "layer": "minecraft:stray#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 32.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "TRADER_LLAMA", "variant": null, "baby": false, "layer": "minecraft:trader_llama#main",
+     "pivot": [0.0, 17.016, -6.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.0, 27.016, -16.0], "to": [2.0, 31.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [-4.0, 15.016, -12.0], "to": [4.0, 33.016, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [1.0, 33.016, -10.0], "to": [4.0, 36.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]},
+       {"part": "head", "from": [-4.0, 33.016, -10.0], "to": [-1.0, 36.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 17.016, -6.0]}
+     ]},
+    {"type": "TRADER_LLAMA", "variant": null, "baby": true, "layer": "minecraft:trader_llama_baby#main",
+     "pivot": [0.0, 12.016, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 10.016, -8.0], "to": [3.0, 21.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [-1.5, 16.016, -11.0], "to": [1.5, 19.016, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [-2.5, 21.016, -7.0], "to": [-0.5, 23.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]},
+       {"part": "head", "from": [0.5, 21.016, -7.0], "to": [2.5, 23.016, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, -4.0]}
+     ]},
+    {"type": "TURTLE", "variant": null, "baby": false, "layer": "minecraft:turtle#main",
+     "pivot": [0.0, 5.016, -10.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 1.016, -13.0], "to": [3.0, 6.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.016, -10.0]}
+     ]},
+    {"type": "TURTLE", "variant": null, "baby": true, "layer": "minecraft:turtle_baby#main",
+     "pivot": [0.0, 1.116, -1.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-1.5, 0.116, -4.0], "to": [1.5, 3.116, -1.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 1.116, -1.0]}
+     ]},
+    {"type": "VEX", "variant": null, "baby": false, "layer": "minecraft:vex#main",
+     "pivot": [0.0, 6.516, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-2.5, 6.516, -2.5], "to": [2.5, 11.516, 2.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 6.516, 0.0]}
+     ]},
+    {"type": "VILLAGER", "variant": null, "baby": false, "layer": "minecraft:villager#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.2281, 22.0369, -4.2281], "to": [4.2281, 32.3681, 4.2281], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat_rim", "from": [-7.5, 15.015, -5.625], "to": [7.5, 30.015, -4.6875], "rotation": [0.7071, 0.0, 0.0, 0.7071], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "VILLAGER", "variant": null, "baby": true, "layer": "minecraft:villager_baby#main",
+     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 8.016, -3.5], "to": [4.0, 16.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.016, 0.0]},
+       {"part": "hat", "from": [-4.3, 7.716, -3.8], "to": [4.3, 16.316, 3.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, 0.0]},
+       {"part": "hat_rim", "from": [-7.0, 12.016, -6.0], "to": [7.0, 13.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, 0.0]},
+       {"part": "nose", "from": [-1.0, 8.016, -4.5], "to": [1.0, 10.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 10.016, -4.0]}
+     ]},
+    {"type": "VINDICATOR", "variant": null, "baby": false, "layer": "minecraft:vindicator#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.1719, 20.2181, -4.1719], "to": [4.1719, 32.3119, 4.1719], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "WANDERING_TRADER", "variant": null, "baby": false, "layer": "minecraft:wandering_trader#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.2281, 22.0369, -4.2281], "to": [4.2281, 32.3681, 4.2281], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat_rim", "from": [-7.5, 15.015, -5.625], "to": [7.5, 30.015, -4.6875], "rotation": [0.7071, 0.0, 0.0, 0.7071], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "WANDERING_TRADER", "variant": null, "baby": true, "layer": "minecraft:wandering_trader#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.2281, 22.0369, -4.2281], "to": [4.2281, 32.3681, 4.2281], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat_rim", "from": [-7.5, 15.015, -5.625], "to": [7.5, 30.015, -4.6875], "rotation": [0.7071, 0.0, 0.0, 0.7071], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]}
+     ]},
+    {"type": "WARDEN", "variant": null, "baby": false, "layer": "minecraft:warden#main",
+     "pivot": [0.0, 34.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-8.0, 34.016, -5.0], "to": [8.0, 50.016, 5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 34.016, 0.0]},
+       {"part": "left_tendril", "from": [-24.0, 43.016, 0.0], "to": [-8.0, 59.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-8.0, 46.016, 0.0]},
+       {"part": "right_tendril", "from": [8.0, 43.016, 0.0], "to": [24.0, 59.016, 0.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [8.0, 46.016, 0.0]}
+     ]},
+    {"type": "WITCH", "variant": null, "baby": false, "layer": "minecraft:witch#main",
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
+       {"part": "hat", "from": [-4.6875, 30.0443, -4.6875], "to": [4.6875, 31.9193, 4.6875], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [4.6875, 31.9193, -4.6875]},
+       {"part": "hat2", "from": [-3.5156, 31.9193, -2.8125], "to": [3.0469, 35.6693, 3.75], "rotation": [0.0262, 0.0003, 0.0131, 0.9996], "pivot": [3.0469, 35.6693, -2.8125]},
+       {"part": "hat3", "from": [-2.4386, 35.5218, -0.7438], "to": [1.3114, 39.2718, 3.0062], "rotation": [0.0784, 0.0017, 0.0392, 0.9961], "pivot": [1.3114, 39.2718, -0.7438]},
+       {"part": "hat4", "from": [-1.6241, 38.5873, 1.1624], "to": [-0.2179, 40.9311, 2.5687], "rotation": [0.1817, 0.0072, 0.091, 0.9791], "pivot": [-0.4523, 40.6967, 1.3968]},
+       {"part": "hat_rim", "from": [-2.8125, 24.4193, -10.3125], "to": [12.1875, 39.4193, -9.375], "rotation": [0.7071, 0.0, 0.0, 0.7071], "pivot": [4.6875, 31.9193, -4.6875]},
+       {"part": "nose", "from": [-0.9375, 21.5775, -5.625], "to": [0.9375, 25.3275, -3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.39, 0.0]},
+       {"part": "mole", "from": [-0.7031, 22.7494, -6.0937], "to": [-0.2344, 23.2181, -5.625], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 26.265, 0.0]}
+     ]},
+    {"type": "WITHER_SKELETON", "variant": null, "baby": false, "layer": "minecraft:wither_skeleton#main",
+     "pivot": [0.0, 28.8192, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.8, 28.8192, -4.8], "to": [4.8, 38.4192, 4.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 28.8192, 0.0]},
+       {"part": "hat", "from": [-5.4, 28.2192, -5.4], "to": [5.4, 39.0192, 5.4], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 28.8192, 0.0]}
+     ]},
+    {"type": "WOLF", "variant": null, "baby": false, "layer": "minecraft:wolf#main",
+     "pivot": [1.0, 10.516, -7.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "real_head", "from": [-3.0, 7.516, -9.0], "to": [3.0, 13.516, -5.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 10.516, -7.0]},
+       {"part": "real_head", "from": [1.0, 13.516, -7.0], "to": [3.0, 15.516, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 10.516, -7.0]},
+       {"part": "real_head", "from": [-3.0, 13.516, -7.0], "to": [-1.0, 15.516, -6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 10.516, -7.0]},
+       {"part": "real_head", "from": [-1.5, 7.517, -12.0], "to": [1.5, 10.517, -8.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 10.516, -7.0]}
+     ]},
+    {"type": "WOLF", "variant": null, "baby": true, "layer": "minecraft:wolf_baby#main",
+     "pivot": [0.0, 5.766, -4.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.035, 3.991, -7.025], "to": [3.015, 9.041, -1.975], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.766, -4.0]},
+       {"part": "head", "from": [-1.5, 4.006, -9.0], "to": [1.5, 6.006, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 5.766, -4.0]},
+       {"part": "left_ear", "from": [-3.0, 9.016, -5.0], "to": [-1.0, 11.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-2.0, 10.016, -4.5]},
+       {"part": "right_ear", "from": [1.0, 9.016, -5.0], "to": [3.0, 11.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.0, 10.016, -4.5]}
+     ]},
+    {"type": "ZOGLIN", "variant": null, "baby": false, "layer": "minecraft:zoglin#main",
+     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-7.0, 19.016, -31.0], "to": [7.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.016, -12.0]},
+       {"part": "left_ear", "from": [-12.0, 24.016, -17.0], "to": [-6.0, 25.016, -13.0], "rotation": [0.0, 0.0, 0.342, 0.9397], "pivot": [-6.0, 24.016, -15.0]},
+       {"part": "left_horn", "from": [-8.0, 20.016, -25.0], "to": [-6.0, 31.016, -23.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-7.0, 20.016, -24.0]},
+       {"part": "right_ear", "from": [6.0, 24.016, -17.0], "to": [12.0, 25.016, -13.0], "rotation": [0.0, 0.0, -0.342, 0.9397], "pivot": [6.0, 24.016, -15.0]},
+       {"part": "right_horn", "from": [6.0, 20.016, -25.0], "to": [8.0, 31.016, -23.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [7.0, 20.016, -24.0]}
+     ]},
+    {"type": "ZOGLIN", "variant": null, "baby": true, "layer": "minecraft:zoglin_baby#main",
+     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 9.2765, -17.547], "to": [5.0, 13.2765, -5.547], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "head", "from": [5.0, 10.1141, -15.4879], "to": [7.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "head", "from": [-7.0, 10.1141, -15.4879], "to": [-5.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
+       {"part": "left_ear", "from": [-10.1, 11.516, -10.5], "to": [-4.1, 12.516, -6.5], "rotation": [0.0, 0.0, 0.4226, 0.9063], "pivot": [-5.0, 12.016, -8.5]},
+       {"part": "right_ear", "from": [4.1, 11.516, -10.5], "to": [10.1, 12.516, -6.5], "rotation": [0.0, 0.0, -0.4226, 0.9063], "pivot": [5.0, 12.016, -8.5]}
+     ]},
+    {"type": "ZOMBIE", "variant": null, "baby": false, "layer": "minecraft:zombie#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 32.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "ZOMBIE", "variant": null, "baby": true, "layer": "minecraft:zombie_baby#main",
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
+       {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
+     ]},
+    {"type": "ZOMBIE_HORSE", "variant": null, "baby": false, "layer": "minecraft:zombie_horse#main",
+     "pivot": [0.0, 20.016, -12.0], "restRotation": [-0.2588, 0.0, 0.0, 0.9659], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 26.016, -14.0], "to": [3.0, 31.016, -7.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]},
+       {"part": "left_ear", "from": [-2.549, 30.017, -7.999], "to": [-0.551, 33.015, -7.001], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]},
+       {"part": "right_ear", "from": [0.551, 30.017, -7.999], "to": [2.549, 33.015, -7.001], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 20.016, -12.0]}
+     ]},
+    {"type": "ZOMBIE_HORSE", "variant": null, "baby": true, "layer": "minecraft:zombie_horse_baby#main",
+     "pivot": [0.0, 18.8038, -9.713], "restRotation": [-0.3007, 0.0, 0.0, 0.9537], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
+     "cubes": [
+       {"part": "head", "from": [-3.0, 18.7522, -16.418], "to": [3.0, 22.7522, -7.418], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 18.8038, -9.713]},
+       {"part": "left_ear", "from": [-3.0, 22.5522, -8.5679], "to": [-1.0, 25.5522, -7.5679], "rotation": [0.0, 0.0, 0.1305, 0.9914], "pivot": [-2.0, 23.0522, -7.7679]},
+       {"part": "right_ear", "from": [1.0, 22.5522, -8.568], "to": [3.0, 25.5522, -7.568], "rotation": [0.0, 0.0, -0.1305, 0.9914], "pivot": [2.0, 23.0522, -8.068]}
+     ]},
+    {"type": "ZOMBIE_VILLAGER", "variant": null, "baby": false, "layer": "minecraft:zombie_villager#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 24.016, -4.0], "to": [4.0, 34.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-1.0, 23.016, -6.0], "to": [1.0, 27.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat", "from": [-4.5, 23.516, -4.5], "to": [4.5, 34.516, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "hat_rim", "from": [-8.0, 16.016, -6.0], "to": [8.0, 32.016, -5.0], "rotation": [0.7071, 0.0, 0.0, 0.7071], "pivot": [0.0, 24.016, 0.0]}
+     ]},
+    {"type": "ZOMBIE_VILLAGER", "variant": null, "baby": true, "layer": "minecraft:zombie_villager_baby#main",
+     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-4.0, 8.016, -3.5], "to": [4.0, 16.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.016, 0.0]},
+       {"part": "hat", "from": [-4.3, 7.716, -3.8], "to": [4.3, 16.316, 3.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, 0.0]},
+       {"part": "hat_rim", "from": [-7.0, 12.016, -6.0], "to": [7.0, 13.016, 6.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.516, 0.0]},
+       {"part": "nose", "from": [-1.0, 8.016, -4.5], "to": [1.0, 10.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, -4.0]}
+     ]},
+    {"type": "ZOMBIFIED_PIGLIN", "variant": null, "baby": false, "layer": "minecraft:zombified_piglin#main",
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-5.0, 24.016, -4.0], "to": [5.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-2.0, 24.016, -5.0], "to": [2.0, 28.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [-3.0, 24.016, -5.0], "to": [-2.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "head", "from": [2.0, 24.016, -5.0], "to": [3.0, 26.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
+       {"part": "left_ear", "from": [-5.5, 25.016, -2.0], "to": [-4.5, 30.016, 2.0], "rotation": [0.0, 0.0, -0.2588, 0.9659], "pivot": [-4.5, 30.016, 0.0]},
+       {"part": "right_ear", "from": [4.5, 25.016, -2.0], "to": [5.5, 30.016, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [4.5, 30.016, 0.0]}
+     ]},
+    {"type": "ZOMBIFIED_PIGLIN", "variant": null, "baby": true, "layer": "minecraft:zombified_piglin_baby#main",
+     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "cubes": [
+       {"part": "head", "from": [-1.5, 9.016, -4.5], "to": [1.5, 12.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
+       {"part": "head", "from": [-4.5, 9.016, -3.5], "to": [4.5, 15.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
+       {"part": "left_ear_r1", "from": [-5.7, 8.266, -2.0], "to": [-4.7, 14.266, 2.0], "rotation": [0.0, 0.0, -0.3007, 0.9537], "pivot": [-5.2, 11.266, 0.0]},
+       {"part": "right_ear_r1", "from": [4.7, 8.266, -2.0], "to": [5.7, 14.266, 2.0], "rotation": [0.0, 0.0, 0.3007, 0.9537], "pivot": [5.2, 11.266, 0.0]}
+     ]}
+  ]
+}
