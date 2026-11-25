@@ -169,6 +169,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         com.magmaguy.freeminecraftmodels.pets.PetManager.stop();
         com.magmaguy.freeminecraftmodels.pets.PetsMenu.shutdown();
         com.magmaguy.freeminecraftmodels.pets.PetVariantMenu.shutdown();
+        com.magmaguy.freeminecraftmodels.seasonal.HatWearers.shutdown();
         ModeledEntitiesClock.shutdown();
         OBBHitDetection.shutdown();
         Bukkit.getServer().getScheduler().cancelTasks(MetadataHandler.PLUGIN);
@@ -349,6 +350,9 @@ public final class FreeMinecraftModels extends JavaPlugin {
         initializationContext.step("Mob Behaviors");
         com.magmaguy.freeminecraftmodels.mobbehaviors.MobBehaviors.start(this);
 
+        initializationContext.step("Christmas Hats");
+        com.magmaguy.freeminecraftmodels.seasonal.HatWearers.start(this);
+
         initializationContext.step("Metrics");
         metrics = new Metrics(this, 19337);
     }
@@ -418,6 +422,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     ModeledEntitiesClock.start();
                     OBBHitDetection.startProjectileDetection();
                     com.magmaguy.freeminecraftmodels.pets.PetManager.initialize();
+                    com.magmaguy.freeminecraftmodels.seasonal.HatWearers.start(this);
                 },
                 () -> {
                     notifyResourcePackManager();
@@ -504,6 +509,8 @@ public final class FreeMinecraftModels extends JavaPlugin {
         com.magmaguy.freeminecraftmodels.pets.PetManager.shutdown();
         com.magmaguy.freeminecraftmodels.pets.PetsMenu.shutdown();
         com.magmaguy.freeminecraftmodels.pets.PetVariantMenu.shutdown();
+        // Before the models reload, which fits the vanilla heads and writes the hat item anew.
+        com.magmaguy.freeminecraftmodels.seasonal.HatWearers.shutdown();
         ModeledEntitiesClock.shutdown();
         OBBHitDetection.pauseProjectileDetection();
         ModelMenuHelper.shutdown();
