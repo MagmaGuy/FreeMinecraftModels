@@ -35,6 +35,7 @@ import java.util.Map;
  * "$JAVA_HOME/bin/java" -cp "$OUT/classes;$CP" com.magmaguy.freeminecraftmodels.seasonal.ContactSheet . "$OUT"
  * cp tools/vanilla-heads/contact-sheet.html "$OUT/"
  * </pre>
+ * A third argument, a path to a copy of vanilla_heads.json, fits that copy instead.
  * Then serve $OUT over HTTP (the page fetches placements.json) and open contact-sheet.html; its header lists the
  * query parameters and a headless screenshot command.
  *
@@ -57,6 +58,8 @@ public final class ContactSheet {
     public static void main(String[] args) throws Exception {
         Path fmm = Path.of(args.length > 0 ? args[0] : ".");
         Path out = Path.of(args.length > 1 ? args[1] : ".");
+        // A third argument fits a copy of the table instead, for trying fit options before writing them into the tools.
+        Path tablePath = args.length > 2 ? Path.of(args[2]) : fmm.resolve(TABLE);
         Files.createDirectories(out);
 
         List<HatFit.Box> hatCubes = hatCubes(fmm.resolve(HAT));
@@ -64,12 +67,12 @@ public final class ContactSheet {
         if (brim == null) throw new IllegalStateException("The hat has no cubes.");
 
         Map<VanillaHeads.Key, List<VanillaHeads.Head>> fitted;
-        try (InputStream stream = Files.newInputStream(fmm.resolve(TABLE))) {
+        try (InputStream stream = Files.newInputStream(tablePath)) {
             fitted = VanillaHeads.fit(stream, brim);
         }
 
         JsonObject table;
-        try (Reader reader = Files.newBufferedReader(fmm.resolve(TABLE), StandardCharsets.UTF_8)) {
+        try (Reader reader = Files.newBufferedReader(tablePath, StandardCharsets.UTF_8)) {
             table = JsonParser.parseReader(reader).getAsJsonObject();
         }
 
@@ -129,24 +132,36 @@ public final class ContactSheet {
         tile.add("pivot", array(pivot));
         tile.add("rest", array(rest));
 
-        // The head's cubes, built and turned exactly as VanillaHeads.Pose builds them, and its skull as HatFit picks it.
-        List<HatFit.Box> cubes = new ArrayList<>(), own = new ArrayList<>();
+        // The head's cubes, built and turned exactly as VanillaHeads.Pose builds them, and its skull as it picks it:
+        // the table's "skull" index, else the largest of the head's own cubes that are not "open".
+        List<Integer> open = new ArrayList<>();
+        if (numbers.has("open")) for (JsonElement index : numbers.getAsJsonArray("open")) open.add(index.getAsInt());
+        List<HatFit.Box> cubes = new ArrayList<>(), fitted = new ArrayList<>(), own = new ArrayList<>();
         List<String> parts = new ArrayList<>();
         for (JsonElement element : numbers.getAsJsonArray("cubes")) {
             JsonObject cube = element.getAsJsonObject();
             Vector3f from = vector(cube.getAsJsonArray("from")), to = vector(cube.getAsJsonArray("to"));
             HatFit.Box box = HatFit.Box.cube(new Vector3f(from).min(to), new Vector3f(from).max(to),
                     quaternion(cube.getAsJsonArray("rotation")), vector(cube.getAsJsonArray("pivot")));
-            cubes.add(box);
             parts.add(cube.get("part").getAsString());
-            if (headName.equalsIgnoreCase(cube.get("part").getAsString())) own.add(box);
+            if (!open.contains(cubes.size())) {
+                fitted.add(box);
+                if (headName.equalsIgnoreCase(cube.get("part").getAsString())) own.add(box);
+            }
+            cubes.add(box);
         }
-        HatFit.Box skull = HatFit.largest(own.isEmpty() ? cubes : own);
+        HatFit.Box skull = numbers.has("skull") ? cubes.get(numbers.get("skull").getAsInt())
+                : HatFit.largest(own.isEmpty() ? fitted : own);
+        JsonObject options = new JsonObject();
+        for (String option : new String[]{"skull", "open", "support", "carry"})
+            if (numbers.has(option)) options.add(option, numbers.get(option));
+        tile.add("options", options);
         JsonArray headJson = new JsonArray();
         for (int index = 0; index < cubes.size(); index++) {
             JsonObject cube = new JsonObject();
             cube.addProperty("part", parts.get(index));
-            cube.addProperty("own", own.contains(cubes.get(index)));
+            cube.addProperty("own", headName.equalsIgnoreCase(parts.get(index)));
+            cube.addProperty("open", open.contains(index));
             cube.addProperty("skull", cubes.get(index) == skull);
             cube.add("corners", corners(cubes.get(index).corners(), pivot, rest));
             headJson.add(cube);

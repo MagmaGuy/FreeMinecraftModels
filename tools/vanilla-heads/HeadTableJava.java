@@ -39,7 +39,8 @@ import java.util.TreeSet;
  * UNMAPPED layer in MAP or SKIPS, compare the Spigot living entity types with MAP, recheck renderers for a fixed
  * PoseStack.scale (RENDERER_SCALE) and a CustomHeadLayer (HEAD_SLOT), recheck the cow/pig/chicken variant "model"
  * keys, and commit the regenerated JSON with the tool. This tool rewrites the whole file and drops the "bedrock"
- * objects, so run HeadTableBedrock after it every time. A local README.md next to this file (untracked, like all
+ * objects, so run HeadTableBedrock after it every time. After a Minecraft update, also recheck FIT (the cube a "skull"
+ * or "open" option names must still be the right one) and DROP, and look at the hats again with ContactSheet. A local README.md next to this file (untracked, like all
  * documentation in this repository) has the classpath script and the full list of skips with reasons.
  */
 public final class HeadTableJava {
@@ -199,6 +200,64 @@ public final class HeadTableJava {
         SKIPS.put("minecraft:phantom#main", "renderer scale depends on the phantom's size");
     }
 
+    /**
+     * Where HatFit's rule fits a vanilla head badly, an entry can correct it, each written to the JSON only when set
+     * and read by VanillaHeads (look at the result with ContactSheet):
+     * <ul>
+     * <li>skull: the cube that is the skull, as "part#n", the n-th cube (from 0) of that part, written as the cube's
+     * index; the rule picks the head's largest cube.</li>
+     * <li>open: cubes whose top is see-through, in the same form, written as indices; they carry nothing and the hat
+     * is fitted without them.</li>
+     * <li>support: the share of the hat that must be carried where it rests, in place of HatFit's 0.55. Lower lifts
+     * the hat on a steep head, where an upright hat otherwise sinks into the ridge.</li>
+     * <li>carry: the share of the largest section a cube needs to carry the hat, in place of HatFit's 0.15.</li>
+     * </ul>
+     * HeadTableBedrock has the same options for the "bedrock" objects; an entry without one uses these on Bedrock too.
+     */
+    private record Fit(String skull, List<String> open, Float support, Float carry) {
+    }
+
+    private static final Map<String, Fit> FIT = new LinkedHashMap<>();
+    private static final Set<String> FITTED = new TreeSet<>();
+
+    private static void fit(String type, boolean baby, Fit fit) {
+        FIT.put(type + "/null/" + baby + "/head", fit);
+    }
+
+    static {
+        // The camel's head part holds the neck block (7x8x19), the upright head (7x14x7) and the snout: the largest
+        // cube is the neck, so the hat sat on it with the head up through it. CAMEL_HUSK draws both ages with this
+        // layer. The camel baby's largest cube is already its upright head.
+        fit("CAMEL", false, new Fit("head#1", List.of(), null, null));
+        fit("CAMEL_HUSK", false, new Fit("head#1", List.of(), null, null));
+        fit("CAMEL_HUSK", true, new Fit("head#1", List.of(), null, null));
+        // The goat's head part holds the ears and a flat beard; its skull is the nose child part, a 5x7x10 box turned
+        // 55 degrees. Standing upright on that ridge, the hat sank 1.8 brim heights into it at the usual support.
+        fit("GOAT", false, new Fit("nose#0", List.of(), 0.15f, null));
+        // Heads turned 50 degrees at rest: the upright hat sank 1.8 brim heights into the ridge. Below 0.31 the brim
+        // shrinks to 0.78 of the head's width (the section under it no longer holds its middle), so this is the
+        // lowest share that keeps the brim 12% wider than the head.
+        fit("HOGLIN", false, new Fit(null, List.of(), 0.35f, null));
+        fit("HOGLIN", true, new Fit(null, List.of(), 0.35f, null));
+        fit("ZOGLIN", false, new Fit(null, List.of(), 0.35f, null));
+        fit("ZOGLIN", true, new Fit(null, List.of(), 0.35f, null));
+        // The baby armadillo's head is turned 42 degrees: an upright hat sank 2 brim heights into the ridge.
+        fit("ARMADILLO", true, new Fit(null, List.of(), 0.15f, null));
+        // The frog's eyes (3x2x3 each) were too small to carry the hat, which swallowed them; carried by the eyes, it
+        // sits on top of them and leaves their lower half showing.
+        fit("FROG", false, new Fit(null, List.of(), 0.2f, 0.1f));
+        fit("FROG", true, new Fit(null, List.of(), 0.2f, 0.1f));
+        // The creaking's 6x3x6 cube on top of its head is a ring of twigs: its top and bottom faces are see-through
+        // in creaking.png, so the hat rests on the head inside the ring instead of floating on it.
+        fit("CREAKING", false, new Fit(null, List.of("head#1"), null, null));
+    }
+
+    /** Parts left out of a type's head, as "TYPE/part". A part named here is skipped with its children. */
+    private static final Set<String> DROP = Set.of(
+            // The witch's hat keeps VillagerModel's hat_rim as a child (PartDefinition.addOrReplaceChild keeps the
+            // replaced part's children), but witch.png draws none of it, so the invisible plane must not carry the hat.
+            "WITCH/hat_rim");
+
     // ------------------------------------------------------------------------------------------------------------
 
     private static Field CUBES;
@@ -226,6 +285,8 @@ public final class HeadTableJava {
             if (row.babyLayer() != null)
                 entries.add(build(row, true, row.babyLayer(), row.babyScale(), layers, used));
         }
+        for (String key : FIT.keySet())
+            if (!FITTED.contains(key)) throw new IllegalStateException("FIT row " + key + " matches no entry");
         entries.sort(Comparator.comparing((Entry e) -> e.type)
                 .thenComparing(e -> e.variant == null ? "" : "1" + e.variant)
                 .thenComparing(e -> e.baby)
@@ -264,6 +325,9 @@ public final class HeadTableJava {
         List<Cube> cubes = new ArrayList<>();
         float rendererScale, babyScale;
         boolean headSlot;
+        Integer skull;
+        List<Integer> open = new ArrayList<>();
+        Float support, carry;
     }
 
     private static Entry build(Row row, boolean baby, String layerName, float babyScale,
@@ -302,7 +366,25 @@ public final class HeadTableJava {
         ModelPart head = chain.get(chain.size() - 1);
         collect(entry, row.head(), head, headPose, new Quaternionf(), scale, pivot, unrest, true);
         if (entry.cubes.isEmpty()) throw new IllegalStateException(row.type() + ": " + id + " head has no cubes");
+        String fitKey = row.type() + "/" + row.variant() + "/" + baby + "/" + row.head();
+        Fit fit = FIT.get(fitKey);
+        if (fit != null) {
+            FITTED.add(fitKey);
+            if (fit.skull() != null) entry.skull = cubeIndex(entry, fit.skull());
+            for (String cube : fit.open()) entry.open.add(cubeIndex(entry, cube));
+            entry.support = fit.support();
+            entry.carry = fit.carry();
+        }
         return entry;
+    }
+
+    /** The index in the entry's cubes of "part#n", the n-th cube of that part. */
+    private static int cubeIndex(Entry entry, String cube) {
+        String part = cube.substring(0, cube.indexOf('#'));
+        int wanted = Integer.parseInt(cube.substring(cube.indexOf('#') + 1));
+        for (int index = 0, seen = 0; index < entry.cubes.size(); index++)
+            if (entry.cubes.get(index).part().equals(part) && seen++ == wanted) return index;
+        throw new IllegalStateException(entry.type + (entry.baby ? " baby" : "") + ": no cube " + cube + " in " + entry.layer);
     }
 
     /**
@@ -327,6 +409,7 @@ public final class HeadTableJava {
             entry.cubes.add(new Cube(name, from, to, partRotation, partPivot));
         }
         for (Map.Entry<String, ModelPart> child : children(part).entrySet()) {
+            if (DROP.contains(entry.type + "/" + child.getKey())) continue;
             ModelPart c = child.getValue();
             Matrix4f childPose = new Matrix4f(pose);
             apply(childPose, c);
@@ -462,7 +545,11 @@ public final class HeadTableJava {
                     .append(", \"restRotation\": ").append(array(e.rest))
                     .append(", \"rendererScale\": ").append(number(e.rendererScale))
                     .append(", \"babyScale\": ").append(number(e.babyScale))
-                    .append(", \"headSlot\": ").append(e.headSlot).append(",\n")
+                    .append(", \"headSlot\": ").append(e.headSlot)
+                    .append(e.skull == null ? "" : ", \"skull\": " + e.skull)
+                    .append(e.open.isEmpty() ? "" : ", \"open\": " + e.open)
+                    .append(e.support == null ? "" : ", \"support\": " + number(e.support))
+                    .append(e.carry == null ? "" : ", \"carry\": " + number(e.carry)).append(",\n")
                     .append("     \"cubes\": [\n");
             for (int j = 0; j < e.cubes.size(); j++) {
                 Cube c = e.cubes.get(j);

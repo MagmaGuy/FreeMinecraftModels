@@ -15,9 +15,11 @@
     data=FILE   the placements file (default placements.json)
 
   Colours: hat red, brim and pom white; the skull HatFit measures dark grey, the head's other own cubes grey, cubes of
-  other parts under the head (hat overlays, rims, ears, horns, beaks) blue. Head cubes are see-through, so a hat sunk
-  through the face shows inside them. The second label line gives, in the hat's frame: how far the brim's underside
-  sits below the skull's top, the brim's height, and the brim's width over the skull's.
+  other parts under the head (hat overlays, rims, ears, horns, beaks) blue, cubes the table marks "open" (a
+  see-through top that carries nothing) sand. Head cubes are see-through and their edges draw over the hat, so the
+  skull's top line shows through the brim and a hat sunk through the face shows inside. The second label line gives,
+  in the hat's frame: how far the brim's underside sits below the skull's top, the brim's height, the brim's width over
+  the skull's, and the entry's fit options from the table (skull, open, support, carry).
 
   Headless screenshot, with the server running (one Edge, no window), page by page:
     node C:/Users/tiago/Documents/MineCraftProjects/tools/browser/browser.mjs shot \
@@ -117,7 +119,7 @@
     s.add(new THREE.AmbientLight(0xffffff, 0.62));
     const points = [];
     for (const cube of entry.cubes) {
-      const color = cube.skull ? 0x7d7d78 : cube.own ? 0xa8a8a2 : 0x6f9fd8;
+      const color = cube.open ? 0xe9d8a6 : cube.skull ? 0x7d7d78 : cube.own ? 0xa8a8a2 : 0x6f9fd8;
       s.add(box(cube.corners, color, 0.42, cube.skull ? 0x000000 : cube.own ? 0x5a5a56 : 0x1f4f99));
       points.push(...cube.corners);
     }
@@ -167,7 +169,8 @@
     tile.querySelector('.name').textContent = label(entry);
     tile.querySelector('.numbers').innerHTML = m
       ? 'sink ' + m.sinkBelowSkullTop + ' / brim h ' + m.brimHeight + ' · brim÷skull ' + m.brimOverSkullWidth +
-        ' · scale ' + entry.placement.scale.map((v) => v.toFixed(2)).join(' ')
+        ' · scale ' + entry.placement.scale.map((v) => v.toFixed(2)).join(' ') +
+        Object.entries(entry.options || {}).map(([k, v]) => ' · ' + k + ' ' + JSON.stringify(v)).join('')
       : '<span class="bare">no hat fitted</span>';
     const views = tile.querySelector('.views');
     for (const name of shown) {

@@ -147,10 +147,19 @@ final class HatFit {
         return false;
     }
 
-    /** A head as HatFit measures it: its cubes in the head's frame and how that frame is turned at rest. */
-    record HeadShape(List<Box> cubes, Box skull, Quaternionf rest) {
+    /**
+     * A head as HatFit measures it: its cubes in the head's frame and how that frame is turned at rest. A vanilla head
+     * can also set the share of the hat that must be carried where it rests ({@code support}, in place of
+     * {@link #SUPPORT_SHARE}) and the share of the largest section a cube needs to carry the hat ({@code carry}, in
+     * place of {@link #CARRY_SHARE}); null keeps the rule. A model's head never sets them.
+     */
+    record HeadShape(List<Box> cubes, Box skull, Quaternionf rest, Float support, Float carry) {
         HeadShape {
             cubes = List.copyOf(cubes);
+        }
+
+        HeadShape(List<Box> cubes, Box skull, Quaternionf rest) {
+            this(cubes, skull, rest, null, null);
         }
 
         /** The shape of a head bone: its cubes and those of the bones under it; null when it has no cube. */
@@ -169,6 +178,8 @@ final class HatFit {
     /** Where the hat goes on a head of this shape. */
     static Placement place(HeadShape shape, Brim brim, Textures textures) {
         Box skull = shape.skull();
+        float supportShare = shape.support() == null ? SUPPORT_SHARE : shape.support();
+        float carryShare = shape.carry() == null ? CARRY_SHARE : shape.carry();
 
         // The head's cubes are drawn in the head's own frame. At rest that frame is turned by the head's rotation
         // and its parents', so up and forward are taken back into it.
@@ -220,11 +231,11 @@ final class HatFit {
         for (Box box : solid) largest = Math.max(largest, box.crossSection(hatUp));
         // Small cubes carry nothing: antlers, horns and spikes pass through the hat instead of holding it up.
         List<Box> carrying = new ArrayList<>();
-        for (Box box : solid) if (box.crossSection(hatUp) >= CARRY_SHARE * largest) carrying.add(box);
+        for (Box box : solid) if (box.crossSection(hatUp) >= carryShare * largest) carrying.add(box);
         HeightMap heights = HeightMap.of(carrying, across, hatUp, hatFront, size / MAP_STEPS);
 
         float middle = skullSpan.middleAcross(), centre = skullSpan.middleAlong();
-        float rest = heights.rest(middle, centre, width * BRIM_OVERHANG, depth * BRIM_OVERHANG, SUPPORT_SHARE);
+        float rest = heights.rest(middle, centre, width * BRIM_OVERHANG, depth * BRIM_OVERHANG, supportShare);
         if (Float.isNaN(rest)) rest = skullSpan.top;
         // The head is as wide as its larger cubes are where the hat rests and a little below, through the middle.
         float body = BODY_SHARE * largest;
@@ -245,7 +256,7 @@ final class HatFit {
                     : Math.max(deep[0] + measured / 2, Math.min(deep[1] - measured / 2, centre));
             depth = measured;
         }
-        float settled = heights.rest(middle, centre, width * BRIM_OVERHANG, depth * BRIM_OVERHANG, SUPPORT_SHARE);
+        float settled = heights.rest(middle, centre, width * BRIM_OVERHANG, depth * BRIM_OVERHANG, supportShare);
         if (!Float.isNaN(settled)) rest = settled;
         Vector3f crown = new Vector3f(across).mul(middle).add(new Vector3f(hatUp).mul(rest))
                 .add(new Vector3f(hatFront).mul(centre));

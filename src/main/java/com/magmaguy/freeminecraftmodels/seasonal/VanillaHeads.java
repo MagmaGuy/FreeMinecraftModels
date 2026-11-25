@@ -36,7 +36,9 @@ import java.util.Map;
  * {@code tools/vanilla-heads}. Each row is one head of one mob as Java draws it, and as Bedrock draws it where that
  * differs: its cubes in Blockbench pixels, y up, facing -z, feet at y = 0, in the head's unturned frame, with the point
  * the head turns about and how it is turned at rest. The hat is fitted to those cubes with the rule models use (see
- * {@link HatFit}), so a placement's anchor and rotation are in the same unturned head frame.
+ * {@link HatFit}), so a placement's anchor and rotation are in the same unturned head frame. A row can correct the
+ * rule where a vanilla head needs it: "skull" names the skull's cube by index, "open" lists cubes with a see-through
+ * top, and "support" and "carry" replace HatFit's support and carry shares for that head.
  *
  * <p>A mob is looked up by its type, its variant where the variant changes the model (the cow's, pig's and chicken's
  * climate, the salmon's size) and whether it is a baby. A baby without a row of its own wears no hat.
@@ -186,20 +188,31 @@ final class VanillaHeads {
                         float babyScale) {
         static Pose of(JsonObject numbers, String head, HatFit.Brim brim) {
             Quaternionf rest = quaternion(numbers.getAsJsonArray("restRotation"));
-            List<HatFit.Box> cubes = new ArrayList<>(), own = new ArrayList<>();
-            for (JsonElement element : numbers.getAsJsonArray("cubes")) {
-                JsonObject cube = element.getAsJsonObject();
+            // Cubes listed as open have a see-through top, such as the creaking's ring of twigs: they are drawn but
+            // carry nothing, so the hat is fitted without them.
+            List<Integer> open = new ArrayList<>();
+            if (numbers.has("open")) for (JsonElement index : numbers.getAsJsonArray("open")) open.add(index.getAsInt());
+            List<HatFit.Box> all = new ArrayList<>(), cubes = new ArrayList<>(), own = new ArrayList<>();
+            JsonArray cubeArray = numbers.getAsJsonArray("cubes");
+            for (int index = 0; index < cubeArray.size(); index++) {
+                JsonObject cube = cubeArray.get(index).getAsJsonObject();
                 Vector3f from = vector(cube.getAsJsonArray("from")), to = vector(cube.getAsJsonArray("to"));
                 HatFit.Box box = HatFit.Box.cube(new Vector3f(from).min(to), new Vector3f(from).max(to),
                         quaternion(cube.getAsJsonArray("rotation")), vector(cube.getAsJsonArray("pivot")));
+                all.add(box);
+                if (open.contains(index)) continue;
                 cubes.add(box);
                 if (head.equalsIgnoreCase(cube.get("part").getAsString())) own.add(box);
             }
             // As on a model, the skull is the head's own largest cube, or the largest of the parts under it when the
-            // head holds none of its own: the zombie's skull is its head, not the hat layer drawn over it.
-            HatFit.Box skull = HatFit.largest(own.isEmpty() ? cubes : own);
+            // head holds none of its own: the zombie's skull is its head, not the hat layer drawn over it. Where that
+            // picks wrong, the table names the skull's cube: the camel's upright head, not its larger neck block.
+            HatFit.Box skull = numbers.has("skull") ? all.get(numbers.get("skull").getAsInt())
+                    : HatFit.largest(own.isEmpty() ? cubes : own);
+            Float support = numbers.has("support") ? numbers.get("support").getAsFloat() : null;
+            Float carry = numbers.has("carry") ? numbers.get("carry").getAsFloat() : null;
             HatFit.Placement placement = skull == null ? null
-                    : HatFit.place(new HatFit.HeadShape(cubes, skull, rest), brim, null);
+                    : HatFit.place(new HatFit.HeadShape(cubes, skull, rest, support, carry), brim, null);
             return new Pose(vector(numbers.getAsJsonArray("pivot")), rest, placement,
                     numbers.get("rendererScale").getAsFloat(), numbers.get("babyScale").getAsFloat());
         }

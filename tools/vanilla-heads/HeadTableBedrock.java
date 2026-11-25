@@ -68,7 +68,9 @@ import java.util.stream.Stream;
  * <h2>The "bedrock" object</h2>
  * Written only when Bedrock's drawn head (raw numbers times scale) differs from the Java entry: the head pivot or a
  * cube corner by more than 0.01 px beyond the lift, the rest rotation by more than 0.0005 in a quaternion component,
- * or the cube count. Fields follow the Java entry's conventions: "geometry" is the identifier, "pivot",
+ * or the cube count. Fields follow the Java entry's conventions, including the optional fit options ("skull", "open",
+ * "support", "carry"; see HeadTableJava.FIT), which this tool copies from the Java entry and sets on the "bedrock"
+ * object from FIT below: "geometry" is the identifier, "pivot",
  * "restRotation" and "cubes" are Bedrock's raw numbers in the head's unrotated frame, "rendererScale" is the adult's
  * scale (script times behavior), "babyScale" the baby's total scale divided by the adult's (1 on adult entries), so the
  * head as drawn on Bedrock is the numbers times rendererScale times babyScale, about the feet. Where no "bedrock"
@@ -235,6 +237,32 @@ public final class HeadTableBedrock {
         POSES.put("RAVAGER", List.of("idle_mouth"));
     }
 
+    /**
+     * Fit options for the "bedrock" objects, as HeadTableJava.FIT has them for the Java entries: skull and open name
+     * cubes as "part#n", the n-th cube of that Bedrock bone. An entry without a "bedrock" object uses the Java entry's
+     * options on Bedrock too, so a row here must match an entry that gets one.
+     */
+    private record Fit(String skull, List<String> open, Double support, Double carry) {
+    }
+
+    private static final Map<String, Fit> FIT = new LinkedHashMap<>();
+
+    private static void fit(String type, boolean baby, Fit fit) {
+        FIT.put(type + "/null/" + baby + "/head", fit);
+    }
+
+    static {
+        // The same corrections as the Java entries, for the heads Bedrock draws differently (reasons in HeadTableJava).
+        fit("CAMEL", false, new Fit("head#1", List.of(), null, null));
+        fit("CAMEL_HUSK", false, new Fit("head#1", List.of(), null, null));
+        fit("CAMEL_HUSK", true, new Fit("head#1", List.of(), null, null));
+        // Bedrock's goat head holds the turned nose box itself, so the rule finds the skull; only the ridge needs help.
+        fit("GOAT", false, new Fit(null, List.of(), 0.15, null));
+        fit("HOGLIN", false, new Fit(null, List.of(), 0.35, null));
+        fit("ZOGLIN", false, new Fit(null, List.of(), 0.35, null));
+        fit("ARMADILLO", true, new Fit(null, List.of(), 0.15, null));
+    }
+
     // ------------------------------------------------------------------------------------------------------------
 
     @SuppressWarnings("unchecked")
@@ -294,6 +322,7 @@ public final class HeadTableBedrock {
         }
 
         int same = 0, differ = 0, missing = 0;
+        Set<String> fitted = new java.util.TreeSet<>();
         for (Map<String, Object> entry : entries) {
             String type = (String) entry.get("type");
             String variant = (String) entry.get("variant");
@@ -340,11 +369,22 @@ public final class HeadTableBedrock {
                 System.out.println("  same                 " + label + "  (" + id + ")");
             } else {
                 differ++;
+                String fitKey = type + "/" + variant + "/" + baby + "/" + headPart;
+                Fit fit = FIT.get(fitKey);
+                if (fit != null) {
+                    fitted.add(fitKey);
+                    if (fit.skull() != null) head.skull = cubeIndex(head, fit.skull(), label);
+                    for (String cube : fit.open()) head.open.add(cubeIndex(head, cube, label));
+                    head.support = fit.support();
+                    head.carry = fit.carry();
+                }
                 entry.put("bedrock", head);
                 System.out.println("  DIFFERS              " + label + "  (" + id + "): " + difference);
             }
         }
 
+        for (String key : FIT.keySet())
+            if (!fitted.contains(key)) throw new IllegalStateException("FIT row " + key + " matches no entry with a bedrock object");
         Files.writeString(table, json(minecraft, bedrockVersion, entries), StandardCharsets.UTF_8);
         System.out.println("Bedrock " + bedrockVersion + " (" + resourcePacks.size() + " resource packs): " + entries.size()
                 + " entries, " + same + " use the Java numbers, " + differ + " with a bedrock object, " + missing
@@ -464,6 +504,18 @@ public final class HeadTableBedrock {
         double[] pivot, rest;
         List<Cube> cubes = new ArrayList<>();
         double rendererScale, babyScale;
+        Integer skull;
+        List<Integer> open = new ArrayList<>();
+        Double support, carry;
+    }
+
+    /** The index in the head's cubes of "part#n", the n-th cube of that bone. */
+    private static int cubeIndex(Head head, String cube, String label) {
+        String part = cube.substring(0, cube.indexOf('#'));
+        int wanted = Integer.parseInt(cube.substring(cube.indexOf('#') + 1));
+        for (int index = 0, seen = 0; index < head.cubes.size(); index++)
+            if (head.cubes.get(index).part().equals(part) && seen++ == wanted) return index;
+        throw new IllegalStateException(label + ": no cube " + cube + " in " + head.geometry);
     }
 
     /** Affine map p -> q p + t in Blockbench space. */
@@ -979,7 +1031,8 @@ public final class HeadTableBedrock {
                     .append(", \"restRotation\": ").append(array(arr(e.get("restRotation"))))
                     .append(", \"rendererScale\": ").append(number(num(e.get("rendererScale"))))
                     .append(", \"babyScale\": ").append(number(num(e.get("babyScale"))))
-                    .append(", \"headSlot\": ").append(e.get("headSlot")).append(",\n")
+                    .append(", \"headSlot\": ").append(e.get("headSlot"))
+                    .append(options(e.get("skull"), e.get("open"), e.get("support"), e.get("carry"))).append(",\n")
                     .append("     \"cubes\": [\n");
             List<?> cubes = (List<?>) e.get("cubes");
             for (int j = 0; j < cubes.size(); j++) {
@@ -992,7 +1045,8 @@ public final class HeadTableBedrock {
                 out.append(",\n     \"bedrock\": {\"geometry\": \"").append(h.geometry).append("\", \"pivot\": ")
                         .append(array(h.pivot)).append(", \"restRotation\": ").append(array(h.rest))
                         .append(", \"rendererScale\": ").append(number(h.rendererScale))
-                        .append(", \"babyScale\": ").append(number(h.babyScale)).append(",\n")
+                        .append(", \"babyScale\": ").append(number(h.babyScale))
+                        .append(options(h.skull, h.open.isEmpty() ? null : h.open, h.support, h.carry)).append(",\n")
                         .append("       \"cubes\": [\n");
                 for (int j = 0; j < h.cubes.size(); j++) {
                     Cube c = h.cubes.get(j);
@@ -1003,6 +1057,20 @@ public final class HeadTableBedrock {
             out.append("}").append(i + 1 < entries.size() ? ",\n" : "\n");
         }
         return out.append("  ]\n}\n").toString();
+    }
+
+    /** The fit options in HeadTableJava's format: the ones set, in the order skull, open, support, carry. */
+    private static String options(Object skull, Object open, Object support, Object carry) {
+        StringBuilder out = new StringBuilder();
+        if (skull != null) out.append(", \"skull\": ").append(Math.round(num(skull)));
+        if (open != null) {
+            List<String> indices = new ArrayList<>();
+            for (Object index : (List<?>) open) indices.add(String.valueOf(Math.round(num(index))));
+            out.append(", \"open\": [").append(String.join(", ", indices)).append("]");
+        }
+        if (support != null) out.append(", \"support\": ").append(number(num(support)));
+        if (carry != null) out.append(", \"carry\": ").append(number(num(carry)));
+        return out.toString();
     }
 
     private static void cube(StringBuilder out, String indent, String part, double[] from, double[] to,
