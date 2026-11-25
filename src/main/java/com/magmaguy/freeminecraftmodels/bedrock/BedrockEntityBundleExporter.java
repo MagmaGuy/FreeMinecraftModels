@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class BedrockEntityBundleExporter {
     public static final String PROPERTY_NAMESPACE = "freeminecraftmodels";
@@ -78,6 +79,8 @@ public final class BedrockEntityBundleExporter {
     private static final String HAT_KEY = "christmas_hat";
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    /** The models whose custom entity the last export of each wrote whole. */
+    private static final Set<String> EXPORTED = ConcurrentHashMap.newKeySet();
 
     private BedrockEntityBundleExporter() {
     }
@@ -86,6 +89,7 @@ public final class BedrockEntityBundleExporter {
         if (converter == null || converter.getSkeletonBlueprint() == null || converter.getID() == null) {
             return;
         }
+        EXPORTED.remove(converter.getID());
         File bundleRoot = new File(MetadataHandler.PLUGIN.getDataFolder(), "output/FreeMinecraftModels/" + BUNDLE_ROOT);
         try {
             // Held items reuse these files through their attachables, so they do not depend on entity export.
@@ -113,11 +117,28 @@ public final class BedrockEntityBundleExporter {
             writeEntity(root, modelId, textureInfo, converter);
             List<BoneBlueprint> hattedHeads = hattedHeads(converter);
             if (!hattedHeads.isEmpty()) writeHat(root, modelId, converter, visualBones, hattedHeads);
+            EXPORTED.add(modelId);
         } catch (Exception exception) {
             Logger.warn("Failed to export Bedrock custom entity bundle for "
                     + converter.getID() + ": " + exception.getMessage());
             exception.printStackTrace();
         }
+    }
+
+    /** Whether the model's custom entity was written to the Bedrock pack when its model last loaded. */
+    public static boolean isExported(String modelId) {
+        return EXPORTED.contains(modelId);
+    }
+
+    /**
+     * The properties a carrier of a model with these {@link #exportedAnimationNames exported animations} declares,
+     * as its entity reads them: the packed animation flags, then the lean bone's when there is room for them.
+     */
+    public static CustomEntityPropertySchema propertySchema(List<String> animations) {
+        CustomEntityPropertySchema.Builder schema = CustomEntityPropertySchema.builder()
+                .addPackedBooleans(PROPERTY_NAMESPACE + ":anim", animations.size());
+        if (leans(animations.size())) LEAN_BONE_PROPERTIES.forEach(schema::addInt);
+        return schema.build();
     }
 
     public static List<String> sortedAnimationNames(FileModelConverter converter) {

@@ -62,11 +62,7 @@ public final class BedrockModeledEntity {
             hideAnimations.put(bone.getOriginalBoneName(),
                     BedrockEntityBundleExporter.hideAnimationName(bone.getOriginalBoneName()));
 
-        CustomEntityPropertySchema.Builder schema = CustomEntityPropertySchema.builder()
-                .addPackedBooleans(BedrockEntityBundleExporter.PROPERTY_NAMESPACE + ":anim", animations.size());
-        boolean leans = BedrockEntityBundleExporter.leans(animations.size());
-        if (leans) BedrockEntityBundleExporter.LEAN_BONE_PROPERTIES.forEach(schema::addInt);
-        this.bodyLean = leans ? new BedrockBodyLean() : null;
+        this.bodyLean = BedrockEntityBundleExporter.leans(animations.size()) ? new BedrockBodyLean() : null;
         float computedWidth = 1.0f;
         float computedHeight = 2.0f;
         if (modeledEntity.getSkeletonBlueprint().getHitbox() != null) {
@@ -77,7 +73,7 @@ public final class BedrockModeledEntity {
         }
         this.width = computedWidth;
         this.height = computedHeight;
-        this.propertySchema = schema.build();
+        this.propertySchema = BedrockEntityBundleExporter.propertySchema(animations);
 
         try {
             this.fakeCustomEntity = NMSManager.getAdapter().fakeCustomEntityBuilder()
