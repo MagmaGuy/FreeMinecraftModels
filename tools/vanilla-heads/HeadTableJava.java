@@ -38,7 +38,8 @@ import java.util.TreeSet;
  * The last line it prints must say every layer with a head is mapped or skipped. After a Minecraft update: fix any
  * UNMAPPED layer in MAP or SKIPS, compare the Spigot living entity types with MAP, recheck renderers for a fixed
  * PoseStack.scale (RENDERER_SCALE) and a CustomHeadLayer (HEAD_SLOT), recheck the cow/pig/chicken variant "model"
- * keys, and commit the regenerated JSON with the tool. A local README.md next to this file (untracked, like all
+ * keys, and commit the regenerated JSON with the tool. This tool rewrites the whole file and drops the "bedrock"
+ * objects, so run HeadTableBedrock after it every time. A local README.md next to this file (untracked, like all
  * documentation in this repository) has the classpath script and the full list of skips with reasons.
  */
 public final class HeadTableJava {
