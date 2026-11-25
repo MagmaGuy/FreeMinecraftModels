@@ -43,6 +43,8 @@ import java.util.Map;
  */
 final class VanillaHeads {
     static final String RESOURCE = "seasonal/vanilla_heads.json";
+    /** The variant whose model stands in for a variant the table does not list. */
+    private static final String FALLBACK_VARIANT = "temperate";
 
     private static volatile Map<Key, List<Head>> heads = Map.of();
 
@@ -110,6 +112,9 @@ final class VanillaHeads {
         String variant = variant(entity);
         if (variant != null) {
             List<Head> found = table.get(new Key(type, variant, baby));
+            if (found != null) return found;
+            // A variant the table does not know, such as one a data pack adds, is drawn with the temperate model.
+            found = table.get(new Key(type, FALLBACK_VARIANT, baby));
             if (found != null) return found;
         }
         return table.getOrDefault(new Key(type, null, baby), List.of());
