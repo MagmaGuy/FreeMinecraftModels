@@ -186,7 +186,7 @@ final class DisplayHats implements HatWearers.Style {
         for (Worn worn : outfit.worn) {
             VanillaHeads.Head head = worn.head;
             float k = stance.scale * head.babyScale() * stance.rendererScale(head.rendererScale());
-            place(head, stance.bodyYaw, stance.netYaw(head), stance.pitch(head), k, offset, turn, scale);
+            place(head, stance.bodyYaw, stance.netYaw(head), stance.pitch(head), stance.roll, k, offset, turn, scale);
             PacketModelEntity display = worn.display;
             double x = stance.x + offset.x, y = stance.y + offset.y, z = stance.z + offset.z;
             if (x != worn.x || y != worn.y || z != worn.z) {
@@ -208,13 +208,14 @@ final class DisplayHats implements HatWearers.Style {
 
     /**
      * Where a head's hat goes for a mob turned to {@code bodyYaw} looking {@code netYaw} degrees right of its body and
-     * {@code pitch} degrees down, drawn at size {@code k}: its brim anchor's offset from the mob's position in blocks,
-     * and the item display's left rotation and scale. See the class description.
+     * {@code pitch} degrees down, its head rolled {@code roll} radians, drawn at size {@code k}: its brim anchor's
+     * offset from the mob's position in blocks, and the item display's left rotation and scale. See the class
+     * description.
      */
-    static void place(VanillaHeads.Head head, float bodyYaw, float netYaw, float pitch, float k,
+    static void place(VanillaHeads.Head head, float bodyYaw, float netYaw, float pitch, float roll, float k,
                       Vector3f offset, Quaternionf leftRotation, Vector3f scale) {
         HatFit.Placement placement = head.java();
-        HatPose.place(head.pivot(), head.rest(), placement, bodyYaw, netYaw, pitch, k, offset, leftRotation);
+        HatPose.place(head.pivot(), head.rest(), placement, bodyYaw, netYaw, pitch, roll, k, offset, leftRotation);
         leftRotation.rotateY(HatPose.HALF_TURN);
         scale.set(placement.scale()).mul(k);
     }

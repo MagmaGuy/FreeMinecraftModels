@@ -125,6 +125,9 @@ public final class HatWearers {
         private final int phase;
         private HatPose.Stance stance;
         private long stancePass = -1;
+        /** A wolf's interest when last read, and the tick it was read on; none read yet at -1. */
+        private float interest;
+        private long interestTick = -1;
         private Collection<? extends Player> trackers;
         private long trackersPass = -1;
         /** Whether anyone tracked the mob when last asked; until asked, taken to be so. */
@@ -152,7 +155,9 @@ public final class HatWearers {
         /** How the mob stands now. */
         HatPose.Stance stance() {
             if (stancePass != pass) {
-                stance = HatPose.Stance.of(entity);
+                interest = HatPose.Stance.interest(entity, interest, interestTick < 0 ? Long.MAX_VALUE : ticks - interestTick);
+                interestTick = ticks;
+                stance = HatPose.Stance.of(entity, interest);
                 stancePass = pass;
             }
             return stance;

@@ -240,8 +240,9 @@ public class DefaultConfig extends ConfigurationFile {
                 fileConfiguration, "christmasHatsVanillaMobs", true);
         List<String> excludedTypes = new java.util.ArrayList<>();
         for (Object type : ConfigurationEngine.setList(
-                List.of("Entity types, as ZOMBIE or COW (or minecraft:zombie), that never wear the Christmas hat."),
-                fileConfiguration, "christmasHatsExcludedEntityTypes", List.of())) {
+                List.of("Entity types, as ZOMBIE or COW (or minecraft:zombie), that never wear the Christmas hat.",
+                        "CREAKING starts on it: its walk jerks its head in moves the server never learns of, so a hat cannot follow."),
+                fileConfiguration, "christmasHatsExcludedEntityTypes", List.of("CREAKING"))) {
             String name = String.valueOf(type).trim();
             if (name.regionMatches(true, 0, "minecraft:", 0, "minecraft:".length()))
                 name = name.substring("minecraft:".length());

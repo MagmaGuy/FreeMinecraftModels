@@ -150,16 +150,17 @@ final class HatFit {
     /**
      * A head as HatFit measures it: its cubes in the head's frame and how that frame is turned at rest. A vanilla head
      * can also set the share of the hat that must be carried where it rests ({@code support}, in place of
-     * {@link #SUPPORT_SHARE}) and the share of the largest section a cube needs to carry the hat ({@code carry}, in
-     * place of {@link #CARRY_SHARE}); null keeps the rule. A model's head never sets them.
+     * {@link #SUPPORT_SHARE}), the share of the largest section a cube needs to carry the hat ({@code carry}, in
+     * place of {@link #CARRY_SHARE}) and how far in degrees a skull face may tilt and still turn the hat with it
+     * ({@code lean}, in place of {@link #LEVEL_ENOUGH}'s 35); null keeps the rule. A model's head never sets them.
      */
-    record HeadShape(List<Box> cubes, Box skull, Quaternionf rest, Float support, Float carry) {
+    record HeadShape(List<Box> cubes, Box skull, Quaternionf rest, Float support, Float carry, Float lean) {
         HeadShape {
             cubes = List.copyOf(cubes);
         }
 
         HeadShape(List<Box> cubes, Box skull, Quaternionf rest) {
-            this(cubes, skull, rest, null, null);
+            this(cubes, skull, rest, null, null, null);
         }
 
         /** The shape of a head bone: its cubes and those of the bones under it; null when it has no cube. */
@@ -180,6 +181,7 @@ final class HatFit {
         Box skull = shape.skull();
         float supportShare = shape.support() == null ? SUPPORT_SHARE : shape.support();
         float carryShare = shape.carry() == null ? CARRY_SHARE : shape.carry();
+        float levelEnough = shape.lean() == null ? LEVEL_ENOUGH : (float) Math.cos(Math.toRadians(shape.lean()));
 
         // The head's cubes are drawn in the head's own frame. At rest that frame is turned by the head's rotation
         // and its parents', so up and forward are taken back into it.
@@ -200,7 +202,7 @@ final class HatFit {
         }
 
         Vector3f hatUp, hatFront;
-        if (level >= LEVEL_ENOUGH) {
+        if (level >= levelEnough) {
             // The hat turns with the skull's face nearest to level, squared up with the skull's sides.
             hatUp = new Vector3f(axes[top]).mul(topSign);
             int front = (top + 1) % 3, side = (top + 2) % 3;
@@ -218,7 +220,7 @@ final class HatFit {
         Vector3f across = new Vector3f(hatFront).cross(hatUp);
 
         Span skullSpan = Span.of(skull, across, hatUp, hatFront);
-        float narrowed = level >= LEVEL_ENOUGH ? 1 : RIDGE_SHARE;
+        float narrowed = level >= levelEnough ? 1 : RIDGE_SHARE;
         float width = Math.max(skullSpan.width() * narrowed, MIN_THICKNESS);
         float depth = Math.max(skullSpan.depth() * narrowed, MIN_THICKNESS);
         float size = (float) Math.sqrt(width * depth);

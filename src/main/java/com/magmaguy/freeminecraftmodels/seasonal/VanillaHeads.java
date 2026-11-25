@@ -6,12 +6,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.VersionChecker;
+import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Salmon;
-import org.bukkit.registry.RegistryAware;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -36,7 +36,9 @@ import java.util.Map;
  * the head turns about and how it is turned at rest. The hat is fitted to those cubes with the rule models use (see
  * {@link HatFit}), so a placement's anchor and rotation are in the same unturned head frame. A row can correct the
  * rule where a vanilla head needs it: "skull" names the skull's cube by index, "open" lists cubes with a see-through
- * top, and "support" and "carry" replace HatFit's support and carry shares for that head.
+ * top, "support" and "carry" replace HatFit's support and carry shares for that head, and "lean" lets the hat tilt
+ * with a skull face up to that many degrees from level, where HatFit stands it upright past 35. Lean is Java's alone:
+ * a Bedrock hat stands level whatever its head does (see {@link BedrockHats}), so it keeps the upright fit.
  *
  * <p>A mob is looked up by its type, its variant where the variant changes the model (the cow's, pig's and chicken's
  * climate, the salmon's size) and whether it is a baby. A baby without a row of its own wears no hat.
@@ -140,9 +142,10 @@ final class VanillaHeads {
     }
 
     /**
-     * The climate variants of 1.21.5, in a class of their own so older servers never load the calls. The variant is
-     * read by name: FMM declares an older api-version, so Spigot rewrites a compiled reference to Cow into one to
-     * AbstractCow, which has no variant, and a direct call fails on every cow.
+     * The climate variants of 1.21.5. The variant is fetched by name: FMM declares an older api-version, so Spigot
+     * rewrites a compiled reference to Cow into one to AbstractCow, which has no variant, and a direct call fails on
+     * every cow. Its key comes from Keyed, which Spigot and Paper both have; Spigot's RegistryAware is missing on
+     * Paper, where naming it failed every cow, pig and chicken.
      */
     private static final class ClimateVariants {
         private ClimateVariants() {
@@ -152,16 +155,15 @@ final class VanillaHeads {
             EntityType type = entity.getType();
             if (type != EntityType.COW && type != EntityType.PIG && type != EntityType.CHICKEN) return null;
             try {
-                return entity.getClass().getMethod("getVariant").invoke(entity) instanceof RegistryAware variant
-                        ? name(variant) : null;
-            } catch (ReflectiveOperationException | RuntimeException unreadable) {
+                return entity.getClass().getMethod("getVariant").invoke(entity) instanceof Keyed variant
+                        ? name(variant.getKey()) : null;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError unreadable) {
                 return null;
             }
         }
 
         /** A vanilla variant by its bare name; one a data pack adds keeps its namespace, so it finds no row. */
-        private static String name(RegistryAware variant) {
-            NamespacedKey key = variant == null ? null : variant.getKeyOrNull();
+        private static String name(NamespacedKey key) {
             if (key == null) return null;
             return NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? key.getKey() : key.toString();
         }
@@ -186,9 +188,10 @@ final class VanillaHeads {
                 continue;
             }
             String name = entry.get("head").getAsString();
-            Pose java = Pose.of(entry, name, brim);
+            Pose java = Pose.of(entry, name, brim, true);
             JsonObject bedrockEntry = entry.has("bedrock") ? entry.getAsJsonObject("bedrock") : null;
-            Pose bedrock = bedrockEntry == null ? java : Pose.of(bedrockEntry, name, brim);
+            Pose bedrock = bedrockEntry != null ? Pose.of(bedrockEntry, name, brim, false)
+                    : entry.has("lean") ? Pose.of(entry, name, brim, false) : java;
             if (java.placement() == null || bedrock.placement() == null) {
                 unfitted++;
                 continue;
@@ -209,7 +212,8 @@ final class VanillaHeads {
     /** One client's numbers for a head and the hat fitted to them. */
     private record Pose(Vector3f pivot, Quaternionf rest, HatFit.Placement placement, float rendererScale,
                         float babyScale) {
-        static Pose of(JsonObject numbers, String head, HatFit.Brim brim) {
+        /** The pose of a head and its fitted hat; a hat that cannot {@code tilt} ignores the row's lean. */
+        static Pose of(JsonObject numbers, String head, HatFit.Brim brim, boolean tilt) {
             Quaternionf rest = quaternion(numbers.getAsJsonArray("restRotation"));
             // Cubes listed as open have a see-through top, such as the creaking's ring of twigs: they are drawn but
             // carry nothing, so the hat is fitted without them.
@@ -234,8 +238,9 @@ final class VanillaHeads {
                     : HatFit.largest(own.isEmpty() ? cubes : own);
             Float support = numbers.has("support") ? numbers.get("support").getAsFloat() : null;
             Float carry = numbers.has("carry") ? numbers.get("carry").getAsFloat() : null;
+            Float lean = tilt && numbers.has("lean") ? numbers.get("lean").getAsFloat() : null;
             HatFit.Placement placement = skull == null ? null
-                    : HatFit.place(new HatFit.HeadShape(cubes, skull, rest, support, carry), brim, null);
+                    : HatFit.place(new HatFit.HeadShape(cubes, skull, rest, support, carry, lean), brim, null);
             return new Pose(vector(numbers.getAsJsonArray("pivot")), rest, placement,
                     numbers.get("rendererScale").getAsFloat(), numbers.get("babyScale").getAsFloat());
         }

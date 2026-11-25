@@ -17,7 +17,8 @@ import java.util.Map;
 
 /**
  * The hat worn in the head slot of humanoid mobs, the ones whose head the Java client draws a helmet on: zombies,
- * skeletons, illagers, villagers, piglins and the copper golem.
+ * skeletons, illagers, villagers, piglins and the copper golem. Grown ones only: the client draws the head slot item
+ * at a grown head's size on a baby too, so babies wear the hat on an item display ({@link DisplayHats}) instead.
  *
  * <p>The server never equips the hat. The packet hook of {@link PacketHeadHat} shows the hat item,
  * {@value HatItemModels#ITEM_MODEL}, in place of the mob's empty head slot in the equipment Java viewers get, and

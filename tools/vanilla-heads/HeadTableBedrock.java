@@ -1032,7 +1032,8 @@ public final class HeadTableBedrock {
                     .append(", \"rendererScale\": ").append(number(num(e.get("rendererScale"))))
                     .append(", \"babyScale\": ").append(number(num(e.get("babyScale"))))
                     .append(", \"headSlot\": ").append(e.get("headSlot"))
-                    .append(options(e.get("skull"), e.get("open"), e.get("support"), e.get("carry"))).append(",\n")
+                    .append(options(e.get("skull"), e.get("open"), e.get("support"), e.get("carry"), e.get("lean")))
+                    .append(",\n")
                     .append("     \"cubes\": [\n");
             List<?> cubes = (List<?>) e.get("cubes");
             for (int j = 0; j < cubes.size(); j++) {
@@ -1046,7 +1047,8 @@ public final class HeadTableBedrock {
                         .append(array(h.pivot)).append(", \"restRotation\": ").append(array(h.rest))
                         .append(", \"rendererScale\": ").append(number(h.rendererScale))
                         .append(", \"babyScale\": ").append(number(h.babyScale))
-                        .append(options(h.skull, h.open.isEmpty() ? null : h.open, h.support, h.carry)).append(",\n")
+                        .append(options(h.skull, h.open.isEmpty() ? null : h.open, h.support, h.carry, null))
+                        .append(",\n")
                         .append("       \"cubes\": [\n");
                 for (int j = 0; j < h.cubes.size(); j++) {
                     Cube c = h.cubes.get(j);
@@ -1059,8 +1061,11 @@ public final class HeadTableBedrock {
         return out.append("  ]\n}\n").toString();
     }
 
-    /** The fit options in HeadTableJava's format: the ones set, in the order skull, open, support, carry. */
-    private static String options(Object skull, Object open, Object support, Object carry) {
+    /**
+     * The fit options in HeadTableJava's format: the ones set, in the order skull, open, support, carry, lean. Only a
+     * Java entry has a lean, which this tool keeps as HeadTableJava wrote it.
+     */
+    private static String options(Object skull, Object open, Object support, Object carry, Object lean) {
         StringBuilder out = new StringBuilder();
         if (skull != null) out.append(", \"skull\": ").append(Math.round(num(skull)));
         if (open != null) {
@@ -1070,6 +1075,7 @@ public final class HeadTableBedrock {
         }
         if (support != null) out.append(", \"support\": ").append(number(num(support)));
         if (carry != null) out.append(", \"carry\": ").append(number(num(carry)));
+        if (lean != null) out.append(", \"lean\": ").append(number(num(lean)));
         return out.toString();
     }
 

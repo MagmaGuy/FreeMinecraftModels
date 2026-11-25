@@ -379,7 +379,7 @@
          {"part": "hat", "from": [-4.25, 23.75, -4.25], "to": [4.25, 32.25, 4.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.0, 0.0]}
        ]}},
     {"type": "DROWNED", "variant": null, "baby": true, "layer": "minecraft:drowned_baby#main", "head": "head",
-     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
        {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
@@ -474,7 +474,7 @@
        {"part": "hat", "from": [-27.0, 141.096, -27.0], "to": [27.0, 195.096, 27.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 144.096, 0.0]}
      ]},
     {"type": "GOAT", "variant": null, "baby": false, "layer": "minecraft:goat#main", "head": "head",
-     "pivot": [-1.0, 10.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "skull": 4, "support": 0.15,
+     "pivot": [-1.0, 10.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "skull": 4, "support": 0.15, "lean": 40.0,
      "cubes": [
        {"part": "head", "from": [2.0, 19.016, -10.0], "to": [5.0, 21.016, -9.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
        {"part": "head", "from": [-6.0, 19.016, -10.0], "to": [-3.0, 21.016, -9.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [-1.0, 10.016, 0.0]},
@@ -537,7 +537,7 @@
        {"part": "tail2", "from": [-1.0, 3.516, 23.0], "to": [0.0, 12.516, 32.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [1.0, 23.016, 20.0]}
      ]},
     {"type": "HOGLIN", "variant": null, "baby": false, "layer": "minecraft:hoglin#main", "head": "head",
-     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35,
+     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35, "lean": 45.0,
      "cubes": [
        {"part": "head", "from": [-7.0, 19.016, -31.0], "to": [7.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.016, -12.0]},
        {"part": "left_ear", "from": [-12.0, 24.016, -17.0], "to": [-6.0, 25.016, -13.0], "rotation": [0.0, 0.0, 0.342, 0.9397], "pivot": [-6.0, 24.016, -15.0]},
@@ -554,7 +554,7 @@
          {"part": "right_ear", "from": [7.0, 26.0, -10.0], "to": [13.0, 27.0, -6.0], "rotation": [0.0, 0.0, -0.4226, 0.9063], "pivot": [7.0, 27.0, -7.0]}
        ]}},
     {"type": "HOGLIN", "variant": null, "baby": true, "layer": "minecraft:hoglin_baby#main", "head": "head",
-     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35,
+     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35, "lean": 45.0,
      "cubes": [
        {"part": "head", "from": [-5.0, 9.2765, -17.547], "to": [5.0, 13.2765, -5.547], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
        {"part": "head", "from": [5.0, 10.1141, -15.4879], "to": [7.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
@@ -594,7 +594,7 @@
          {"part": "head", "from": [-4.0, 24.0, -4.0], "to": [4.0, 32.0, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.0, 0.0]}
        ]}},
     {"type": "HUSK", "variant": null, "baby": true, "layer": "minecraft:husk_baby#main", "head": "head",
-     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
        {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
@@ -850,7 +850,7 @@
          {"part": "rightear", "from": [4.0, 25.0, -2.0], "to": [5.0, 30.0, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [5.0, 30.0, 0.0]}
        ]}},
     {"type": "PIGLIN", "variant": null, "baby": true, "layer": "minecraft:piglin_baby#main", "head": "head",
-     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-1.5, 9.016, -4.5], "to": [1.5, 12.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
        {"part": "head", "from": [-4.5, 9.016, -3.5], "to": [4.5, 15.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
@@ -884,7 +884,7 @@
          {"part": "rightear", "from": [4.0, 25.0, -2.0], "to": [5.0, 30.0, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [5.0, 30.0, 0.0]}
        ]}},
     {"type": "PIGLIN_BRUTE", "variant": null, "baby": true, "layer": "minecraft:piglin_brute#main", "head": "head",
-     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 24.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-5.0, 24.016, -4.0], "to": [5.0, 32.016, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
        {"part": "head", "from": [-2.0, 24.016, -5.0], "to": [2.0, 28.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.016, 0.0]},
@@ -1147,7 +1147,7 @@
          {"part": "nose", "from": [-1.0, 23.0, -6.0], "to": [1.0, 27.0, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 26.0, 0.0]}
        ]}},
     {"type": "VILLAGER", "variant": null, "baby": true, "layer": "minecraft:villager_baby#main", "head": "head",
-     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-4.0, 8.016, -3.5], "to": [4.0, 16.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.016, 0.0]},
        {"part": "hat", "from": [-4.3, 7.716, -3.8], "to": [4.3, 16.316, 3.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, 0.0]},
@@ -1182,7 +1182,7 @@
          {"part": "nose", "from": [-1.0, 23.0, -6.0], "to": [1.0, 27.0, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 26.0, 0.0]}
        ]}},
     {"type": "WANDERING_TRADER", "variant": null, "baby": true, "layer": "minecraft:wandering_trader#main", "head": "head",
-     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 22.515, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-3.75, 22.515, -3.75], "to": [3.75, 31.89, 3.75], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
        {"part": "hat", "from": [-4.2281, 22.0369, -4.2281], "to": [4.2281, 32.3681, 4.2281], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.515, 0.0]},
@@ -1285,7 +1285,7 @@
        {"part": "right_ear", "from": [1.0, 9.016, -5.0], "to": [3.0, 11.016, -4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [2.0, 10.016, -4.5]}
      ]},
     {"type": "ZOGLIN", "variant": null, "baby": false, "layer": "minecraft:zoglin#main", "head": "head",
-     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35,
+     "pivot": [0.0, 22.016, -12.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35, "lean": 45.0,
      "cubes": [
        {"part": "head", "from": [-7.0, 19.016, -31.0], "to": [7.0, 25.016, -12.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 22.016, -12.0]},
        {"part": "left_ear", "from": [-12.0, 24.016, -17.0], "to": [-6.0, 25.016, -13.0], "rotation": [0.0, 0.0, 0.342, 0.9397], "pivot": [-6.0, 24.016, -15.0]},
@@ -1302,7 +1302,7 @@
          {"part": "right_ear", "from": [7.0, 26.0, -10.0], "to": [13.0, 27.0, -6.0], "rotation": [0.0, 0.0, -0.4226, 0.9063], "pivot": [7.0, 27.0, -7.0]}
        ]}},
     {"type": "ZOGLIN", "variant": null, "baby": true, "layer": "minecraft:zoglin_baby#main", "head": "head",
-     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35,
+     "pivot": [0.0, 11.016, -7.0], "restRotation": [-0.4226, 0.0, 0.0, 0.9063], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false, "support": 0.35, "lean": 45.0,
      "cubes": [
        {"part": "head", "from": [-5.0, 9.2765, -17.547], "to": [5.0, 13.2765, -5.547], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
        {"part": "head", "from": [5.0, 10.1141, -15.4879], "to": [7.0, 15.1141, -13.4879], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 11.016, -7.0]},
@@ -1321,7 +1321,7 @@
          {"part": "head", "from": [-4.0, 24.0, -4.0], "to": [4.0, 32.0, 4.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.0, 0.0]}
        ]}},
     {"type": "ZOMBIE", "variant": null, "baby": true, "layer": "minecraft:zombie_baby#main", "head": "head",
-     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 8.766, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-3.0, 9.016, -3.0], "to": [3.0, 15.016, 3.0], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]},
        {"part": "head", "from": [-3.25, 8.666, -3.25], "to": [3.25, 15.166, 3.25], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.766, 0.0]}
@@ -1363,7 +1363,7 @@
          {"part": "helmet", "from": [-4.5, 23.5, -4.5], "to": [4.5, 34.5, 4.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 24.0, 0.0]}
        ]}},
     {"type": "ZOMBIE_VILLAGER", "variant": null, "baby": true, "layer": "minecraft:zombie_villager_baby#main", "head": "head",
-     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 8.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-4.0, 8.016, -3.5], "to": [4.0, 16.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 8.016, 0.0]},
        {"part": "hat", "from": [-4.3, 7.716, -3.8], "to": [4.3, 16.316, 3.8], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 12.016, 0.0]},
@@ -1390,7 +1390,7 @@
          {"part": "rightear", "from": [4.0, 25.0, -2.0], "to": [5.0, 30.0, 2.0], "rotation": [0.0, 0.0, 0.2588, 0.9659], "pivot": [5.0, 30.0, 0.0]}
        ]}},
     {"type": "ZOMBIFIED_PIGLIN", "variant": null, "baby": true, "layer": "minecraft:zombified_piglin_baby#main", "head": "head",
-     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": true,
+     "pivot": [0.0, 9.016, 0.0], "restRotation": [0.0, 0.0, 0.0, 1.0], "rendererScale": 1.0, "babyScale": 1.0, "headSlot": false,
      "cubes": [
        {"part": "head", "from": [-1.5, 9.016, -4.5], "to": [1.5, 12.016, -3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},
        {"part": "head", "from": [-4.5, 9.016, -3.5], "to": [4.5, 15.016, 3.5], "rotation": [0.0, 0.0, 0.0, 1.0], "pivot": [0.0, 9.016, 0.0]},

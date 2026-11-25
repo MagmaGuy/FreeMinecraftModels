@@ -8,6 +8,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Wither;
+import org.bukkit.entity.Wolf;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -36,6 +37,11 @@ import java.util.Arrays;
  * and in the world, with Y = Ry(180 - bodyYaw), the brim anchor stands at {@code mob position + Y p k / 16} and the
  * hat is turned by Y · H.
  *
+ * <p>A wolf tilts its head to one side while it begs, a client-only turn of the head about z after its look: the
+ * head model sets zRot to the wolf's interest times 0.15 half turns, and a turn about z is the same in model space and
+ * in the frame, so then A = Ry(-netYaw) · Rx(-pitch) · Rz(roll). The interest eases toward 1 while the wolf begs and
+ * toward 0 after, by {@value #INTEREST_EASING} of the way each tick, as the client eases it.
+ *
  * <p>The wither's centre head follows its look. Each side head looks at its own target: the server works out its yaw
  * and pitch, and the client turns the head by that yaw less the body yaw and by that pitch, as it turns any head. The
  * right head is the one at +x in the frame, the client's {@code right_head}, and the left head the one at -x.
@@ -47,6 +53,10 @@ final class HatPose {
     private static final float WITHER_CHARGE_SHRINK = 0.5F;
     /** The wither's side heads as the server numbers them: the client turns right_head by 0 and left_head by 1. */
     private static final int RIGHT_HEAD = 0, LEFT_HEAD = 1;
+    /** The share of the way to its target a wolf's interest moves each tick, from Wolf.tick. */
+    static final float INTEREST_EASING = 0.4F;
+    /** A wolf's head roll at full interest, in radians, from Wolf.getHeadRollAngle. */
+    private static final float FULL_INTEREST_ROLL = 0.15F * HALF_TURN;
 
     private HatPose() {
     }
@@ -58,8 +68,15 @@ final class HatPose {
      */
     static void place(Vector3f pivot, Quaternionf rest, HatFit.Placement placement, float bodyYaw, float netYaw,
                       float pitch, float k, Vector3f offset, Quaternionf turn) {
+        place(pivot, rest, placement, bodyYaw, netYaw, pitch, 0F, k, offset, turn);
+    }
+
+    /** As {@link #place(Vector3f, Quaternionf, HatFit.Placement, float, float, float, float, Vector3f, Quaternionf)},
+     * with the head also rolled {@code roll} radians about z after its look, as a begging wolf's is. */
+    static void place(Vector3f pivot, Quaternionf rest, HatFit.Placement placement, float bodyYaw, float netYaw,
+                      float pitch, float roll, float k, Vector3f offset, Quaternionf turn) {
         Quaternionf look = new Quaternionf().rotationY((float) Math.toRadians(-netYaw))
-                .rotateX((float) Math.toRadians(-pitch));
+                .rotateX((float) Math.toRadians(-pitch)).rotateZ(roll);
         Quaternionf headTurn = look.mul(rest);
         headTurn.transform(new Vector3f(placement.anchor()).sub(pivot), offset).add(pivot);
 
@@ -73,17 +90,18 @@ final class HatPose {
     /**
      * How a mob stands in one tick, everything a hat's pose is worked out from: its position, its head's yaw and
      * pitch, its body's yaw, its scale attribute, how long a new wither has left to charge, and where a wither's side
-     * heads look ({yaw, pitch}, null when the server cannot tell). Read once a pass and shared by every style.
+     * heads look ({yaw, pitch}, null when the server cannot tell) and how far a begging wolf rolls its head. Read once a
+     * pass and shared by every style.
      */
     static final class Stance {
         final World world;
         final double x, y, z;
-        final float headYaw, pitch, bodyYaw, scale;
+        final float headYaw, pitch, bodyYaw, scale, roll;
         final int charge;
         final float[] rightHead, leftHead;
 
         private Stance(World world, double x, double y, double z, float headYaw, float pitch, float bodyYaw,
-                       float scale, int charge, float[] rightHead, float[] leftHead) {
+                       float scale, float roll, int charge, float[] rightHead, float[] leftHead) {
             this.world = world;
             this.x = x;
             this.y = y;
@@ -92,12 +110,14 @@ final class HatPose {
             this.pitch = pitch;
             this.bodyYaw = bodyYaw;
             this.scale = scale;
+            this.roll = roll;
             this.charge = charge;
             this.rightHead = rightHead;
             this.leftHead = leftHead;
         }
 
-        static Stance of(LivingEntity entity) {
+        /** How the mob stands, a wolf's interest being {@code interest}, 0 to 1 (see {@link #interest}). */
+        static Stance of(LivingEntity entity, float interest) {
             Location location = entity.getLocation();
             NMSAdapter adapter = NMSManager.getAdapter();
             int charge = 0;
@@ -110,14 +130,30 @@ final class HatPose {
             // Bukkit's yaw for a living entity is its head yaw, and its pitch the head's.
             return new Stance(location.getWorld(), location.getX(), location.getY(), location.getZ(),
                     location.getYaw(), location.getPitch(), adapter.getBodyRotation(entity), mobScale(entity),
-                    charge, right, left);
+                    interest * FULL_INTEREST_ROLL, charge, right, left);
+        }
+
+        /**
+         * A wolf's interest {@code ticks} ticks after it was {@code interest}: eased toward 1 while the wolf begs and
+         * toward 0 otherwise, as the client eases it. 0 for any other mob.
+         */
+        static float interest(LivingEntity entity, float interest, long ticks) {
+            if (!(entity instanceof Wolf wolf)) return 0F;
+            float target;
+            try {
+                target = wolf.isInterested() ? 1F : 0F;
+            } catch (LinkageError olderServer) {
+                return 0F;
+            }
+            for (long tick = 0; tick < Math.min(ticks, 20L); tick++) interest += (target - interest) * INTEREST_EASING;
+            return ticks >= 20L ? target : interest;
         }
 
         /** Whether every hat stands where it did in {@code other}. */
         boolean sameAs(Stance other) {
             return other != null && world == other.world && x == other.x && y == other.y && z == other.z
                     && headYaw == other.headYaw && pitch == other.pitch && bodyYaw == other.bodyYaw
-                    && scale == other.scale && charge == other.charge
+                    && scale == other.scale && roll == other.roll && charge == other.charge
                     && Arrays.equals(rightHead, other.rightHead) && Arrays.equals(leftHead, other.leftHead);
         }
 

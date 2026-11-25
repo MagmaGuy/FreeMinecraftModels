@@ -211,10 +211,16 @@ public final class HeadTableJava {
      * <li>support: the share of the hat that must be carried where it rests, in place of HatFit's 0.55. Lower lifts
      * the hat on a steep head, where an upright hat otherwise sinks into the ridge.</li>
      * <li>carry: the share of the largest section a cube needs to carry the hat, in place of HatFit's 0.15.</li>
+     * <li>lean: how many degrees from level a skull face may tilt and still turn the hat with it, in place of
+     * HatFit's 35, so the hat follows a steep head instead of standing upright on it. Java only: Bedrock hats stand
+     * level, so VanillaHeads fits them upright whatever this says, and HeadTableBedrock has no such option.</li>
      * </ul>
      * HeadTableBedrock has the same options for the "bedrock" objects; an entry without one uses these on Bedrock too.
      */
-    private record Fit(String skull, List<String> open, Float support, Float carry) {
+    private record Fit(String skull, List<String> open, Float support, Float carry, Float lean) {
+        Fit(String skull, List<String> open, Float support, Float carry) {
+            this(skull, open, support, carry, null);
+        }
     }
 
     private static final Map<String, Fit> FIT = new LinkedHashMap<>();
@@ -233,14 +239,18 @@ public final class HeadTableJava {
         fit("CAMEL_HUSK", true, new Fit("head#1", List.of(), null, null));
         // The goat's head part holds the ears and a flat beard; its skull is the nose child part, a 5x7x10 box turned
         // 55 degrees. Standing upright on that ridge, the hat sank 1.8 brim heights into it at the usual support.
-        fit("GOAT", false, new Fit("nose#0", List.of(), 0.15f, null));
+        // Frost (2026-11-25) wants the hat to follow the neck: lean 40 lets it lie on the back of the skull, whose
+        // face tilts 35 degrees back, just past HatFit's 35.
+        fit("GOAT", false, new Fit("nose#0", List.of(), 0.15f, null, 40f));
         // Heads turned 50 degrees at rest: the upright hat sank 1.8 brim heights into the ridge. Below 0.31 the brim
         // shrinks to 0.78 of the head's width (the section under it no longer holds its middle), so this is the
-        // lowest share that keeps the brim 12% wider than the head.
-        fit("HOGLIN", false, new Fit(null, List.of(), 0.35f, null));
-        fit("HOGLIN", true, new Fit(null, List.of(), 0.35f, null));
-        fit("ZOGLIN", false, new Fit(null, List.of(), 0.35f, null));
-        fit("ZOGLIN", true, new Fit(null, List.of(), 0.35f, null));
+        // lowest share that keeps the brim 12% wider than the head. An upright hat still floated over the back of
+        // the head with its tip over the face (Frost, 2026-11-25), so lean 45 lays it on the back of the skull,
+        // tilted 40 degrees back with the neck, as on the goat.
+        fit("HOGLIN", false, new Fit(null, List.of(), 0.35f, null, 45f));
+        fit("HOGLIN", true, new Fit(null, List.of(), 0.35f, null, 45f));
+        fit("ZOGLIN", false, new Fit(null, List.of(), 0.35f, null, 45f));
+        fit("ZOGLIN", true, new Fit(null, List.of(), 0.35f, null, 45f));
         // The baby armadillo's head is turned 42 degrees: an upright hat sank 2 brim heights into the ridge.
         fit("ARMADILLO", true, new Fit(null, List.of(), 0.15f, null));
         // The frog's eyes (3x2x3 each) were too small to carry the hat, which swallowed them; carried by the eyes, it
@@ -327,7 +337,7 @@ public final class HeadTableJava {
         boolean headSlot;
         Integer skull;
         List<Integer> open = new ArrayList<>();
-        Float support, carry;
+        Float support, carry, lean;
     }
 
     private static Entry build(Row row, boolean baby, String layerName, float babyScale,
@@ -361,7 +371,9 @@ public final class HeadTableJava {
         entry.rest = toBlockbench(rest);
         entry.rendererScale = RENDERER_SCALE.getOrDefault(row.type(), 1f);
         entry.babyScale = baby ? babyScale : 1f;
-        entry.headSlot = HEAD_SLOT.contains(row.type());
+        // A baby's head is smaller than the 8 pixel head the head slot item is drawn for, and the client draws that
+        // item the same size on a baby (26.3; Frost 2026-11-25), so babies wear the hat on an item display instead.
+        entry.headSlot = HEAD_SLOT.contains(row.type()) && !baby;
 
         ModelPart head = chain.get(chain.size() - 1);
         collect(entry, row.head(), head, headPose, new Quaternionf(), scale, pivot, unrest, true);
@@ -374,6 +386,7 @@ public final class HeadTableJava {
             for (String cube : fit.open()) entry.open.add(cubeIndex(entry, cube));
             entry.support = fit.support();
             entry.carry = fit.carry();
+            entry.lean = fit.lean();
         }
         return entry;
     }
@@ -549,7 +562,8 @@ public final class HeadTableJava {
                     .append(e.skull == null ? "" : ", \"skull\": " + e.skull)
                     .append(e.open.isEmpty() ? "" : ", \"open\": " + e.open)
                     .append(e.support == null ? "" : ", \"support\": " + number(e.support))
-                    .append(e.carry == null ? "" : ", \"carry\": " + number(e.carry)).append(",\n")
+                    .append(e.carry == null ? "" : ", \"carry\": " + number(e.carry))
+                    .append(e.lean == null ? "" : ", \"lean\": " + number(e.lean)).append(",\n")
                     .append("     \"cubes\": [\n");
             for (int j = 0; j < e.cubes.size(); j++) {
                 Cube c = e.cubes.get(j);
