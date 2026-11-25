@@ -87,9 +87,11 @@ public final class HeadTableBedrock {
     // description.geometry map. babyKey null: Bedrock has no geometry for the Java baby entry. scaleGroup names the
     // behavior component group whose minecraft:scale applies (salmon sizes); null picks it by the rule above.
     // Entities are the ones Geyser spawns for the Java type: villager_v2 and zombie_villager_v2 for villagers,
-    // zombie_pigman for zombified piglins, evocation_illager for evokers.
+    // zombie_pigman for zombified piglins, evocation_illager for evokers. head is the Java entry's "head" field, bone
+    // the Bedrock bone it maps to (both "head" except for the wither).
     // ------------------------------------------------------------------------------------------------------------
-    private record Row(String type, String variant, String entity, String adultKey, String babyKey, String scaleGroup) {
+    private record Row(String type, String variant, String head, String entity, String adultKey, String babyKey,
+                       String scaleGroup, String bone) {
     }
 
     private static final Map<String, Row> MAP = new LinkedHashMap<>();
@@ -99,9 +101,19 @@ public final class HeadTableBedrock {
     private static final Map<String, List<String>> POSES = new HashMap<>();
     /** Types with Java entries but no Bedrock entity of their own, with the reason. */
     private static final Map<String, String> NONE = new LinkedHashMap<>();
+    /**
+     * Scales a client entity sets through scripts.scalex/scaley/scalez with variables the evaluator cannot read. The
+     * tool refuses an entity with those scripts unless it is listed here.
+     */
+    private static final Map<String, Double> SCRIPT_SCALE = new HashMap<>();
 
     private static void row(String type, String variant, String entity, String adultKey, String babyKey, String group) {
-        MAP.put(type + "/" + variant, new Row(type, variant, "minecraft:" + entity, adultKey, babyKey, group));
+        MAP.put(type + "/" + variant + "/head",
+                new Row(type, variant, "head", "minecraft:" + entity, adultKey, babyKey, group, "head"));
+    }
+
+    private static void head(String type, String head, String entity, String bone) {
+        MAP.put(type + "/null/" + head, new Row(type, null, head, "minecraft:" + entity, "default", null, null, bone));
     }
 
     private static void row(String type, String entity, String babyKey) {
@@ -188,6 +200,15 @@ public final class HeadTableBedrock {
         row("ZOMBIE_HORSE", "zombie_horse", "baby");
         row("ZOMBIE_VILLAGER", "zombie_villager_v2", "baby");
         row("ZOMBIFIED_PIGLIN", "zombie_pigman", "baby");
+
+        // geometry.witherBoss: head1 is the centre skull; head2 sits at Bedrock x -9, which is Blockbench +9, Java's
+        // right_head (+8); head3 at Blockbench -9 is left_head (-10).
+        head("WITHER", "center_head", "wither", "head1");
+        head("WITHER", "left_head", "wither", "head3");
+        head("WITHER", "right_head", "wither", "head2");
+        // scalex/y/z = variable.scale_xz/scale_y * variable.base_scale (2); the swell factors are 1 outside the
+        // spawn animation.
+        SCRIPT_SCALE.put("minecraft:wither", 2.0);
 
         NONE.put("GIANT", "Bedrock has no giant; Geyser draws a zombie scaled by 6");
         NONE.put("ILLUSIONER", "Bedrock has no illusioner; Geyser substitutes another illager");
@@ -277,13 +298,16 @@ public final class HeadTableBedrock {
             String type = (String) entry.get("type");
             String variant = (String) entry.get("variant");
             boolean baby = (Boolean) entry.get("baby");
-            String label = type + (variant == null ? "" : " " + variant) + (baby ? " baby" : "");
+            String headPart = (String) entry.get("head");
+            if (headPart == null) throw new IllegalStateException(type + ": entry has no \"head\" field; rerun HeadTableJava");
+            String label = type + (variant == null ? "" : " " + variant) + (baby ? " baby" : "")
+                    + (headPart.equals("head") ? "" : " " + headPart);
             if (NONE.containsKey(type)) {
                 missing++;
                 System.out.println("  no Bedrock geometry  " + label + "  (" + NONE.get(type) + ")");
                 continue;
             }
-            Row row = MAP.get(type + "/" + variant);
+            Row row = MAP.get(type + "/" + variant + "/" + headPart);
             if (row == null) throw new IllegalStateException(label + ": no row in MAP or NONE");
             String key = baby ? row.babyKey() : row.adultKey();
             if (key == null) {
@@ -302,7 +326,7 @@ public final class HeadTableBedrock {
                     : adultScale;
             Map<String, double[][]> pose = basePose(type, client, animations, label);
             Visibility visibility = visibility(client, renderControllers, key, baby);
-            Head head = head(id, geometries, pose, visibility, label);
+            Head head = head(id, row.bone(), geometries, pose, visibility, label);
             head.rendererScale = adultScale;
             head.babyScale = totalScale / adultScale;
 
@@ -574,7 +598,7 @@ public final class HeadTableBedrock {
         return m.matches() ? m.group(1) : key;
     }
 
-    private static Head head(String id, Map<String, Geometry> geometries, Map<String, double[][]> pose,
+    private static Head head(String id, String boneName, Map<String, Geometry> geometries, Map<String, double[][]> pose,
                              Visibility visibility, String label) {
         List<Map<String, Object>> bones = resolve(id, geometries, 0);
         if (!pose.isEmpty()) {
@@ -600,12 +624,12 @@ public final class HeadTableBedrock {
         for (Map<String, Object> bone : bones) {
             String name = (String) bone.get("name");
             byName.put(name.toLowerCase(Locale.ROOT), bone);
-            if (name.equalsIgnoreCase("head")) {
+            if (name.equalsIgnoreCase(boneName)) {
                 if (head != null) throw new IllegalStateException(label + ": " + id + " has two head bones");
                 head = bone;
             }
         }
-        if (head == null) throw new IllegalStateException(label + ": " + id + " has no bone named head");
+        if (head == null) throw new IllegalStateException(label + ": " + id + " has no bone named " + boneName);
         for (Map<String, Object> bone : bones)
             if (bone.get("parent") instanceof String parent)
                 children.computeIfAbsent(parent.toLowerCase(Locale.ROOT), p -> new ArrayList<>()).add(bone);
@@ -709,6 +733,10 @@ public final class HeadTableBedrock {
 
     private static double scriptScale(Map<String, Object> client, boolean baby) {
         Map<String, Object> scripts = obj(client, "scripts");
+        Double fixed = SCRIPT_SCALE.get((String) client.get("identifier"));
+        if (fixed != null) return fixed;
+        if (scripts != null && (scripts.containsKey("scalex") || scripts.containsKey("scaley") || scripts.containsKey("scalez")))
+            throw new IllegalStateException(client.get("identifier") + " scales with scalex/y/z: add it to SCRIPT_SCALE");
         Object scale = scripts == null ? null : scripts.get("scale");
         if (scale == null) return 1;
         if (scale instanceof Number n) return n.doubleValue();
@@ -945,7 +973,8 @@ public final class HeadTableBedrock {
             out.append("    {\"type\": \"").append(e.get("type")).append("\", \"variant\": ")
                     .append(variant == null ? "null" : "\"" + variant + "\"")
                     .append(", \"baby\": ").append(e.get("baby"))
-                    .append(", \"layer\": \"").append(e.get("layer")).append("\",\n")
+                    .append(", \"layer\": \"").append(e.get("layer")).append("\", \"head\": \"").append(e.get("head"))
+                    .append("\",\n")
                     .append("     \"pivot\": ").append(array(arr(e.get("pivot"))))
                     .append(", \"restRotation\": ").append(array(arr(e.get("restRotation"))))
                     .append(", \"rendererScale\": ").append(number(num(e.get("rendererScale"))))

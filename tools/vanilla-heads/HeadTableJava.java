@@ -51,14 +51,19 @@ public final class HeadTableJava {
     // Which layer each Bukkit entity type draws with. Hand-written from EntityRenderers and each renderer's
     // constructor (javap). babyLayer == adultLayer: the renderer draws babies with the adult model at full size.
     // babyLayer == null: no baby exists, or the baby model has no part named "head" (no hat on the baby).
+    // head is the model part the hat sits on, "head" except for the wither's three heads.
     // ------------------------------------------------------------------------------------------------------------
-    private record Row(String type, String variant, String adultLayer, String babyLayer, float babyScale) {
+    private record Row(String type, String variant, String adultLayer, String babyLayer, float babyScale, String head) {
     }
 
     private static final List<Row> MAP = new ArrayList<>();
 
     private static void row(String type, String variant, String adult, String baby) {
-        MAP.add(new Row(type, variant, adult, baby, 1f));
+        MAP.add(new Row(type, variant, adult, baby, 1f, "head"));
+    }
+
+    private static void head(String type, String head, String adult) {
+        MAP.add(new Row(type, null, adult, null, 1f, head));
     }
 
     private static void row(String type, String adult, String baby) {
@@ -141,6 +146,10 @@ public final class HeadTableJava {
         row("WANDERING_TRADER", "wandering_trader", "wandering_trader"); // bakes WANDERING_TRADER only
         row("WARDEN", "warden", null);
         row("WITCH", "witch", null);
+        // The wither has no part named head: one entry per skull, each wearing its own hat.
+        head("WITHER", "center_head", "wither");
+        head("WITHER", "left_head", "wither");
+        head("WITHER", "right_head", "wither");
         row("WITHER_SKELETON", "wither_skeleton", null);
         row("WOLF", "wolf", "wolf_baby");
         row("ZOGLIN", "zoglin", "zoglin_baby");
@@ -153,10 +162,11 @@ public final class HeadTableJava {
     /**
      * Fixed scales a renderer applies in scale() on top of the model layer. In 26.3 the fixed sizes (giant 6, elder
      * guardian 2.35, cave spider 0.7, every baby) are baked into the layers by MeshTransformer, so the layers already
-     * carry them and nothing is listed here. Scales that change per entity (creeper swelling, phantom size, slime
-     * size, the SCALE attribute) are left to runtime.
+     * carry them. The wither is the exception: WitherBossRenderer.scale draws it at 2, shrinking to 1.5 only while it
+     * charges up after spawning. Scales that change per entity (creeper swelling, phantom size, slime size, the SCALE
+     * attribute) are left to runtime.
      */
-    private static final Map<String, Float> RENDERER_SCALE = Map.of();
+    private static final Map<String, Float> RENDERER_SCALE = Map.of("WITHER", 2f);
 
     /** Types drawn with a CustomHeadLayer, so a helmet item or a mob head can sit on the head. */
     private static final Set<String> HEAD_SLOT = Set.of(
@@ -218,7 +228,8 @@ public final class HeadTableJava {
         }
         entries.sort(Comparator.comparing((Entry e) -> e.type)
                 .thenComparing(e -> e.variant == null ? "" : "1" + e.variant)
-                .thenComparing(e -> e.baby));
+                .thenComparing(e -> e.baby)
+                .thenComparing(e -> e.head));
 
         Files.writeString(Path.of(args[0]), json(version, entries), StandardCharsets.UTF_8);
 
@@ -226,7 +237,7 @@ public final class HeadTableJava {
                 + MAP.stream().map(Row::type).distinct().count() + " entity types -> " + args[0]);
         int unexplained = 0;
         for (Map.Entry<String, ModelPart> layer : layers.entrySet()) {
-            if (used.contains(layer.getKey()) || findHead(layer.getValue()) == null) continue;
+            if (used.contains(layer.getKey()) || findHead(layer.getValue(), "head") == null) continue;
             String reason = null;
             for (Map.Entry<String, String> skip : SKIPS.entrySet())
                 if (layer.getKey().matches(skip.getKey())) {
@@ -247,7 +258,7 @@ public final class HeadTableJava {
     }
 
     private static final class Entry {
-        String type, variant, layer;
+        String type, variant, layer, head;
         boolean baby;
         float[] pivot, rest;
         List<Cube> cubes = new ArrayList<>();
@@ -260,8 +271,8 @@ public final class HeadTableJava {
         String id = "minecraft:" + layerName + "#main";
         ModelPart root = layers.get(id);
         if (root == null) throw new IllegalStateException(row.type() + ": no layer " + id);
-        List<ModelPart> chain = findHead(root);
-        if (chain == null) throw new IllegalStateException(row.type() + ": " + id + " has no part named head");
+        List<ModelPart> chain = findHead(root, row.head());
+        if (chain == null) throw new IllegalStateException(row.type() + ": " + id + " has no part named " + row.head());
         used.add(id);
 
         // Pose of the head in Java model space (pixels, y down), its rest rotation and its accumulated scale.
@@ -281,6 +292,7 @@ public final class HeadTableJava {
         entry.variant = row.variant();
         entry.baby = baby;
         entry.layer = id;
+        entry.head = row.head();
         entry.pivot = toBlockbench(pivot);
         entry.rest = toBlockbench(rest);
         entry.rendererScale = RENDERER_SCALE.getOrDefault(row.type(), 1f);
@@ -288,7 +300,7 @@ public final class HeadTableJava {
         entry.headSlot = HEAD_SLOT.contains(row.type());
 
         ModelPart head = chain.get(chain.size() - 1);
-        collect(entry, "head", head, headPose, new Quaternionf(), scale, pivot, unrest, true);
+        collect(entry, row.head(), head, headPose, new Quaternionf(), scale, pivot, unrest, true);
         if (entry.cubes.isEmpty()) throw new IllegalStateException(row.type() + ": " + id + " head has no cubes");
         return entry;
     }
@@ -324,8 +336,8 @@ public final class HeadTableJava {
         }
     }
 
-    /** The path from the root to the first part named "head", breadth first; null when there is none. */
-    private static List<ModelPart> findHead(ModelPart root) {
+    /** The path from the root to the first part with this name, breadth first; null when there is none. */
+    private static List<ModelPart> findHead(ModelPart root, String name) {
         List<List<ModelPart>> queue = new ArrayList<>();
         queue.add(List.of(root));
         while (!queue.isEmpty()) {
@@ -333,7 +345,7 @@ public final class HeadTableJava {
             for (Map.Entry<String, ModelPart> child : children(path.get(path.size() - 1)).entrySet()) {
                 List<ModelPart> next = new ArrayList<>(path);
                 next.add(child.getValue());
-                if (child.getKey().equals("head")) return next;
+                if (child.getKey().equals(name)) return next;
                 queue.add(next);
             }
         }
@@ -445,7 +457,7 @@ public final class HeadTableJava {
             out.append("    {\"type\": \"").append(e.type).append("\", \"variant\": ")
                     .append(e.variant == null ? "null" : "\"" + e.variant + "\"")
                     .append(", \"baby\": ").append(e.baby)
-                    .append(", \"layer\": \"").append(e.layer).append("\",\n")
+                    .append(", \"layer\": \"").append(e.layer).append("\", \"head\": \"").append(e.head).append("\",\n")
                     .append("     \"pivot\": ").append(array(e.pivot))
                     .append(", \"restRotation\": ").append(array(e.rest))
                     .append(", \"rendererScale\": ").append(number(e.rendererScale))
