@@ -58,6 +58,11 @@ public final class HatItemModels {
         return written;
     }
 
+    /** Records that this model generation wrote no hat item, as when the hats are switched off. */
+    public static void forget() {
+        written = false;
+    }
+
     /**
      * Writes the hat's item and model under {@code assets}, the pack's freeminecraftmodels namespace folder. Writes
      * nothing when the hat model did not load, has no cubes or does not fit an item model.

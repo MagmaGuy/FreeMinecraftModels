@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.magmaguy.magmacore.util.Logger;
+import com.magmaguy.magmacore.util.VersionChecker;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Chicken;
@@ -115,11 +116,12 @@ final class VanillaHeads {
         if (variant != null) {
             List<Head> found = table.get(new Key(type, variant, baby));
             if (found != null) return found;
-            // A variant the table does not know, such as one a data pack adds, is drawn with the temperate model.
-            found = table.get(new Key(type, FALLBACK_VARIANT, baby));
-            if (found != null) return found;
         }
-        return table.getOrDefault(new Key(type, null, baby), List.of());
+        List<Head> found = table.get(new Key(type, null, baby));
+        if (found != null) return found;
+        // A variant the table does not know, such as one a data pack adds, is drawn with the temperate model, as are
+        // cows, pigs and chickens before 1.21.5, which have that model alone and no variant to read.
+        return table.getOrDefault(new Key(type, FALLBACK_VARIANT, baby), List.of());
     }
 
     /** Every fitted head by mob. */
@@ -127,21 +129,36 @@ final class VanillaHeads {
         return heads;
     }
 
-    /** The variant name the table uses for mobs whose model changes with it; null for every other mob. */
+    /**
+     * The variant name the table uses for mobs whose model changes with it; null for every other mob, and for cows,
+     * pigs and chickens before 1.21.5, which had no variants.
+     */
     private static String variant(LivingEntity entity) {
-        if (entity instanceof Cow cow) return name(cow.getVariant());
-        if (entity instanceof Pig pig) return name(pig.getVariant());
-        if (entity instanceof Chicken chicken) return name(chicken.getVariant());
         if (entity instanceof Salmon salmon)
             return salmon.getVariant() == null ? null : salmon.getVariant().name().toLowerCase(Locale.ROOT);
-        return null;
+        if (!(entity instanceof Cow || entity instanceof Pig || entity instanceof Chicken)) return null;
+        if (VersionChecker.serverVersionOlderThan(21, 5)) return null;
+        return ClimateVariants.of(entity);
     }
 
-    /** A vanilla variant by its bare name; one a data pack adds keeps its namespace, so it finds no row. */
-    private static String name(RegistryAware variant) {
-        NamespacedKey key = variant == null ? null : variant.getKeyOrNull();
-        if (key == null) return null;
-        return NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? key.getKey() : key.toString();
+    /** The climate variants of 1.21.5, in a class of their own so older servers never load the calls. */
+    private static final class ClimateVariants {
+        private ClimateVariants() {
+        }
+
+        static String of(LivingEntity entity) {
+            if (entity instanceof Cow cow) return name(cow.getVariant());
+            if (entity instanceof Pig pig) return name(pig.getVariant());
+            if (entity instanceof Chicken chicken) return name(chicken.getVariant());
+            return null;
+        }
+
+        /** A vanilla variant by its bare name; one a data pack adds keeps its namespace, so it finds no row. */
+        private static String name(RegistryAware variant) {
+            NamespacedKey key = variant == null ? null : variant.getKeyOrNull();
+            if (key == null) return null;
+            return NamespacedKey.MINECRAFT.equals(key.getNamespace()) ? key.getKey() : key.toString();
+        }
     }
 
     private static Table read(InputStream json, HatFit.Brim brim) {

@@ -5,12 +5,12 @@ import com.magmaguy.easyminecraftgoals.internal.AbstractPacketBundle;
 import com.magmaguy.easyminecraftgoals.internal.PacketModelEntity;
 import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
 import org.bukkit.Location;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -25,9 +25,11 @@ import java.util.WeakHashMap;
  *
  * <p>Each head wears one item display of the hat item, {@value HatItemModels#ITEM_MODEL}, that exists only in the
  * packets its viewers get. Its viewers are the Java players tracking the mob; Bedrock players never see it. Every tick
- * the display follows the head as the client draws it: the mob's position and body yaw place the model, its head yaw
- * and pitch turn the head, and the mob's size scales both. A pose goes out only when one of those changed, and viewers
- * glide to it over a few ticks, as they glide the mob.
+ * someone sees it, the display follows the head as the client draws it: the mob's position and body yaw place the
+ * model, its head yaw and pitch turn the head, and the mob's size scales both. A pose goes out only when one of those
+ * changed, and only its changed parts: a mob walking without turning sends its displays a move and nothing else.
+ * Viewers glide to each pose over a few ticks, as they glide the mob. While no one sees it, the display stands still,
+ * and it is put where the head is the moment someone starts seeing it.
  *
  * <h2>Where the hat is drawn</h2>
  * {@link HatPose} gives the brim anchor p and the hat's turn H for the head's Java numbers, at the size k the Java
@@ -47,25 +49,31 @@ final class DisplayHats implements HatWearers.Style {
     private static final int TELEPORT_TICKS = 3;
     /** Ticks viewers take to glide the display to a new turn and size. */
     private static final int TURN_TICKS = 2;
-    /** How often, in ticks, a wearer's viewers are compared with the players tracking the mob. */
-    private static final int VIEWER_PERIOD = 4;
 
     private final Map<HatWearers.Wearer, Dressed> dressed = new HashMap<>();
     /** Whether each online player plays on Bedrock; a player object lasts one session, so a rejoin asks again. */
     private final Map<Player, Boolean> bedrock = new WeakHashMap<>();
 
-    /** The displays of one wearer, one per head, the viewers they show to and the pose they last sent. */
+    /** The displays of one wearer, one per head, the viewers they show to and the stance they were last posed for. */
     private static final class Dressed {
         final List<Worn> worn = new ArrayList<>();
         final Set<UUID> viewers = new HashSet<>();
-        int age;
-        boolean posed;
-        double x, y, z;
-        float bodyYaw, headYaw, pitch, size;
+        HatPose.Stance posed;
     }
 
-    /** One head's display. */
-    private record Worn(VanillaHeads.Head head, boolean looks, PacketModelEntity display) {
+    /** One head's display, and the place, turn and scale it last carried. */
+    private static final class Worn {
+        final VanillaHeads.Head head;
+        final PacketModelEntity display;
+        double x = Double.NaN, y, z;
+        final Quaternionf turn = new Quaternionf();
+        final Vector3f scale = new Vector3f();
+        boolean transformed;
+
+        Worn(VanillaHeads.Head head, PacketModelEntity display) {
+            this.head = head;
+            this.display = display;
+        }
     }
 
     @Override
@@ -83,25 +91,24 @@ final class DisplayHats implements HatWearers.Style {
     @Override
     public void wear(HatWearers.Wearer wearer) {
         unwear(wearer);
-        LivingEntity entity = wearer.entity();
-        Location location = entity.getLocation();
-        location.setYaw(0);
-        location.setPitch(0);
+        HatPose.Stance stance = wearer.stance();
+        Location location = new Location(stance.world, stance.x, stance.y, stance.z);
         Dressed outfit = new Dressed();
+        dressed.put(wearer, outfit);
         for (VanillaHeads.Head head : wearer.heads()) {
             if (head.headSlot()) continue;
             PacketModelEntity display = NMSManager.getAdapter().createPacketDisplayEntity(location);
+            outfit.worn.add(new Worn(head, display));
             // Packet entities start at the world origin; place it before anyone sees it.
             display.teleport(location);
             display.initializeModel(location, HatItemModels.ITEM_MODEL);
             display.setTeleportDuration(TELEPORT_TICKS);
-            outfit.worn.add(new Worn(head, HatPose.looks(head), display));
         }
-        if (outfit.worn.isEmpty()) return;
-        dressed.put(wearer, outfit);
-        // Posed before anyone sees it, so its first viewers get it on the head at once.
-        pose(entity, outfit, null);
-        updateViewers(entity, outfit);
+        if (outfit.worn.isEmpty()) {
+            dressed.remove(wearer);
+            return;
+        }
+        updateViewers(wearer, outfit);
     }
 
     @Override
@@ -119,11 +126,15 @@ final class DisplayHats implements HatWearers.Style {
     public void tick(HatWearers.Wearer wearer) {
         Dressed outfit = dressed.get(wearer);
         if (outfit == null) return;
-        LivingEntity entity = wearer.entity();
-        // Posed even while no one watches, so a viewer who starts watching gets the hat where the head is now.
-        AbstractPacketBundle bundle = outfit.worn.get(0).display().createPacketBundle();
-        if (pose(entity, outfit, bundle) && !outfit.viewers.isEmpty()) bundle.send();
-        if (outfit.age++ % VIEWER_PERIOD == 0) updateViewers(entity, outfit);
+        if (!outfit.viewers.isEmpty()) {
+            HatPose.Stance stance = wearer.stance();
+            if (!stance.sameAs(outfit.posed)) {
+                AbstractPacketBundle bundle = outfit.worn.get(0).display.createPacketBundle();
+                pose(stance, outfit, bundle);
+                bundle.send();
+            }
+        }
+        if (wearer.viewersDue()) updateViewers(wearer, outfit);
     }
 
     @Override
@@ -134,63 +145,63 @@ final class DisplayHats implements HatWearers.Style {
     }
 
     private static void discard(Dressed outfit) {
-        for (Worn worn : outfit.worn) worn.display().remove();
+        for (Worn worn : outfit.worn) worn.display.remove();
         outfit.viewers.clear();
     }
 
-    /** Shows the hat to the Java players who started tracking the mob and hides it from those who stopped. */
-    private void updateViewers(LivingEntity entity, Dressed outfit) {
+    /**
+     * Shows the hat to the Java players who started tracking the mob and hides it from those who stopped. Displays no
+     * one saw are posed first, so their first viewers get them where the head is now.
+     */
+    private void updateViewers(HatWearers.Wearer wearer, Dressed outfit) {
+        Collection<? extends Player> trackers = wearer.trackedBy();
+        if (trackers.isEmpty() && outfit.viewers.isEmpty()) return;
         Set<UUID> now = new HashSet<>();
-        for (Player player : entity.getTrackedBy()) {
+        List<UUID> added = new ArrayList<>();
+        for (Player player : trackers) {
             if (bedrock.computeIfAbsent(player, BedrockChecker::isBedrock)) continue;
             UUID id = player.getUniqueId();
             now.add(id);
-            if (outfit.viewers.contains(id)) continue;
-            for (Worn worn : outfit.worn) worn.display().displayTo(id);
+            if (!outfit.viewers.contains(id)) added.add(id);
         }
         for (UUID id : outfit.viewers)
-            if (!now.contains(id)) for (Worn worn : outfit.worn) worn.display().hideFrom(id);
+            if (!now.contains(id)) for (Worn worn : outfit.worn) worn.display.hideFrom(id);
+        // Viewers of the moment already got this tick's pose; displays no one saw stood still until now.
+        if (!added.isEmpty() && outfit.viewers.isEmpty()) pose(wearer.stance(), outfit, null);
+        for (UUID id : added) for (Worn worn : outfit.worn) worn.display.displayTo(id);
         outfit.viewers.clear();
         outfit.viewers.addAll(now);
     }
 
     /**
-     * Moves each display to its head's pose when the mob moved, turned or changed size since the last one. With a
-     * bundle, the changes ride it and the result says whether any did; without one, they apply to the displays alone.
+     * Moves each display to its head's pose when the mob stands otherwise than at the last one, sending only the
+     * parts that changed. With a bundle, the changes ride it, viewers gliding to them, and the result says whether
+     * any did; without one, they apply to the displays at once, for viewers yet to see them.
      */
-    private static boolean pose(LivingEntity entity, Dressed outfit, AbstractPacketBundle bundle) {
-        Location location = entity.getLocation();
-        // Bukkit's yaw for a living entity is its head yaw, and its pitch the head's.
-        float headYaw = location.getYaw(), pitch = location.getPitch();
-        float bodyYaw = NMSManager.getAdapter().getBodyRotation(entity);
-        float size = HatPose.mobScale(entity);
-        if (outfit.posed && location.getX() == outfit.x && location.getY() == outfit.y && location.getZ() == outfit.z
-                && bodyYaw == outfit.bodyYaw && headYaw == outfit.headYaw && pitch == outfit.pitch
-                && size == outfit.size) return false;
-        outfit.posed = true;
-        outfit.x = location.getX();
-        outfit.y = location.getY();
-        outfit.z = location.getZ();
-        outfit.bodyYaw = bodyYaw;
-        outfit.headYaw = headYaw;
-        outfit.pitch = pitch;
-        outfit.size = size;
-
-        float netYaw = HatPose.wrapDegrees(headYaw - bodyYaw);
+    private static boolean pose(HatPose.Stance stance, Dressed outfit, AbstractPacketBundle bundle) {
+        if (stance.sameAs(outfit.posed)) return false;
+        outfit.posed = stance;
         Vector3f offset = new Vector3f(), scale = new Vector3f();
         Quaternionf turn = new Quaternionf();
-        location.setYaw(0);
-        location.setPitch(0);
         for (Worn worn : outfit.worn) {
-            VanillaHeads.Head head = worn.head();
-            float k = size * head.babyScale() * HatPose.rendererScale(entity, head.rendererScale());
-            place(head, bodyYaw, worn.looks() ? netYaw : 0, worn.looks() ? pitch : 0, k, offset, turn, scale);
-            PacketModelEntity display = worn.display();
-            Location at = location.clone().add(offset.x, offset.y, offset.z);
-            display.teleport(at, bundle);
-            // The first pose snaps, so a viewer never sees the hat glide in from where the display was made.
+            VanillaHeads.Head head = worn.head;
+            float k = stance.scale * head.babyScale() * stance.rendererScale(head.rendererScale());
+            place(head, stance.bodyYaw, stance.netYaw(head), stance.pitch(head), k, offset, turn, scale);
+            PacketModelEntity display = worn.display;
+            double x = stance.x + offset.x, y = stance.y + offset.y, z = stance.z + offset.z;
+            if (x != worn.x || y != worn.y || z != worn.z) {
+                display.teleport(new Location(stance.world, x, y, z), bundle);
+                worn.x = x;
+                worn.y = y;
+                worn.z = z;
+            }
+            // Setting a transformation restarts the viewers' glide, so an unchanged one is not sent again.
+            if (worn.transformed && turn.equals(worn.turn) && scale.equals(worn.scale)) continue;
             display.setTransformation(new Vector3f(), turn, scale, bundle == null ? 0 : TURN_TICKS);
             if (bundle != null) display.queueMetadataUpdate(bundle);
+            worn.turn.set(turn);
+            worn.scale.set(scale);
+            worn.transformed = true;
         }
         return true;
     }

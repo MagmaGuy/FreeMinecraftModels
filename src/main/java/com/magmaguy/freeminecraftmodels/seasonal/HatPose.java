@@ -1,11 +1,17 @@
 package com.magmaguy.freeminecraftmodels.seasonal;
 
+import com.magmaguy.easyminecraftgoals.NMSAdapter;
+import com.magmaguy.easyminecraftgoals.NMSManager;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Wither;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+
+import java.util.Arrays;
 
 /**
  * Where a hat stands on a vanilla mob's head as a client draws it, shared by the Java and Bedrock hats.
@@ -30,14 +36,17 @@ import org.joml.Vector3f;
  * and in the world, with Y = Ry(180 - bodyYaw), the brim anchor stands at {@code mob position + Y p k / 16} and the
  * hat is turned by Y · H.
  *
- * <p>The wither's centre head follows its look; its side heads look at their own targets, which the server does not
- * share, so their hats follow the body alone.
+ * <p>The wither's centre head follows its look. Each side head looks at its own target: the server works out its yaw
+ * and pitch, and the client turns the head by that yaw less the body yaw and by that pitch, as it turns any head. The
+ * right head is the one at +x in the frame, the client's {@code right_head}, and the left head the one at -x.
  */
 final class HatPose {
     static final float HALF_TURN = (float) Math.PI;
     /** Ticks a new wither takes to grow from 1.5 to 2 times its size as it charges up, from WitherBossRenderer. */
     private static final float WITHER_CHARGE_TICKS = 220F;
     private static final float WITHER_CHARGE_SHRINK = 0.5F;
+    /** The wither's side heads as the server numbers them: the client turns right_head by 0 and left_head by 1. */
+    private static final int RIGHT_HEAD = 0, LEFT_HEAD = 1;
 
     private HatPose() {
     }
@@ -61,25 +70,97 @@ final class HatPose {
         turn.set(body).mul(headTurn).mul(new Quaternionf().rotationZYX(angles.z, angles.y, angles.x));
     }
 
-    /** Whether the head turns with the mob's look: every head but the wither's side heads. */
-    static boolean looks(VanillaHeads.Head head) {
-        return !head.name().equals("left_head") && !head.name().equals("right_head");
+    /**
+     * How a mob stands in one tick, everything a hat's pose is worked out from: its position, its head's yaw and
+     * pitch, its body's yaw, its scale attribute, how long a new wither has left to charge, and where a wither's side
+     * heads look ({yaw, pitch}, null when the server cannot tell). Read once a pass and shared by every style.
+     */
+    static final class Stance {
+        final World world;
+        final double x, y, z;
+        final float headYaw, pitch, bodyYaw, scale;
+        final int charge;
+        final float[] rightHead, leftHead;
+
+        private Stance(World world, double x, double y, double z, float headYaw, float pitch, float bodyYaw,
+                       float scale, int charge, float[] rightHead, float[] leftHead) {
+            this.world = world;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.headYaw = headYaw;
+            this.pitch = pitch;
+            this.bodyYaw = bodyYaw;
+            this.scale = scale;
+            this.charge = charge;
+            this.rightHead = rightHead;
+            this.leftHead = leftHead;
+        }
+
+        static Stance of(LivingEntity entity) {
+            Location location = entity.getLocation();
+            NMSAdapter adapter = NMSManager.getAdapter();
+            int charge = 0;
+            float[] right = null, left = null;
+            if (entity instanceof Wither wither) {
+                charge = wither.getInvulnerabilityTicks();
+                right = adapter.getWitherHeadRotation(entity, RIGHT_HEAD);
+                left = adapter.getWitherHeadRotation(entity, LEFT_HEAD);
+            }
+            // Bukkit's yaw for a living entity is its head yaw, and its pitch the head's.
+            return new Stance(location.getWorld(), location.getX(), location.getY(), location.getZ(),
+                    location.getYaw(), location.getPitch(), adapter.getBodyRotation(entity), mobScale(entity),
+                    charge, right, left);
+        }
+
+        /** Whether every hat stands where it did in {@code other}. */
+        boolean sameAs(Stance other) {
+            return other != null && world == other.world && x == other.x && y == other.y && z == other.z
+                    && headYaw == other.headYaw && pitch == other.pitch && bodyYaw == other.bodyYaw
+                    && scale == other.scale && charge == other.charge
+                    && Arrays.equals(rightHead, other.rightHead) && Arrays.equals(leftHead, other.leftHead);
+        }
+
+        /** How many degrees right of the body the head looks. */
+        float netYaw(VanillaHeads.Head head) {
+            float[] side = side(head);
+            if (side != null) return wrapDegrees(side[0] - bodyYaw);
+            return sideHead(head) ? 0F : wrapDegrees(headYaw - bodyYaw);
+        }
+
+        /** How many degrees down the head looks. */
+        float pitch(VanillaHeads.Head head) {
+            float[] side = side(head);
+            if (side != null) return side[1];
+            return sideHead(head) ? 0F : pitch;
+        }
+
+        /**
+         * The renderer's own scale, {@code scale} for a grown mob: a new wither is drawn smaller while it charges up,
+         * as WitherBossRenderer draws it.
+         */
+        float rendererScale(float scale) {
+            if (charge > 0) scale -= charge / WITHER_CHARGE_TICKS * WITHER_CHARGE_SHRINK;
+            return scale;
+        }
+
+        /** Where a wither's side head looks, null for any other head or when the server cannot tell. */
+        private float[] side(VanillaHeads.Head head) {
+            if (head.name().equals("right_head")) return rightHead;
+            if (head.name().equals("left_head")) return leftHead;
+            return null;
+        }
+
+        /** Whether the head is a wither side head, which never follows the centre head's look. */
+        private static boolean sideHead(VanillaHeads.Head head) {
+            return head.name().equals("right_head") || head.name().equals("left_head");
+        }
     }
 
     /** The mob's scale attribute, 1 without one. */
-    static float mobScale(LivingEntity entity) {
+    private static float mobScale(LivingEntity entity) {
         AttributeInstance attribute = entity.getAttribute(Attribute.SCALE);
         return attribute == null ? 1F : (float) attribute.getValue();
-    }
-
-    /**
-     * The renderer's own scale, {@code scale} for a grown mob: a new wither is drawn smaller while it charges up, as
-     * WitherBossRenderer draws it.
-     */
-    static float rendererScale(LivingEntity entity, float scale) {
-        if (entity instanceof Wither wither && wither.getInvulnerabilityTicks() > 0)
-            scale -= wither.getInvulnerabilityTicks() / WITHER_CHARGE_TICKS * WITHER_CHARGE_SHRINK;
-        return scale;
     }
 
     static float wrapDegrees(float degrees) {

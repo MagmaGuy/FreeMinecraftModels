@@ -10,14 +10,13 @@ import com.magmaguy.freeminecraftmodels.bedrock.BedrockEntityBundleExporter;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,8 +54,6 @@ import java.util.WeakHashMap;
  * b being the hat model's brim anchor, which the bundled hat holds at its origin; a replacement hat may not.
  */
 final class BedrockHats implements HatWearers.Style {
-    /** How often, in ticks, a wearer's viewers are compared with the players tracking the mob. */
-    private static final int VIEWER_PERIOD = 4;
     /** Below this squared length the hat's front has no direction across the ground to take a yaw from. */
     private static final float LEVEL_EPSILON = 1.0E-4F;
 
@@ -70,21 +67,17 @@ final class BedrockHats implements HatWearers.Style {
     /** Set when an entity could not be made, so no more are tried until hats switch on again. */
     private boolean failed;
 
-    /** The entities of one wearer, one per head, the viewers they show to and the mob's pose they were last put in. */
+    /** The entities of one wearer, one per head, the viewers they show to and the stance they were last posed for. */
     private static final class Dressed {
         final List<Worn> worn = new ArrayList<>();
         final Set<UUID> viewers = new HashSet<>();
         boolean shown;
-        int age;
-        boolean posed;
-        double x, y, z;
-        float bodyYaw, headYaw, pitch, size;
+        HatPose.Stance posed;
     }
 
     /** One head's entity while shown, and where it stands now and was last sent. */
     private static final class Worn {
         final VanillaHeads.Head head;
-        final boolean looks;
         FakeCustomEntity entity;
         Location at;
         float scale;
@@ -93,7 +86,6 @@ final class BedrockHats implements HatWearers.Style {
 
         Worn(VanillaHeads.Head head) {
             this.head = head;
-            this.looks = HatPose.looks(head);
         }
     }
 
@@ -129,7 +121,7 @@ final class BedrockHats implements HatWearers.Style {
         for (VanillaHeads.Head head : wearer.heads()) outfit.worn.add(new Worn(head));
         if (outfit.worn.isEmpty()) return;
         dressed.put(wearer, outfit);
-        updateViewers(wearer.entity(), outfit);
+        updateViewers(wearer, outfit);
     }
 
     @Override
@@ -147,9 +139,8 @@ final class BedrockHats implements HatWearers.Style {
     public void tick(HatWearers.Wearer wearer) {
         Dressed outfit = dressed.get(wearer);
         if (outfit == null) return;
-        LivingEntity entity = wearer.entity();
-        if (outfit.age++ % VIEWER_PERIOD == 0) updateViewers(entity, outfit);
-        if (outfit.shown && pose(entity, outfit)) send(outfit);
+        if (outfit.shown && pose(wearer, outfit)) send(outfit);
+        if (wearer.viewersDue()) updateViewers(wearer, outfit);
     }
 
     @Override
@@ -171,23 +162,25 @@ final class BedrockHats implements HatWearers.Style {
             worn.sentScale = Float.NaN;
         }
         outfit.shown = false;
-        outfit.posed = false;
+        outfit.posed = null;
         outfit.viewers.clear();
     }
 
     /**
      * Shows the hat to the Bedrock players who started tracking the mob and hides it from those who stopped, making
-     * the entities for the first viewer and removing them after the last.
+     * the entities, where the hat stands now, for the first viewer and removing them after the last.
      */
-    private void updateViewers(LivingEntity entity, Dressed outfit) {
+    private void updateViewers(HatWearers.Wearer wearer, Dressed outfit) {
+        Collection<? extends Player> trackers = wearer.trackedBy();
+        if (trackers.isEmpty() && !outfit.shown) return;
         List<Player> now = new ArrayList<>();
-        for (Player player : entity.getTrackedBy())
+        for (Player player : trackers)
             if (bedrock.computeIfAbsent(player, BedrockChecker::isBedrock)) now.add(player);
         if (now.isEmpty()) {
             if (outfit.shown) undress(outfit);
             return;
         }
-        if (!outfit.shown && !show(entity, outfit)) return;
+        if (!outfit.shown && !show(wearer, outfit)) return;
         Set<UUID> ids = new HashSet<>();
         for (Player player : now) {
             UUID id = player.getUniqueId();
@@ -202,11 +195,11 @@ final class BedrockHats implements HatWearers.Style {
     }
 
     /** Makes each head's entity where its hat stands now, before anyone sees it; false when it cannot now. */
-    private boolean show(LivingEntity entity, Dressed outfit) {
+    private boolean show(HatWearers.Wearer wearer, Dressed outfit) {
         // Geyser's bridge can come up after hats switch on, so it is asked for each time an entity is needed.
         if (failed || !BedrockCustomEntityBridgeRegistry.isAvailable()) return false;
-        outfit.posed = false;
-        pose(entity, outfit);
+        outfit.posed = null;
+        pose(wearer, outfit);
         try {
             for (Worn worn : outfit.worn) {
                 worn.entity = NMSManager.getAdapter().fakeCustomEntityBuilder()
@@ -256,42 +249,27 @@ final class BedrockHats implements HatWearers.Style {
      * Works out where each head's hat stands when the mob moved, turned or changed size since the last pose; the
      * result says whether it did.
      */
-    private boolean pose(LivingEntity entity, Dressed outfit) {
-        Location location = entity.getLocation();
-        // Bukkit's yaw for a living entity is its head yaw, and its pitch the head's.
-        float headYaw = location.getYaw(), pitch = location.getPitch();
-        float bodyYaw = NMSManager.getAdapter().getBodyRotation(entity);
-        float size = HatPose.mobScale(entity);
-        if (outfit.posed && location.getX() == outfit.x && location.getY() == outfit.y && location.getZ() == outfit.z
-                && bodyYaw == outfit.bodyYaw && headYaw == outfit.headYaw && pitch == outfit.pitch
-                && size == outfit.size) return false;
-        outfit.posed = true;
-        outfit.x = location.getX();
-        outfit.y = location.getY();
-        outfit.z = location.getZ();
-        outfit.bodyYaw = bodyYaw;
-        outfit.headYaw = headYaw;
-        outfit.pitch = pitch;
-        outfit.size = size;
+    private boolean pose(HatWearers.Wearer wearer, Dressed outfit) {
+        HatPose.Stance stance = wearer.stance();
+        if (stance.sameAs(outfit.posed)) return false;
+        outfit.posed = stance;
 
-        float netYaw = HatPose.wrapDegrees(headYaw - bodyYaw);
-        World world = location.getWorld();
         Vector3f offset = new Vector3f();
         Quaternionf turn = new Quaternionf();
         for (Worn worn : outfit.worn) {
             VanillaHeads.Head head = worn.head;
             HatFit.Placement placement = head.bedrock();
-            float k = size * head.bedrockBabyScale() * HatPose.rendererScale(entity, head.bedrockRendererScale());
-            HatPose.place(head.bedrockPivot(), head.bedrockRest(), placement, bodyYaw,
-                    worn.looks ? netYaw : 0, worn.looks ? pitch : 0, k, offset, turn);
+            float k = stance.scale * head.bedrockBabyScale() * stance.rendererScale(head.bedrockRendererScale());
+            HatPose.place(head.bedrockPivot(), head.bedrockRest(), placement, stance.bodyYaw,
+                    stance.netYaw(head), stance.pitch(head), k, offset, turn);
             float yaw = facing(turn);
             Vector3f axes = placement.scale();
             float scale = (float) Math.cbrt(Math.abs(axes.x * axes.y * axes.z)) * k;
             // The entity stands on the hat model's origin, so the brim anchor lands on the head.
             Vector3f origin = new Quaternionf().rotationY(HatPose.HALF_TURN - (float) Math.toRadians(yaw))
                     .transform(new Vector3f(brimAnchor)).mul(scale / 16F);
-            worn.at = new Location(world, location.getX() + offset.x - origin.x, location.getY() + offset.y - origin.y,
-                    location.getZ() + offset.z - origin.z, yaw, 0F);
+            worn.at = new Location(stance.world, stance.x + offset.x - origin.x, stance.y + offset.y - origin.y,
+                    stance.z + offset.z - origin.z, yaw, 0F);
             worn.scale = scale;
         }
         return true;

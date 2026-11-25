@@ -84,6 +84,7 @@ public class ModelsFolder {
         if (DefaultConfig.christmasHats)
             com.magmaguy.freeminecraftmodels.seasonal.HatItemModels.write(itemModelsFolder.getParentFile(),
                     bbModelConverterList);
+        else com.magmaguy.freeminecraftmodels.seasonal.HatItemModels.forget();
         bbModelConverterList.forEach(BedrockEntityBundleExporter::export);
 
         Gson itemDefinitionGson = new Gson();

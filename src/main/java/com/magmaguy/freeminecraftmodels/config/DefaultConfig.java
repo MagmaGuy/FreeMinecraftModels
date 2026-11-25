@@ -240,9 +240,13 @@ public class DefaultConfig extends ConfigurationFile {
                 fileConfiguration, "christmasHatsVanillaMobs", true);
         List<String> excludedTypes = new java.util.ArrayList<>();
         for (Object type : ConfigurationEngine.setList(
-                List.of("Entity types, as ZOMBIE or COW, that never wear the Christmas hat."),
-                fileConfiguration, "christmasHatsExcludedEntityTypes", List.of()))
-            excludedTypes.add(String.valueOf(type).trim().toUpperCase(java.util.Locale.ROOT));
+                List.of("Entity types, as ZOMBIE or COW (or minecraft:zombie), that never wear the Christmas hat."),
+                fileConfiguration, "christmasHatsExcludedEntityTypes", List.of())) {
+            String name = String.valueOf(type).trim();
+            if (name.regionMatches(true, 0, "minecraft:", 0, "minecraft:".length()))
+                name = name.substring("minecraft:".length());
+            excludedTypes.add(name.toUpperCase(java.util.Locale.ROOT));
+        }
         christmasHatsExcludedEntityTypes = List.copyOf(excludedTypes);
         preventPropPlacementInProtectedRegions = ConfigurationEngine.setBoolean(
                 List.of("Sets whether players are prevented from placing props (custom model items) inside protected regions.",
