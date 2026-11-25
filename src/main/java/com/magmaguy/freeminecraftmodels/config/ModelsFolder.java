@@ -80,6 +80,10 @@ public class ModelsFolder {
         bbModelConverterList.removeIf(model -> !model.isRegisteredModel());
         // Before the Bedrock export, which writes the fitted hat beside each model that wears one.
         com.magmaguy.freeminecraftmodels.seasonal.ChristmasHats.fit(bbModelConverterList);
+        // The hat vanilla mobs wear, as one item at the namespace root beside the per-model item folders.
+        if (DefaultConfig.christmasHats)
+            com.magmaguy.freeminecraftmodels.seasonal.HatItemModels.write(itemModelsFolder.getParentFile(),
+                    bbModelConverterList);
         bbModelConverterList.forEach(BedrockEntityBundleExporter::export);
 
         Gson itemDefinitionGson = new Gson();
