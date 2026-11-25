@@ -37,6 +37,8 @@ public class DefaultConfig extends ConfigurationFile {
     public static int maxParticlesPerViewer = 400;
     public static boolean christmasHats = true;
     public static List<String> christmasHatsExcludedModels = List.of();
+    public static boolean christmasHatsVanillaMobs = true;
+    public static List<String> christmasHatsExcludedEntityTypes = List.of();
     private static DefaultConfig instance;
     public static boolean setupDone;
 
@@ -233,6 +235,15 @@ public class DefaultConfig extends ConfigurationFile {
                 List.of("06_em_corrupted_advisor", "07_em_corrupted_advisor_2")))
             excluded.add(com.magmaguy.freeminecraftmodels.utils.StringToResourcePackFilename.convert(String.valueOf(id)));
         christmasHatsExcludedModels = List.copyOf(excluded);
+        christmasHatsVanillaMobs = ConfigurationEngine.setBoolean(
+                List.of("Whether vanilla mobs wear the Christmas hat from December 1st to January 1st. Players never do."),
+                fileConfiguration, "christmasHatsVanillaMobs", true);
+        List<String> excludedTypes = new java.util.ArrayList<>();
+        for (Object type : ConfigurationEngine.setList(
+                List.of("Entity types, as ZOMBIE or COW, that never wear the Christmas hat."),
+                fileConfiguration, "christmasHatsExcludedEntityTypes", List.of()))
+            excludedTypes.add(String.valueOf(type).trim().toUpperCase(java.util.Locale.ROOT));
+        christmasHatsExcludedEntityTypes = List.copyOf(excludedTypes);
         preventPropPlacementInProtectedRegions = ConfigurationEngine.setBoolean(
                 List.of("Sets whether players are prevented from placing props (custom model items) inside protected regions.",
                         "When true, FMM asks MagmaCore's registered protection providers whether the player may build in the target cell.",
