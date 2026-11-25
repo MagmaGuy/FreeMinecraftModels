@@ -147,14 +147,32 @@ final class HatFit {
         return false;
     }
 
+    /** A head as HatFit measures it: its cubes in the head's frame and how that frame is turned at rest. */
+    record HeadShape(List<Box> cubes, Box skull, Quaternionf rest) {
+        HeadShape {
+            cubes = List.copyOf(cubes);
+        }
+
+        /** The shape of a head bone: its cubes and those of the bones under it; null when it has no cube. */
+        static HeadShape of(BoneBlueprint head) {
+            Box skull = HatFit.skull(head);
+            return skull == null ? null : new HeadShape(subtree(head), skull, restRotation(head));
+        }
+    }
+
     /** Where the hat goes on this head bone; null when the head has no cube to stand it on. */
     static Placement place(BoneBlueprint head, Brim brim, Textures textures) {
-        Box skull = skull(head);
-        if (skull == null) return null;
+        HeadShape shape = HeadShape.of(head);
+        return shape == null ? null : place(shape, brim, textures);
+    }
 
-        // The head bone's cubes are drawn in the bone's own frame. At rest that frame is turned by the bone's
-        // rotation and its parents', so up and forward are taken back into it.
-        Quaternionf toHead = restRotation(head).conjugate();
+    /** Where the hat goes on a head of this shape. */
+    static Placement place(HeadShape shape, Brim brim, Textures textures) {
+        Box skull = shape.skull();
+
+        // The head's cubes are drawn in the head's own frame. At rest that frame is turned by the head's rotation
+        // and its parents', so up and forward are taken back into it.
+        Quaternionf toHead = new Quaternionf(shape.rest()).conjugate();
         Vector3f up = toHead.transform(new Vector3f(0, 1, 0));
         Vector3f forward = toHead.transform(new Vector3f(0, 0, -1));
 
@@ -194,10 +212,10 @@ final class HatFit {
         float depth = Math.max(skullSpan.depth() * narrowed, MIN_THICKNESS);
         float size = (float) Math.sqrt(width * depth);
 
-        // The whole head carries the hat, not the skull alone: the cubes of the head bone and of the bones under it.
+        // The whole head carries the hat, not the skull alone: every cube of the head.
         List<Box> solid = new ArrayList<>();
-        for (Box box : subtree(head)) if (box.solid(hatUp) && box.topped(hatUp, textures)) solid.add(box);
-        if (solid.isEmpty()) solid.addAll(subtree(head));
+        for (Box box : shape.cubes()) if (box.solid(hatUp) && box.topped(hatUp, textures)) solid.add(box);
+        if (solid.isEmpty()) solid.addAll(shape.cubes());
         float largest = skull.crossSection(hatUp);
         for (Box box : solid) largest = Math.max(largest, box.crossSection(hatUp));
         // Small cubes carry nothing: antlers, horns and spikes pass through the hat instead of holding it up.
@@ -541,9 +559,17 @@ final class HatFit {
         }
     }
 
-    /** A cube as Blockbench holds it: a box turned about its own pivot. */
-    private record Box(Vector3f low, Vector3f high, Quaternionf rotation, Vector3f pivot, Object faces) {
+    /**
+     * A cube as Blockbench holds it: a box turned about its own pivot. A cube without faces, such as a vanilla mob's,
+     * counts every face as drawn.
+     */
+    record Box(Vector3f low, Vector3f high, Quaternionf rotation, Vector3f pivot, Object faces) {
         private static final String[][] FACES = {{"west", "east"}, {"down", "up"}, {"north", "south"}};
+
+        /** A cube with every face drawn. */
+        static Box cube(Vector3f low, Vector3f high, Quaternionf rotation, Vector3f pivot) {
+            return new Box(low, high, rotation, pivot, null);
+        }
 
         /** Whether the face of the cube that looks {@code up} is drawn: a cube with a see-through top has no top. */
         boolean topped(Vector3f up, Textures textures) {
