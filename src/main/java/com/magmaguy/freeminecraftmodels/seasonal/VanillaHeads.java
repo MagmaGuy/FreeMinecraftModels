@@ -8,11 +8,8 @@ import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.VersionChecker;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Ageable;
-import org.bukkit.entity.Chicken;
-import org.bukkit.entity.Cow;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Pig;
 import org.bukkit.entity.Salmon;
 import org.bukkit.registry.RegistryAware;
 import org.joml.Quaternionf;
@@ -136,21 +133,30 @@ final class VanillaHeads {
     private static String variant(LivingEntity entity) {
         if (entity instanceof Salmon salmon)
             return salmon.getVariant() == null ? null : salmon.getVariant().name().toLowerCase(Locale.ROOT);
-        if (!(entity instanceof Cow || entity instanceof Pig || entity instanceof Chicken)) return null;
+        EntityType type = entity.getType();
+        if (type != EntityType.COW && type != EntityType.PIG && type != EntityType.CHICKEN) return null;
         if (VersionChecker.serverVersionOlderThan(21, 5)) return null;
         return ClimateVariants.of(entity);
     }
 
-    /** The climate variants of 1.21.5, in a class of their own so older servers never load the calls. */
+    /**
+     * The climate variants of 1.21.5, in a class of their own so older servers never load the calls. The variant is
+     * read by name: FMM declares an older api-version, so Spigot rewrites a compiled reference to Cow into one to
+     * AbstractCow, which has no variant, and a direct call fails on every cow.
+     */
     private static final class ClimateVariants {
         private ClimateVariants() {
         }
 
         static String of(LivingEntity entity) {
-            if (entity instanceof Cow cow) return name(cow.getVariant());
-            if (entity instanceof Pig pig) return name(pig.getVariant());
-            if (entity instanceof Chicken chicken) return name(chicken.getVariant());
-            return null;
+            EntityType type = entity.getType();
+            if (type != EntityType.COW && type != EntityType.PIG && type != EntityType.CHICKEN) return null;
+            try {
+                return entity.getClass().getMethod("getVariant").invoke(entity) instanceof RegistryAware variant
+                        ? name(variant) : null;
+            } catch (ReflectiveOperationException | RuntimeException unreadable) {
+                return null;
+            }
         }
 
         /** A vanilla variant by its bare name; one a data pack adds keeps its namespace, so it finds no row. */

@@ -85,8 +85,11 @@ public final class HatItemModels {
                         + bone.getOriginalBoneName() + ", which an item model cannot hold, so vanilla mobs wear no hat.");
                 return;
             }
+            // The bone's model moves its cubes so they sit round (8, 8, 8); its model centre is that move plus
+            // (8, 8, 8), in bone model pixels.
+            Vector3f offset = bone.getModelCenter().mul(16f * BONE_MODEL_SCALE).sub(CENTRE, CENTRE, CENTRE);
             for (CubeBlueprint cube : bone.getCubeBlueprintChildren()) {
-                Map<String, Object> element = element(cube, shift);
+                Map<String, Object> element = element(cube, offset, shift);
                 if (element == null) {
                     Logger.warn("The Christmas hat model " + ChristmasHats.MODEL_ID + " reaches past the -16 to 32"
                             + " pixels an item model allows around its brim, so vanilla mobs wear no hat.");
@@ -150,9 +153,8 @@ public final class HatItemModels {
      * and offset. Null when the element reaches past what an item model allows.
      */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> element(CubeBlueprint cube, Vector3f shift) {
+    private static Map<String, Object> element(CubeBlueprint cube, Vector3f offset, Vector3f shift) {
         Map<String, Object> source = cube.getCubeJSON();
-        Vector3f offset = cube.getBoneOffset();
         Map<String, Object> element = new LinkedHashMap<>();
         for (String corner : List.of("from", "to")) {
             List<Double> point = fullSize(source.get(corner), offset, shift);
