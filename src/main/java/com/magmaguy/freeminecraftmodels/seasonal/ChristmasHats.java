@@ -58,7 +58,8 @@ public final class ChristmasHats {
                 && DefaultConfig.christmasHats && inSeason(today());
     }
 
-    private static LocalDate today() {
+    /** Today's date, or the one {@link #DATE_PROPERTY} sets in its place. */
+    static LocalDate today() {
         String date = System.getProperty(DATE_PROPERTY);
         if (date != null) {
             try {
@@ -70,13 +71,20 @@ public final class ChristmasHats {
         return LocalDate.now();
     }
 
-    /** Fits the hat to every loaded model with a head. Runs once per model generation, after the models parse. */
+    /**
+     * Fits the hat to every loaded model with a head, and to the vanilla mobs' heads (see {@link VanillaHeads}). Runs
+     * once per model generation, after the models parse.
+     */
     public static void fit(Collection<FileModelConverter> models) {
         FileModelConverter hat = null;
         for (FileModelConverter model : models) if (MODEL_ID.equals(model.getID())) hat = model;
-        if (hat == null || hat.getSkeletonBlueprint() == null) return;
+        if (hat == null || hat.getSkeletonBlueprint() == null) {
+            VanillaHeads.load(null);
+            return;
+        }
         SkeletonBlueprint hatSkeleton = hat.getSkeletonBlueprint();
         HatFit.Brim brim = HatFit.brim(hatSkeleton);
+        VanillaHeads.load(brim);
         if (brim == null) {
             Logger.warn("The Christmas hat model " + MODEL_ID + " has no cubes, so no model wears it.");
             return;

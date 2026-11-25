@@ -292,6 +292,11 @@ final class HatFit {
     private static Box skull(BoneBlueprint head) {
         List<Box> boxes = boxes(head);
         if (boxes.isEmpty()) collectBelow(head, boxes);
+        return largest(boxes);
+    }
+
+    /** The cube with the most volume, the first one among equals; null when there is none. */
+    static Box largest(List<Box> boxes) {
         Box largest = null;
         for (Box box : boxes) if (largest == null || box.volume() > largest.volume()) largest = box;
         return largest;
