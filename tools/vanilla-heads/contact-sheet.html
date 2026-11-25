@@ -1,0 +1,205 @@
+<!doctype html>
+<!--
+  Dev tool, not shipped: a contact sheet of the Christmas hat on every vanilla head, drawn from the placements.json
+  that ContactSheet.java writes (see its header for the run command). Serve the folder that holds both files over HTTP,
+  since the page fetches the JSON, for example:  python -m http.server 8765 -d "$TEMP/fmm-hat-sheet"
+  then open http://127.0.0.1:8765/contact-sheet.html.
+
+  Query parameters:
+    page=N      which page of tiles, from 0 (default 0)
+    per=N       tiles per page (default 12)
+    cols=N      tiles per row (default 4)
+    view=both   each tile shows a 3/4 front-left view and a side profile (from the mob's left, face to the right);
+         front  only the 3/4 view;  side  only the profile
+    filter=TXT  only tiles whose label contains TXT (case-insensitive)
+    data=FILE   the placements file (default placements.json)
+
+  Colours: hat red, brim and pom white; the skull HatFit measures dark grey, the head's other own cubes grey, cubes of
+  other parts under the head (hat overlays, rims, ears, horns, beaks) blue. Head cubes are see-through, so a hat sunk
+  through the face shows inside them. The second label line gives, in the hat's frame: how far the brim's underside
+  sits below the skull's top, the brim's height, and the brim's width over the skull's.
+
+  Headless screenshot, with the server running (one Edge, no window), page by page:
+    node C:/Users/tiago/Documents/MineCraftProjects/tools/browser/browser.mjs shot \
+      "http://127.0.0.1:8765/contact-sheet.html?page=0" sheet-00.png --width 1600 --height 1100 --wait 1500
+  Add --browser brave when headless Edge exits at once (it did on 2026-11-25). The page sets window.sheetReady once
+  drawn and shows the page count in its header.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hat contact sheet</title>
+<style>
+  :root { --bg: #f4f4f2; --tile: #ffffff; --line: #d0d0cc; --text: #1d1d1b; --muted: #6a6a66; --bad: #b3261e; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.25 system-ui, sans-serif; overflow: hidden; }
+  header { height: 26px; padding: 4px 10px; box-sizing: border-box; display: flex; gap: 16px; align-items: center; color: var(--muted); }
+  header b { color: var(--text); }
+  #grid { position: absolute; top: 26px; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 4px; box-sizing: border-box; }
+  .tile { position: relative; background: var(--tile); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .views { position: absolute; top: 34px; left: 0; right: 0; bottom: 0; display: flex; }
+  .view { flex: 1; position: relative; }
+  .view + .view { border-left: 1px dashed var(--line); }
+  .label { position: absolute; top: 2px; left: 6px; right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label .name { font-weight: 600; }
+  .label .numbers { color: var(--muted); font-size: 11px; }
+  .label .bare { color: var(--bad); font-weight: 600; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<header id="header">Loading…</header>
+<div id="grid"></div>
+<canvas id="gl"></canvas>
+<script>
+(async function () {
+  const params = new URLSearchParams(location.search);
+  const pageIndex = Math.max(0, parseInt(params.get('page') || '0', 10));
+  const per = Math.max(1, parseInt(params.get('per') || '12', 10));
+  const cols = Math.max(1, parseInt(params.get('cols') || '4', 10));
+  const view = params.get('view') || 'both';
+  const filter = (params.get('filter') || '').toLowerCase();
+  const data = await (await fetch(params.get('data') || 'placements.json')).json();
+
+  const label = (e) => [e.type, e.variant, e.baby ? 'baby' : null, e.head, '[' + e.edition + ']'].filter(Boolean).join(' ');
+  const all = data.entries.filter((e) => label(e).toLowerCase().includes(filter));
+  const pages = Math.max(1, Math.ceil(all.length / per));
+  const tiles = all.slice(pageIndex * per, pageIndex * per + per);
+  document.getElementById('header').innerHTML = '<b>Christmas hat on vanilla heads</b>' +
+    '<span>Java ' + data.minecraft + ' / Bedrock ' + data.bedrock + '</span>' +
+    '<span>page ' + (pageIndex + 1) + ' of ' + pages + ' (' + all.length + ' tiles)</span>' +
+    '<span>' + (view === 'both' ? 'left: 3/4 front-left, right: side (face to the right)' : view) + '</span>';
+
+  const grid = document.getElementById('grid');
+  const rows = Math.ceil(per / cols);
+  grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+  grid.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
+
+  const canvas = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio || 1);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0xffffff, 0);
+
+  // Corners come in Box.corners order: bit 0 picks x, bit 1 y, bit 2 z.
+  const FACES = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]];
+  const EDGES = [];
+  for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) if (!(a & bit)) EDGES.push([a, a | bit]);
+
+  function box(corners, color, opacity, edgeColor) {
+    const group = new THREE.Group();
+    const positions = [];
+    for (const [a, b, c, d] of FACES) for (const i of [a, b, c, a, c, d]) positions.push(...corners[i]);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.computeVertexNormals();
+    const material = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, transparent: opacity < 1,
+      opacity, depthWrite: opacity >= 1 });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.renderOrder = opacity < 1 ? 1 : 0;
+    group.add(mesh);
+    const lines = [];
+    for (const [a, b] of EDGES) lines.push(...corners[a], ...corners[b]);
+    const lineGeometry = new THREE.BufferGeometry();
+    lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
+    // A head's edges draw over everything, so the skull's top shows through the brim.
+    const line = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: edgeColor,
+      transparent: true, opacity: opacity < 1 ? 0.75 : 1, depthTest: opacity >= 1 }));
+    line.renderOrder = opacity < 1 ? 3 : 2;
+    group.add(line);
+    return group;
+  }
+
+  function scene(entry) {
+    const s = new THREE.Scene();
+    s.add(new THREE.AmbientLight(0xffffff, 0.62));
+    const points = [];
+    for (const cube of entry.cubes) {
+      const color = cube.skull ? 0x7d7d78 : cube.own ? 0xa8a8a2 : 0x6f9fd8;
+      s.add(box(cube.corners, color, 0.42, cube.skull ? 0x000000 : cube.own ? 0x5a5a56 : 0x1f4f99));
+      points.push(...cube.corners);
+    }
+    for (const cube of entry.hat || []) {
+      const color = cube.role === 'hat' ? 0xd0302a : 0xf6f6f2;
+      s.add(box(cube.corners, color, 1, cube.role === 'hat' ? 0x6e0f0b : 0x7a7a74));
+      points.push(...cube.corners);
+    }
+    return { scene: s, points };
+  }
+
+  function camera(points, direction, up, aspect) {
+    const forward = new THREE.Vector3(...direction).normalize().negate();
+    const upVector = new THREE.Vector3(...up);
+    const right = new THREE.Vector3().crossVectors(forward, upVector).normalize();
+    const trueUp = new THREE.Vector3().crossVectors(right, forward).normalize();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const centre = new THREE.Vector3();
+    for (const p of points) centre.add(new THREE.Vector3(...p));
+    centre.multiplyScalar(1 / points.length);
+    let radius = 0;
+    for (const p of points) {
+      const v = new THREE.Vector3(...p).sub(centre);
+      radius = Math.max(radius, v.length());
+      const x = v.dot(right), y = v.dot(trueUp);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    let width = (maxX - minX) * 1.12, height = (maxY - minY) * 1.12;
+    if (width / height > aspect) height = width / aspect; else width = height * aspect;
+    const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+    const cam = new THREE.OrthographicCamera(midX - width / 2, midX + width / 2, midY + height / 2, midY - height / 2,
+      0.01, radius * 4 + 10);
+    cam.position.copy(centre).addScaledVector(forward, -(radius * 2 + 5));
+    cam.up.copy(trueUp);
+    cam.lookAt(centre);
+    return cam;
+  }
+
+  const VIEWS = { front: { direction: [0.75, 0.55, -1], up: [0, 1, 0] }, side: { direction: [1, 0, 0], up: [0, 1, 0] } };
+  const shown = view === 'both' ? ['front', 'side'] : [view];
+  const jobs = [];
+  for (const entry of tiles) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    const m = entry.metrics;
+    tile.innerHTML = '<div class="label"><div class="name"></div><div class="numbers"></div></div><div class="views"></div>';
+    tile.querySelector('.name').textContent = label(entry);
+    tile.querySelector('.numbers').innerHTML = m
+      ? 'sink ' + m.sinkBelowSkullTop + ' / brim h ' + m.brimHeight + ' · brim÷skull ' + m.brimOverSkullWidth +
+        ' · scale ' + entry.placement.scale.map((v) => v.toFixed(2)).join(' ')
+      : '<span class="bare">no hat fitted</span>';
+    const views = tile.querySelector('.views');
+    for (const name of shown) {
+      const v = document.createElement('div');
+      v.className = 'view';
+      views.appendChild(v);
+      jobs.push({ element: v, entry, name });
+    }
+    grid.appendChild(tile);
+  }
+
+  const built = new Map();
+  for (const job of jobs) {
+    if (!built.has(job.entry)) built.set(job.entry, scene(job.entry));
+    const { scene: s, points } = built.get(job.entry);
+    const rect = job.element.getBoundingClientRect();
+    const light = new THREE.DirectionalLight(0xffffff, 0.5);
+    const d = VIEWS[job.name].direction;
+    light.position.set(d[0] + 0.3, d[1] + 0.8, d[2] + 0.2);
+    s.add(light);
+    const cam = camera(points, VIEWS[job.name].direction, VIEWS[job.name].up, rect.width / rect.height);
+    const bottom = window.innerHeight - rect.bottom;
+    renderer.setViewport(rect.left, bottom, rect.width, rect.height);
+    renderer.setScissor(rect.left, bottom, rect.width, rect.height);
+    renderer.render(s, cam);
+    s.remove(light);
+  }
+  window.sheetReady = true;
+})().catch((error) => {
+  document.getElementById('header').textContent = 'Failed: ' + error;
+  window.sheetReady = true;
+});
+</script>
+</body>
+</html>
