@@ -48,7 +48,7 @@ import java.util.UUID;
  */
 public final class HatWearers {
     private static final long SWEEP_PERIOD = 20L;
-    private static final List<Style> STYLES = List.of();
+    private static final List<Style> STYLES = List.of(new HeadSlotHats());
 
     private static final Map<UUID, Wearer> wearers = new HashMap<>();
     /** The styles that started when hats last switched on; empty while hats are off. */

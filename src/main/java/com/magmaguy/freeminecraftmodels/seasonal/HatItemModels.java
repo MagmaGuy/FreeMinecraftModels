@@ -47,7 +47,15 @@ public final class HatItemModels {
     private static final float LEVEL_TOLERANCE = 1e-4f;
     private static final Gson GSON = new Gson();
 
+    /** Whether the last model generation wrote the hat item into the pack. */
+    private static volatile boolean written;
+
     private HatItemModels() {
+    }
+
+    /** Whether the resource pack holds the hat item, so a mob can wear it. */
+    static boolean written() {
+        return written;
     }
 
     /**
@@ -55,6 +63,7 @@ public final class HatItemModels {
      * nothing when the hat model did not load, has no cubes or does not fit an item model.
      */
     public static void write(File assets, Collection<FileModelConverter> models) {
+        written = false;
         FileModelConverter hat = null;
         for (FileModelConverter model : models) if (ChristmasHats.MODEL_ID.equals(model.getID())) hat = model;
         if (hat == null || hat.getSkeletonBlueprint() == null) return;
@@ -110,6 +119,7 @@ public final class HatItemModels {
                     StandardCharsets.UTF_8);
             FileUtils.writeStringToFile(new File(assets, "items/" + ITEM_ID + ".json"), GSON.toJson(item),
                     StandardCharsets.UTF_8);
+            written = true;
         } catch (IOException failure) {
             Logger.warn("Failed to write the Christmas hat item: " + failure.getMessage());
         }
