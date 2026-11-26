@@ -361,7 +361,7 @@ end
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -388,7 +388,7 @@ end
 -- Supplied content uses the optional authorized operations; direct Lua remains available.
 local function allowed(context, x, y, z)
     local location = {world = context.world.name, x = x, y = y, z = z}
-    return not em.location.is_protected(location) and not em.location.is_in_dungeon(location)
+    return em.location.can_build(context.player, location) and not em.location.is_in_dungeon(location)
 end
 
 local function remove_block(context, x, y, z, expected, drop)

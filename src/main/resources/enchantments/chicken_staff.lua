@@ -85,7 +85,7 @@ return {
 
         local player = context.player
         local loc = player.current_location
-        if em.location.is_protected(loc) or em.location.is_in_dungeon(loc) then return end
+        if not em.location.can_build(player, loc) or em.location.is_in_dungeon(loc) then return end
 				
 				-- Durability guard — EM treats ≤1% as broken
 				if context.item:get_durability_percentage() <= MIN_DURABILITY_PCT then
@@ -177,7 +177,7 @@ return {
                             local at = entity.current_location
                             local distance2 = (at.x - sx)^2 + (at.y - end_y)^2 + (at.z - sz)^2
                             if distance2 <= IMPACT_RADIUS^2
-                              and not em.location.is_protected(at) and not em.location.is_in_dungeon(at)
+                              and em.location.can_build(player, at) and not em.location.is_in_dungeon(at)
                               and context.action:damage_target(entity.uuid, IMPACT_DAMAGE) then
                                 local path = entity:movement_path_status({world = player.world,
                                     x = at.x, y = at.y + IMPACT_KNOCKUP, z = at.z})

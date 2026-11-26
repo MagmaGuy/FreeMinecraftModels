@@ -112,7 +112,7 @@ end
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -147,7 +147,7 @@ return {
     -- 2. Target acquisition.
     local target = context.target
     if not target or not target:can_receive_hostile_effect(player.uuid)
-      or em.location.is_protected(target.current_location) then return end
+      or not em.location.can_build(player, target.current_location) then return end
 
     -- 3. Durability gate.
     local dura = context.item:get_durability_percentage()
@@ -213,7 +213,7 @@ return {
 
         local current = target
         if not current:can_receive_hostile_effect(player.uuid)
-          or em.location.is_protected(current.current_location) then
+          or not em.location.can_build(player, current.current_location) then
           det_ctx.action:stop()
           return
         end
@@ -291,7 +291,7 @@ return {
               local ent = target
               local destination = {world = player.world, x = pin_x, y = pin_y, z = pin_z}
               if not ent:can_receive_hostile_effect(player.uuid)
-                or em.location.is_protected(ent.current_location)
+                or not em.location.can_build(player, ent.current_location)
                 or not ent:has_clear_movement_path(destination) then
                 pin_ctx.action:stop()
                 return

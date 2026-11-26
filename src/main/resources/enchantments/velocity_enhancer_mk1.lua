@@ -91,7 +91,7 @@ end
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -125,7 +125,7 @@ return {
     -- The accepted shot supplies the actual target and original source item.
     local target = context.target
     if not target or not target:can_receive_hostile_effect(player.uuid)
-      or em.location.is_protected(target.current_location) then return end
+      or not em.location.can_build(player, target.current_location) then return end
 
     -- 3. Durability gate. Bail BEFORE consuming anything if too damaged.
     local durability_percent = context.item:get_durability_percentage()

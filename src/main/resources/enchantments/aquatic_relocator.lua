@@ -66,7 +66,7 @@ local SETTINGS = {
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -124,7 +124,7 @@ return {
     local fish = {}
     for _, entity in ipairs(all_entities) do
       if FISH_TYPES[entity.entity_type] and entity:can_receive_hostile_effect(player.uuid)
-        and not em.location.is_protected(entity.current_location)
+        and em.location.can_build(player, entity.current_location)
         and context.action:temporary_gravity(entity.uuid, false) then
         table.insert(fish, entity)
       end
@@ -165,7 +165,7 @@ return {
 
       for _, f in ipairs(fish) do
         if f.is_valid and not f.is_dead and f:can_receive_hostile_effect(player.uuid)
-          and not em.location.is_protected(f.current_location) then
+          and em.location.can_build(player, f.current_location) then
           -- Push upward to simulate levitation
           f:push(0, LEVITATE_PUSH_UP, 0)
 
@@ -224,7 +224,7 @@ return {
         local target = context.player.current_location
         for _, f in ipairs(fish) do
           if f.is_valid and not f.is_dead and f:can_receive_hostile_effect(player.uuid)
-          and not em.location.is_protected(f.current_location) then
+          and em.location.can_build(player, f.current_location) then
             local fl = f.current_location
             local dx = target.x - fl.x
             local dy = target.y - fl.y

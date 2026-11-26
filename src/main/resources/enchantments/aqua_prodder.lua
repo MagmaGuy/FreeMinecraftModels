@@ -115,7 +115,7 @@ local function can_own_dome(context, cx, cy, cz, data)
         for _, off in ipairs(group) do
             local x, y, z = cx + off.dx, cy + off.dy, cz + off.dz
             local location = {world = context.player.world, x = x, y = y, z = z}
-            if not context.action:can_own_block(x, y, z) or em.location.is_protected(location)
+            if not context.action:can_own_block(x, y, z) or not em.location.can_build(context.player, location)
                 or em.location.is_in_dungeon(location) then return false end
         end
     end
@@ -129,7 +129,7 @@ end
 local function get_block_reason(player)
     local loc = player.current_location
     if not loc then return nil end
-    if em.location.is_protected(loc) then return "protected" end
+    if not em.location.can_build(player, loc) then return "protected" end
     if em.location.is_in_dungeon(loc) then return "dungeon" end
     return nil
 end

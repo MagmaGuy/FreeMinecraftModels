@@ -119,7 +119,7 @@ return {
 
   on_take_damage = function(context)
     local player = context.player
-    if not player or not context.item or em.location.is_protected(player.current_location) then return end
+    if not player or not context.item or not em.location.can_build(player, player.current_location) then return end
     context.state.head_tasks = {}
     -- Don't stack waves
     if context.state.wave_active then return end
@@ -204,7 +204,7 @@ return {
         if ent.uuid ~= player.uuid
            and not context.state.hit_entities[ent.uuid]
            and ent:can_receive_hostile_effect(player.uuid)
-           and not em.location.is_protected(ent.current_location) then
+           and em.location.can_build(player, ent.current_location) then
 
           local el = ent.current_location
           local dx = el.x - ox
@@ -238,7 +238,7 @@ return {
                 local cur = context.world:get_block_at(fx, by, fz)
                 if cur == "air" or cur == "cave_air" then
                   local location = {world = player.world, x = fx, y = by, z = fz}
-                  if not em.location.is_protected(location)
+                  if em.location.can_build(player, location)
                     and context.action:temporary_block(fx, by, fz, "minecraft:powder_snow", SNOW_BLOCK_DURATION) then
                     context.state.snow_blocks[key] = true
                   end

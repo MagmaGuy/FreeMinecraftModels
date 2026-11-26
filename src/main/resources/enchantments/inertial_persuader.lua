@@ -115,7 +115,7 @@ end
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -179,7 +179,7 @@ return {
       for _, ent in ipairs(nearby) do
         if ent and ent.uuid and not excluded[ent.uuid]
           and ent:can_receive_hostile_effect(player.uuid)
-          and not em.location.is_protected(ent.current_location)
+          and em.location.can_build(player, ent.current_location)
           and context.action:temporary_scale(ent.uuid, SHRINK_SCALE) then
           local el = ent.current_location
           if el then

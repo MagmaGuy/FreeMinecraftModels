@@ -208,7 +208,7 @@ local function destroy_soft_blocks(context, cx, cy, cz, radius)
           local block = world:get_block_at(bx, by, bz)
           if block and SOFT_BLOCKS[block] then
             local at = {world = context.player.world, x = bx, y = by, z = bz}
-            if not em.location.is_protected(at) and not em.location.is_in_dungeon(at) then
+            if em.location.can_build(context.player, at) and not em.location.is_in_dungeon(at) then
               context.action:break_block(bx, by, bz, block)
             end
           end
@@ -228,7 +228,7 @@ local function blast_entities(context, world, ex, ey, ez, radius, damage, push_s
       local dx, dz = eloc.x - ex, eloc.z - ez
       local dist_h = math.sqrt(dx * dx + dz * dz)
       local dist = math.sqrt(dx * dx + (eloc.y - ey)^2 + dz * dz)
-      if dist <= radius and not em.location.is_protected(eloc)
+      if dist <= radius and em.location.can_build(player, eloc)
         and not em.location.is_in_dungeon(eloc) then
         local falloff = 1 - dist / radius
         if context.action:damage_target(ent.uuid, damage * (0.3 + 0.7 * falloff)) then
@@ -240,7 +240,7 @@ local function blast_entities(context, world, ex, ey, ez, radius, damage, push_s
           local function push()
             if not ent:can_receive_hostile_effect(player.uuid) then return end
             local at = ent.current_location
-            if em.location.is_protected(at) or em.location.is_in_dungeon(at) then return end
+            if not em.location.can_build(player, at) or em.location.is_in_dungeon(at) then return end
             local path = ent:movement_path_status({world = player.world,
               x = at.x + vx, y = at.y + vy, z = at.z + vz})
             if path ~= "protected" and path ~= "unavailable" then ent:push(vx, vy, vz) end
@@ -252,7 +252,7 @@ local function blast_entities(context, world, ex, ey, ez, radius, damage, push_s
             local at = {world = player.world, x = fx, y = fy + offset, z = fz}
             local block = world:get_block_at(fx, fy + offset, fz)
             if (offset == 0 or block == "air" or block == "cave_air")
-              and not em.location.is_protected(at) and not em.location.is_in_dungeon(at) then
+              and em.location.can_build(player, at) and not em.location.is_in_dungeon(at) then
               context.action:temporary_block(fx, fy + offset, fz, "minecraft:fire", fire_ticks)
             end
           end
@@ -268,7 +268,7 @@ end
 local function get_block_reason(player)
   local loc = player.current_location
   if not loc then return nil end
-  if em.location.is_protected(loc) then return "protected" end
+  if not em.location.can_build(player, loc) then return "protected" end
   if em.location.is_in_dungeon(loc) then return "dungeon" end
   return nil
 end
@@ -302,7 +302,7 @@ return {
 
     local target = context.target
     if not target or not target:can_receive_hostile_effect(player.uuid)
-      or em.location.is_protected(target.current_location)
+      or not em.location.can_build(player, target.current_location)
       or em.location.is_in_dungeon(target.current_location) then return end
 
     -- Cooldown

@@ -168,7 +168,7 @@ end
 local function get_block_reason(player)
     local loc = player.current_location
     if not loc then return nil end
-    if em.location.is_protected(loc) then return "protected" end
+    if not em.location.can_build(player, loc) then return "protected" end
     if em.location.is_in_dungeon(loc) then return "dungeon" end
     return nil
 end

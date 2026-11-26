@@ -111,7 +111,7 @@ local function try_till_column(context, bx, cy, bz)
             local above = world:get_block_at(bx, by + 1, bz)
             local at = {world = context.player.world, x = bx, y = by, z = bz}
             if (above == "air" or above == "cave_air")
-              and not em.location.is_protected(at) and not em.location.is_in_dungeon(at)
+              and em.location.can_build(context.player, at) and not em.location.is_in_dungeon(at)
               and context.action:place_block(bx, by, bz, block, "minecraft:farmland") then
                 world:spawn_particle("CLOUD", bx + 0.5, by + 1.0, bz + 0.5, TILL_PARTICLE_COUNT, 0.3, 0.1, 0.3, 0)
                 return true
@@ -138,7 +138,7 @@ end
 local function get_block_reason(player)
     local loc = player.current_location
     if not loc then return nil end
-    if em.location.is_protected(loc) then return "protected" end
+    if not em.location.can_build(player, loc) then return "protected" end
     if em.location.is_in_dungeon(loc) then return "dungeon" end
     return nil
 end
@@ -296,7 +296,7 @@ return {
 
                                     if edist >= current_radius - 1.5 and edist <= current_radius + 1.5 then
                                         if tornado_tick - (last_hit[entity.uuid] or -10) >= 10
-                                          and not em.location.is_protected(eloc)
+                                          and em.location.can_build(player, eloc)
                                           and not em.location.is_in_dungeon(eloc) then
                                             last_hit[entity.uuid] = tornado_tick
                                             if context.action:damage_target(entity.uuid, DAMAGE_AMOUNT) then
