@@ -19,9 +19,6 @@ public class StorageSinglePropConfig extends PropScriptLuaConfigFields {
 
     @Override
     public List<String> getLegacySources() {
-        return List.of(StorageDoublePropConfig.LEGACY_STORAGE_SCRIPT_TEMPLATE.formatted(
-                "&8Storage", 3,
-                "\"open\"", "\"close\"",
-                "\"BLOCK_CHEST_OPEN\"", "\"BLOCK_CHEST_CLOSE\""));
+        return StorageDoublePropConfig.legacySources(3);
     }
 }
