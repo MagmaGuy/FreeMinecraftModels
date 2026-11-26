@@ -1,8 +1,9 @@
 # The old equipped-item runtime shared scripts/ with prop scripts and used API 1.
 # Retire a Lua file only when its complete returned definition is valid under that
 # contract and contains an item-only hook. Props, shared-hook-only scripts and
-# malformed/unknown formats stay in place. Current effects in enchantments/ are
-# outside this scan. The archive preserves original files before loading and after imports.
+# malformed/unknown formats stay in place. Effects in enchantments/ are outside this
+# scan; the enchantments: rules below retire them by exact text instead. The archive
+# preserves original files before loading and after imports.
 scripts:
   - lua:
       supportedHooks:
@@ -168,3 +169,62 @@ pet_behaviors:
       - 9e265d86e854ed772b7b5db22460bd8d35ba9dc6d1c0787ba74b980e1d60033e
       - b4672d27bfd2e03c9544f08592c496ba9dc26b3ddcbfa31b7801790ef03d829a
       - ea7f5feb58c0395d163b6f1c64b3b761dec8bd4d1bf3f982f33b6102f8960ac0
+
+# Bundled enchantment effects as released from 2.12.0 to 2.17.0. They asked em.location.is_protected,
+# which refused claim owners in their own claims; FMM 9666b6cb asks em.location.can_build instead.
+# FreeMinecraftModels writes an effect only when its file is missing, so each hash is an earlier released
+# version of that file with carriage returns removed; the current default is never listed. A match is
+# preserved in MagmaCore/outdated files and the current effect is written again on the same start.
+# Edited copies never match and stay in place.
+enchantments:
+  - files:
+      - aqua_prodder.lua
+    sha256:
+      - 4f84d2e2dfc7b69b81c36dd810987e644797b0807b32f358b80e82b7790e9654
+      - a76b9dc82df7c8c6d3b24bc0fbe61debbae15efa127ce0b238f3d8731a6947cb
+  - files:
+      - aquatic_relocator.lua
+    sha256:
+      - 0758f8516801eba1ae4cc03042aa540e59d5da86972821359d29c65496f01176
+  - files:
+      - arboreal_terminator.lua
+    sha256:
+      - 72d96341cc7fb7b753ebfc04a06e744d7fc8da4de876ffc1c6c84cb9e59c37a5
+  - files:
+      - brrrpack.lua
+    sha256:
+      - b02bd74554bb6b78e1e3653f1cd8ecb0c15123f8d190faa6894ec2119f87ca35
+      - b544a602546f21c72a08cee054f10190df074adc45b0d82f36aef5a612aea499
+  - files:
+      - cave_compendium.lua
+    sha256:
+      - 02db7c5d493b7f8438566b776d9a230a6a0ccc694e260b7c72fa07729ba1094e
+      - 197ed44e2ff594cb0aa26da6ffea340802c682f9afb37d8a2fc2cf12eddd9292
+  - files:
+      - chicken_staff.lua
+    sha256:
+      - d6a207643a431fedbe8c6bff8d19fa58fa329cf65bb6bb86bad57da64705a2b4
+  - files:
+      - entropy_scythe.lua
+    sha256:
+      - c02c022725b37ec772ca2f14d78b9b3186777d7be09799029b0aaf8cdd7f423b
+  - files:
+      - formula_7.lua
+    sha256:
+      - e6ffce641ed32e1dc654faa6f8e43c1d56690ed11cadc73e4cc0afc047da3abd
+  - files:
+      - inertial_persuader.lua
+    sha256:
+      - 3639f3f06cb6afb234d4a77fe0beb2998b028e7672bd0a1298942471b000172f
+  - files:
+      - sediment_surveyor.lua
+    sha256:
+      - 3b31b14a953b526f6dd12d49caa29b5492dce732a58865537ce0696fb6028dc5
+  - files:
+      - velocity_enhancer_mk1.lua
+    sha256:
+      - 1b850c8c808a4097f3d2b2d8bcb6e771c76cd09f9bf6f340ad185cd151b6807b
+  - files:
+      - velocity_enhancer_mk2.lua
+    sha256:
+      - b2b2d6325b3c01aea21d21ca466e8cf302ff1f8261eaf09b2438bcbcb719138a
