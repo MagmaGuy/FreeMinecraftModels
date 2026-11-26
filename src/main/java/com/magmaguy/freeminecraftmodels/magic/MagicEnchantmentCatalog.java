@@ -28,11 +28,28 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
                                    java.util.function.Predicate<Map<String, Object>> damage) {
         hosted = EnchantmentDefinitions.publishActions(plugin, candidate, Set.of(), HOOKS,
                 com.magmaguy.magmacore.enchantments.EnchantmentInputs.HOOKS,
-                (operation, request) -> operation == com.magmaguy.magmacore.enchantments.EnchantmentProviders.Operation.EVALUATE
-                        && "attributed_damage".equals(request.get("kind"))
-                        ? Map.of("applied", damage.test(request)) : Map.of("supported", false));
+                (operation, request) -> {
+                    if (operation != com.magmaguy.magmacore.enchantments.EnchantmentProviders.Operation.EVALUATE)
+                        return Map.of("supported", false);
+                    if ("attributed_damage".equals(request.get("kind"))) return Map.of("applied", damage.test(request));
+                    if ("apply_model".equals(request.get("kind"))) return Map.of("applied", applyModel(request));
+                    return Map.of("supported", false);
+                });
         anvil = com.magmaguy.magmacore.enchantments.EnchantmentAnvil.register(
                 plugin, MagicEnchantmentCatalog::itemProfile, MagicEnchantmentCatalog::anvilRejection);
+    }
+
+    /**
+     * Dresses a mob an action already owns in a model, as {@code /fmm spawn} does: its body is hidden, the model
+     * walks, idles and attacks with it and follows its scale. The action's cleanup removes the mob, and the model
+     * goes with it.
+     */
+    private static boolean applyModel(Map<String, Object> request) {
+        if (!(request.get("entity") instanceof java.util.UUID id) || !(request.get("model") instanceof String model))
+            return false;
+        if (!(org.bukkit.Bukkit.getEntity(id) instanceof org.bukkit.entity.LivingEntity living) || !living.isValid())
+            return false;
+        return com.magmaguy.freeminecraftmodels.customentity.DynamicEntity.create(model, living) != null;
     }
 
     private static com.magmaguy.magmacore.enchantments.EnchantmentItemProfile itemProfile(org.bukkit.inventory.ItemStack item) {
