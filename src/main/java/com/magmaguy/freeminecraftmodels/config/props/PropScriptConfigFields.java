@@ -47,6 +47,15 @@ public class PropScriptConfigFields extends CustomConfigFields {
     private boolean solidify = false;
     @Getter
     private MagicWeaponDefinition weapon;
+    /**
+     * The armor slot the item is worn in, or null when it is held only. A worn item that is not armor draws its own
+     * model there (a hat on the head) instead of an armor layer.
+     */
+    @Getter
+    private org.bukkit.inventory.EquipmentSlot equipSlot;
+    /** Whether hostile mobs can drop the item from December 1st to January 1st (see ChristmasDrops). */
+    @Getter
+    private boolean christmasDrop = false;
     private Map<String, Integer> parsedEnchantments = Map.of();
     @Getter
     private String unavailableReason;
@@ -73,6 +82,8 @@ public class PropScriptConfigFields extends CustomConfigFields {
         scripts = new ArrayList<>();
         material = "";
         leatherColor = null;
+        equipSlot = null;
+        christmasDrop = false;
         if (!isEnabled) return;
         Object rawMaterial = fileConfiguration.get("material");
         if (rawMaterial != null && !(rawMaterial instanceof String))
@@ -123,7 +134,29 @@ public class PropScriptConfigFields extends CustomConfigFields {
                 throw new IllegalArgumentException(filename + ": invalid material for this item definition");
             leatherColor = parseLeatherColor(parsedMaterial);
             parsedEnchantments = parseEnchantments(fileConfiguration.get("enchantments"));
+            equipSlot = parseEquipSlot(fileConfiguration.get("equipSlot"));
+            if (equipSlot != null && weapon != null)
+                throw new IllegalArgumentException(filename + ": a weapon cannot also be worn (equipSlot)");
+            Object drop = fileConfiguration.get("christmasDrop");
+            if (drop != null && !(drop instanceof Boolean))
+                throw new IllegalArgumentException(filename + ": christmasDrop must be true or false");
+            christmasDrop = Boolean.TRUE.equals(drop);
+        } else if (fileConfiguration.contains("equipSlot") || fileConfiguration.contains("christmasDrop")) {
+            throw new IllegalArgumentException(filename + ": equipSlot and christmasDrop require an item material");
         }
+    }
+
+    private org.bukkit.inventory.EquipmentSlot parseEquipSlot(Object raw) {
+        if (raw == null) return null;
+        if (!(raw instanceof String text) || text.isBlank())
+            throw new IllegalArgumentException(filename + ": equipSlot must be HEAD, CHEST, LEGS or FEET");
+        return switch (text.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "HEAD" -> org.bukkit.inventory.EquipmentSlot.HEAD;
+            case "CHEST" -> org.bukkit.inventory.EquipmentSlot.CHEST;
+            case "LEGS" -> org.bukkit.inventory.EquipmentSlot.LEGS;
+            case "FEET" -> org.bukkit.inventory.EquipmentSlot.FEET;
+            default -> throw new IllegalArgumentException(filename + ": equipSlot must be HEAD, CHEST, LEGS or FEET");
+        };
     }
 
     /**

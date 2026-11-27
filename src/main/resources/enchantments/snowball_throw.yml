@@ -1,0 +1,10 @@
+isEnabled: true
+name: Snowball Throw
+description: "Punch the air with an empty hand to throw a snowball."
+maxLevel: 1
+validSlots: [HEAD]
+stacking: source_item
+script: snowball_throw.lua
+parameters:
+  lifetime_ticks: 60
+  stop_on_unequip: true

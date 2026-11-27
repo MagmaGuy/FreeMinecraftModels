@@ -114,6 +114,7 @@ public final class ModelItemFactory {
         if (DisplayModelRegistry.hasDisplayModel(itemId)) {
             meta.setItemModel(NamespacedKey.fromString("freeminecraftmodels:display/" + itemId));
         }
+        wearIn(meta, config.getEquipSlot());
 
         item.setItemMeta(meta);
         if (config.getParsedEnchantments().isEmpty())
@@ -125,6 +126,18 @@ public final class ModelItemFactory {
         return ItemSets.placePresentation(enchanted, ITEM_SET_PLACEHOLDER, EnchantmentDefinitions::resolve);
     }
 
+    /**
+     * Makes the item wearable in a slot, drawing its own item model there rather than an armor layer: right-clicking
+     * it puts it on, and a hat on the head shows the model's head display. Equippable items need 1.21.2.
+     */
+    private static void wearIn(ItemMeta meta, org.bukkit.inventory.EquipmentSlot slot) {
+        if (slot == null || com.magmaguy.magmacore.util.VersionChecker.serverVersionOlderThan(21, 2)) return;
+        org.bukkit.inventory.meta.components.EquippableComponent equippable = meta.getEquippable();
+        equippable.setSlot(slot);
+        equippable.setModel(null);
+        meta.setEquippable(equippable);
+    }
+
     public static EnchantmentItemProfile enchantmentProfile(ItemStack item) {
         String id = item.hasItemMeta() ? item.getItemMeta().getPersistentDataContainer()
                 .get(ItemScriptManager.ITEM_ID_KEY, PersistentDataType.STRING) : null;
@@ -132,11 +145,28 @@ public final class ModelItemFactory {
         var definition = ItemScriptManager.getItemDefinitions().get(id);
         if (definition == null || !definition.isEnabled() || definition.getParsedMaterial() != item.getType())
             throw new IllegalArgumentException("FMM item definition is unavailable or its material changed: " + id);
+        var worn = definition.getEquipSlot();
+        if (worn != null) return wornProfile(worn);
         var weapon = definition.getWeapon();
         if (weapon == null) return EnchantmentItemProfile.vanilla(item);
         return new EnchantmentItemProfile(EnchantmentDefinition.ItemType.valueOf(weapon.kind().name()),
                 java.util.Set.of(EnchantmentDefinition.Slot.MAINHAND),
                 weapon.basePowers().keySet().stream().map(Enum::name).collect(java.util.stream.Collectors.toUnmodifiableSet()));
+    }
+
+    /** A worn item counts as the armor piece of its slot, so enchantments for that slot apply to it. */
+    private static EnchantmentItemProfile wornProfile(org.bukkit.inventory.EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> new EnchantmentItemProfile(EnchantmentDefinition.ItemType.HELMET,
+                    java.util.Set.of(EnchantmentDefinition.Slot.HEAD), java.util.Set.of());
+            case CHEST -> new EnchantmentItemProfile(EnchantmentDefinition.ItemType.CHESTPLATE,
+                    java.util.Set.of(EnchantmentDefinition.Slot.CHEST), java.util.Set.of());
+            case LEGS -> new EnchantmentItemProfile(EnchantmentDefinition.ItemType.LEGGINGS,
+                    java.util.Set.of(EnchantmentDefinition.Slot.LEGS), java.util.Set.of());
+            case FEET -> new EnchantmentItemProfile(EnchantmentDefinition.ItemType.BOOTS,
+                    java.util.Set.of(EnchantmentDefinition.Slot.FEET), java.util.Set.of());
+            default -> throw new IllegalArgumentException("Not an armor slot: " + slot);
+        };
     }
 
     /**
