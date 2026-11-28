@@ -9,6 +9,8 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.BoundingBox;
@@ -55,6 +57,7 @@ public class OrientedBoundingBox {
     // Reusable vectors for ray intersection
     private final Vector3d localOriginCache = new Vector3d();
     private final Vector3d localDirCache = new Vector3d();
+    private final Vector3d containsCache = new Vector3d();
     // Current scale modifier
     @Getter
     private double scaleModifier = 1.0;
@@ -148,8 +151,54 @@ public class OrientedBoundingBox {
      * @return The first modeled entity hit by the ray, if any
      */
     public static Optional<ModeledEntity> raytraceFromPlayer(Player player) {
-        float maxDist = Math.max(DefaultConfig.maxInteractionAndAttackDistanceForLivingEntities, DefaultConfig.maxInteractionAndAttackDistanceForProps);
-        return raytraceFromPoint(player.getWorld(), player.getEyeLocation(), maxDist);
+        double livingReach = reachFor(player, false);
+        double propReach = reachFor(player, true);
+        return raytrace(player.getWorld(), player.getEyeLocation(), Math.max(livingReach, propReach),
+                livingReach, propReach);
+    }
+
+    /**
+     * How far {@code player} reaches a model of this kind: the configured distance, or the player's own entity
+     * interaction range when that is longer. The client clicks a model's Interaction entity as far as that range
+     * (3 in survival, 5 in creative, more with attribute changes), so the server must accept the same click.
+     * The config keys stay a floor that admins can raise.
+     */
+    static double reachFor(Player player, boolean prop) {
+        double configured = prop
+                ? DefaultConfig.maxInteractionAndAttackDistanceForProps
+                : DefaultConfig.maxInteractionAndAttackDistanceForLivingEntities;
+        return reach(configured, entityInteractionRange(player));
+    }
+
+    /** The configured distance, raised to the player's own entity interaction range when that is longer. */
+    static double reach(double configured, double playerRange) {
+        return Math.max(configured, playerRange);
+    }
+
+    private static double entityInteractionRange(Player player) {
+        try {
+            AttributeInstance range = player.getAttribute(Attribute.ENTITY_INTERACTION_RANGE);
+            double value = range == null ? 0D : range.getValue();
+            return Double.isFinite(value) ? value : 0D;
+        } catch (RuntimeException | LinkageError unavailable) {
+            return 0D;
+        }
+    }
+
+    /**
+     * Whether the click the client aimed at {@code clicked} stands: the player's look ray enters that model's box
+     * from outside it, within the player's reach for it, before any solid block. A box that holds the eye does not
+     * count, since the client also picks such a box when the player stands inside it, ahead of the model they see.
+     */
+    public static boolean rayEntersWithinReach(Player player, ModeledEntity clicked) {
+        if (clicked == null || clicked.getHitboxComponent() == null) return false;
+        OrientedBoundingBox obb = clicked.getHitboxComponent().getObbHitbox();
+        if (obb == null) return false;
+        Location eye = player.getEyeLocation();
+        double reach = reachFor(player, clicked instanceof PropEntity);
+        RayHit hit = obb.rayHitIfWithinReach(eye, reach);
+        if (hit == null || hit.eyeInside() || hit.distance() > reach) return false;
+        return hit.distance() <= unobstructedDistance(eye, (float) reach);
     }
 
     public static void visualizeOBB(ModeledEntity entity, int durationTicks, Player player) {
@@ -208,6 +257,19 @@ public class OrientedBoundingBox {
      */
     public static Optional<ModeledEntity> raytraceFromPoint(
             World world, Location location, float maxDistance) {
+        return raytrace(world, location, maxDistance,
+                DefaultConfig.maxInteractionAndAttackDistanceForLivingEntities,
+                DefaultConfig.maxInteractionAndAttackDistanceForProps);
+    }
+
+    /**
+     * The nearest model whose box the ray enters within {@code maxDistance} and the reach for its kind. A box that
+     * holds the ray's origin loses to any box the ray enters from outside: a player standing in the space a box
+     * covers, such as the air over a neighbouring square, means the model in front of them. Only when every hit box
+     * holds the origin does the one the ray leaves first win, so a model the player stands inside stays clickable.
+     */
+    private static Optional<ModeledEntity> raytrace(
+            World world, Location location, double maxDistance, double livingReach, double propReach) {
 
         // Iterate the live registry directly (concurrent set, weakly consistent
         // iteration; nothing in this loop mutates it) instead of copying it per call.
@@ -217,9 +279,9 @@ public class OrientedBoundingBox {
             return Optional.empty();
         }
 
-        // Variables to track the closest hit
+        // The best hit so far
         ModeledEntity closestEntity = null;
-        double closestDistance = maxDistance;
+        RayHit closestHit = null;
 
         // The max unobstructed distance along the look direction, traced through the blocks only once a model
         // is close enough along the ray for it to matter.
@@ -247,23 +309,15 @@ public class OrientedBoundingBox {
             // monitor. Model ticks publish pose updates off-thread; splitting
             // these reads could combine two poses or race the reusable slab
             // vectors and turn a valid, already-consumed packet click into a miss.
-            double distance = obb.rayIntersectionIfWithinReach(location, maxDistance);
-
-            // If there's an intersection and it's closer than any previous hit
-            if (distance > 0 && distance < closestDistance) {
-                if (entity instanceof PropEntity && distance > DefaultConfig.maxInteractionAndAttackDistanceForProps) {
-                    continue;
-                } else if (!(entity instanceof PropEntity) && distance > DefaultConfig.maxInteractionAndAttackDistanceForLivingEntities) {
-                    continue;
-                }
-                // Skip if there's a solid block between the player and the entity
-                if (Double.isNaN(blockDistance)) blockDistance = unobstructedDistance(location, maxDistance);
-                if (distance > blockDistance) {
-                    continue;
-                }
-                closestEntity = entity;
-                closestDistance = distance;
-            }
+            RayHit hit = obb.rayHitIfWithinReach(location, maxDistance);
+            if (hit == null || hit.distance() >= maxDistance) continue;
+            if (hit.distance() > (entity instanceof PropEntity ? propReach : livingReach)) continue;
+            if (closestHit != null && !hit.beats(closestHit)) continue;
+            // Skip if there's a solid block between the player and the entity
+            if (Double.isNaN(blockDistance)) blockDistance = unobstructedDistance(location, (float) maxDistance);
+            if (hit.distance() > blockDistance) continue;
+            closestEntity = entity;
+            closestHit = hit;
         }
 
         return Optional.ofNullable(closestEntity);
@@ -464,13 +518,36 @@ public class OrientedBoundingBox {
      * coherent pose. Both operations intentionally share this monitor with
      * {@link #update(Location)} because model pose updates run asynchronously.
      */
-    private synchronized double rayIntersectionIfWithinReach(Location origin, double maxDistance) {
+    synchronized RayHit rayHitIfWithinReach(Location origin, double maxDistance) {
         double reach = maxDistance + halfExtents.length();
         double dx = center.x - origin.getX();
         double dy = center.y - origin.getY();
         double dz = center.z - origin.getZ();
-        if (dx * dx + dy * dy + dz * dz > reach * reach) return -1D;
-        return rayIntersection(origin, maxDistance);
+        if (dx * dx + dy * dy + dz * dz > reach * reach) return null;
+        boolean eyeInside = containsPoint(origin.getX(), origin.getY(), origin.getZ());
+        double distance = rayIntersection(origin, maxDistance);
+        return distance > 0 ? new RayHit(distance, eyeInside) : null;
+    }
+
+    /** Whether the point lies inside this box (faces included), in the pose last published. */
+    synchronized boolean containsPoint(double x, double y, double z) {
+        // The same transform rayIntersection applies to its origin, in a cache of its own.
+        Vector3d local = containsCache.set(x, y, z).sub(center).mul(inverseRotation);
+        for (int axis = 0; axis < 3; axis++)
+            if (Math.abs(local.get(axis)) > halfExtents.get(axis)) return false;
+        return true;
+    }
+
+    /**
+     * Where a look ray meets a box: the distance to where it enters, or to where it leaves when the ray starts
+     * inside the box ({@code eyeInside}).
+     */
+    record RayHit(double distance, boolean eyeInside) {
+        /** A box the ray enters from outside beats one that holds the origin; otherwise the nearer distance wins. */
+        boolean beats(RayHit other) {
+            if (eyeInside != other.eyeInside) return !eyeInside;
+            return distance < other.distance;
+        }
     }
 
     /**

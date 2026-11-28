@@ -629,9 +629,10 @@ public class OBBHitDetection implements Listener {
 
     /**
      * Validates a client-targeted packet entity against the authoritative OBB
-     * ray before routing it. This preserves configured reach, block occlusion,
-     * rotated geometry, and nearest-visible-model ownership even for packet ID
-     * aliases and deliberately over-approximated Interaction envelopes.
+     * ray before routing it. The clicked model keeps the click when the ray
+     * enters its box within reach and before any block; otherwise the
+     * nearest-box search decides, which still covers packet ID aliases and
+     * deliberately over-approximated Interaction envelopes.
      */
     public static void routePacketLeftClick(Player player, ModeledEntity packetOwner) {
         if (player == null) return;
@@ -660,6 +661,10 @@ public class OBBHitDetection implements Listener {
                 || !packetOwner.getWorld().equals(player.getWorld())) {
             return Optional.empty();
         }
+        // The client names the model it clicked. Keep that choice whenever the look ray enters its box within
+        // reach; the nearest-box search only settles a click the ray does not confirm, such as one on a box
+        // that holds the player's eye.
+        if (OrientedBoundingBox.rayEntersWithinReach(player, packetOwner)) return Optional.of(packetOwner);
         return OrientedBoundingBox.raytraceFromPlayer(player);
     }
 

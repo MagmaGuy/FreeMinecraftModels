@@ -77,11 +77,13 @@ public class DefaultConfig extends ConfigurationFile {
                 fileConfiguration, "maxModelViewDistance", 60);
         maxInteractionAndAttackDistanceForLivingEntities = ConfigurationEngine.setInt(
                 List.of("Sets the maximum distance in blocks that a static or dynamic entity can be interacted with or attacked from.",
-                        "The default value is 3, which is similar to vanilla defaults."),
+                        "The default value is 3, which is similar to vanilla defaults.",
+                        "A player always reaches as far as their own entity interaction range (5 in creative), so this only raises reach."),
                 fileConfiguration, "maxInteractionAndAttackDistance", 3);
         maxInteractionAndAttackDistanceForProps = ConfigurationEngine.setInt(
                 List.of("Sets the maximum distance in blocks that a prop entity can be interacted with or attacked from.",
-                        "The default value is 6."),
+                        "The default value is 6.",
+                        "A player always reaches as far as their own entity interaction range, so this only raises reach."),
                 fileConfiguration, "maxInteractionAndAttackDistanceForProps", 6);
         sendCustomModelsToBedrockClientsV2 = ConfigurationEngine.setBoolean(
                 List.of("Sets whether custom models should be sent to bedrock clients.",
