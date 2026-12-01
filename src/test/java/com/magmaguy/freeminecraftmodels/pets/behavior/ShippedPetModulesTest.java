@@ -115,8 +115,8 @@ class ShippedPetModulesTest {
      * at the nearest player within 8 blocks. stay bobs as before, now in the body's own medium. A drift, walk or swim
      * round the owner ends within the pet's roam range: 0.8 of its follow range, 4 here, where the owner is on the move.
      * strike_back is new too: a wild pet's headbutt within 1 block, 2 damage and no effect, with a goat's ram impact and
-     * crit particles. The penguin's creature behaviors came after: a huddle of 3 within 8 blocks shuffling round at
-     * 0.05 to spots on its level, ground looked for 4 blocks down; a fishing trip to water 1 to 3 blocks deep within 8 blocks (an owned pet's within its roam range of its
+     * crit particles. The penguin's creature behaviors came after: a huddle of 3 within 8 blocks, its spots 1 block
+     * apart, each walked onto at 0.15; a fishing trip to water 1 to 3 blocks deep within 8 blocks (an owned pet's within its roam range of its
      * owner, and a wild colony's within 6 of the water at its shore), on to spots within 4 of each other at 0.15 with a splash at each, the fish bone shown on the way back (SURE), and a cod for the owner within 3 blocks; a slide of 4 to 12
      * blocks over snow and ice at 0.35 playing slide; a march of 4 within 12 blocks lasting 60 to 120 seconds, 1.5
      * blocks apart, called with a didgeridoo at pitch 2, walked onto its spots at 0.15 and at 0.24 when behind; flint
@@ -153,8 +153,7 @@ class ShippedPetModulesTest {
             "fmm:pet/idle_look c.perception:nearest_player(8)", "fmm:pet/idle_look c.actuator:look_at(L)",
             "fmm:pet/swim water_point(L, 5, 0.5, 3)", "fmm:pet/swim water_point(L, 4, 0.5, 3)",
             "fmm:pet/swim distance_to(L)", "fmm:pet/swim steer_to(L, 0.225)", "fmm:pet/swim stop()",
-            "fmm:pet/huddle kin_center(8, 3)", "fmm:pet/huddle ground_below(L, 4)", "fmm:pet/huddle steer_onto(L, 0.225)",
-            "fmm:pet/huddle stop()",
+            "fmm:pet/huddle huddle_spot(8, 3, 1)", "fmm:pet/huddle steer_onto(L, 0.225)", "fmm:pet/huddle stop()",
             "fmm:pet/fishing_trip water_point(L, 8, 1, 3)", "fmm:pet/fishing_trip water_point(L, 4, 1, 3)",
             "fmm:pet/fishing_trip water_point(L, 6, 1, 3)",
             "fmm:pet/fishing_trip distance_to(L)", "fmm:pet/fishing_trip steer_to(L, 0.225)",
@@ -1031,6 +1030,8 @@ class ShippedPetModulesTest {
             methods.put("owner_effect", new Method("SNNN", args -> LuaValue.valueOf(owner.present()), LuaValue.FALSE));
             methods.put("play_animation", new Method("S", args -> LuaValue.TRUE, LuaValue.FALSE));
             methods.put("kin_center", new Method("NN", args -> place(x() + 1, 70, 0.5), LuaValue.NIL));
+            // Its spot a block ahead of it: it walks after it while it moves, and settles short of it when it cannot.
+            methods.put("huddle_spot", new Method("NNN", args -> place(x() + 1, 70, 0.5), LuaValue.NIL));
             methods.put("march_call", new Method("NNNNNNsNN", args -> LuaValue.TRUE, LuaValue.FALSE));
             // In no march for the first second of every 6, so a pet calls one, and in one 2 blocks ahead after.
             methods.put("march_spot", new Method("", args -> tick % 120 < 20 ? LuaValue.NIL : place(x() + 2, 70, 0.5),

@@ -99,7 +99,7 @@ public final class PetLuaTable {
             "ground_point", "water_point", "trail_point", "teleport_near_owner", "distance_to", "route_target",
             "find_perch", "nearest_campfire", "campfire_usable", "set_glow", "clear_glow", "scale_toward",
             "sting_contacts", "sting_enemies", "strike_attacker", "touching_attacker", "drizzle", "owner_effect", "play_animation",
-            "kin_center", "march_call", "march_spot", "gift", "nearest_item", "eat_item", "slide_point",
+            "kin_center", "huddle_spot", "march_call", "march_spot", "gift", "nearest_item", "eat_item", "slide_point",
             "set_walk_animation", "steer_onto", "splash", "set_bone_hidden");
     /** The fields of c.pet.species. */
     public static final Set<String> SPECIES_FIELDS = Set.of("id", "speed", "hover_height", "hover_variance",
@@ -529,6 +529,19 @@ public final class PetLuaTable {
         method("kin_center", args -> {
             double radius = number(args, 1, 0D, MAX_KIN_RADIUS);
             return location(kinCenter(radius, whole(args, 2, 1, MAX_LIST_ENTRIES)));
+        });
+        // huddle_spot(radius, min, ring): this pet's own spot in its huddle, where it stands with its kin; asking
+        // keeps the spot for it for 10 more seconds, so a huddling pet asks every second or two. nil when fewer than
+        // min (1 to 64) of its kin, itself included, are within radius (up to 32), or no spot is left that it could
+        // stand on. The first to ask forms the huddle where the group stands, and its middle stays there; the spots
+        // are one on the middle and rings round it, ring blocks apart (up to 8) and never nearer than 1.2 times the
+        // widest body, each for one pet, on ground within a step of the middle's. A pet joins at the free spot
+        // nearest it in the innermost ring that has one, and moves in when a spot nearer the middle comes free. The
+        // members of a huddle do not push one another.
+        method("huddle_spot", args -> {
+            double radius = number(args, 1, 0D, MAX_KIN_RADIUS);
+            int min = whole(args, 2, 1, MAX_LIST_ENTRIES);
+            return location(huddleSpot(radius, min, number(args, 3, 0D, MAX_SPACING)));
         });
         // march_call(radius, min_group, chance, min_seconds, max_seconds, spacing, sound, volume, pitch): calls a
         // march with this pet at its head. Its kin within radius (up to 32) that are free, settled and in no march,
@@ -1550,23 +1563,41 @@ public final class PetLuaTable {
 
     /** The middle of this pet and its kin within radius, by their feet; null when fewer than min of them are there. */
     private Location kinCenter(double radius, int min) {
+        Location here = body().getLocation();
+        List<LivingEntity> kin = kin(radius);
+        if (kin.size() + 1 < min) return null;
+        double x = here.getX(), y = here.getY(), z = here.getZ();
+        for (LivingEntity other : kin) {
+            Location at = other.getLocation();
+            x += at.getX();
+            y += at.getY();
+            z += at.getZ();
+        }
+        int count = kin.size() + 1;
+        return new Location(here.getWorld(), x / count, y / count, z / count);
+    }
+
+    /** This pet's kin within radius of it (see {@link PetControl#isKin}), itself left out. */
+    private List<LivingEntity> kin(double radius) {
         PetManager manager = PetManager.get();
         LivingEntity body = body();
         Location here = body.getLocation();
-        double x = here.getX(), y = here.getY(), z = here.getZ();
-        int count = 1;
-        if (manager != null) {
-            for (Entity entity : body.getWorld().getNearbyEntities(here, radius, radius, radius,
-                    candidate -> candidate instanceof LivingEntity && candidate != body)) {
-                Location at = entity.getLocation();
-                if (at.distanceSquared(here) > radius * radius || !control.isKin(manager.pet(entity))) continue;
-                x += at.getX();
-                y += at.getY();
-                z += at.getZ();
-                count++;
-            }
+        List<LivingEntity> kin = new ArrayList<>();
+        if (manager == null) return kin;
+        for (Entity entity : body.getWorld().getNearbyEntities(here, radius, radius, radius,
+                candidate -> candidate instanceof LivingEntity && candidate != body)) {
+            if (entity.getLocation().distanceSquared(here) > radius * radius || !control.isKin(manager.pet(entity)))
+                continue;
+            kin.add((LivingEntity) entity);
         }
-        return count < min ? null : new Location(here.getWorld(), x / count, y / count, z / count);
+        return kin;
+    }
+
+    /** See huddle_spot. */
+    private Location huddleSpot(double radius, int min, double ring) {
+        List<LivingEntity> kin = kin(radius);
+        if (kin.size() + 1 < min) return null;
+        return PetHuddles.spot(control, body(), kin, radius, ring, PetManager.ticks());
     }
 
     /**

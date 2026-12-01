@@ -241,6 +241,7 @@ public final class PetManager {
         manager.aggressors.clear();
         manager.paces.clear();
         PetMarches.clear();
+        PetHuddles.clear();
         PetColonies.clear();
         if (manager.behaviors != null) manager.behaviors.close();
     }
@@ -257,6 +258,7 @@ public final class PetManager {
         manager.rides.tick();
         manager.tickFootsteps();
         PetMarches.tick(ticks);
+        PetHuddles.tick(ticks);
         PetColonies.tick(manager, ticks);
         manager.workChunks();
         if (ticks >= manager.nextWildSpawnTick) {
