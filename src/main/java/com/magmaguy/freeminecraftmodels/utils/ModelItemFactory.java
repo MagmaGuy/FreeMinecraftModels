@@ -128,10 +128,13 @@ public final class ModelItemFactory {
 
     /**
      * Makes the item wearable in a slot, drawing its own item model there rather than an armor layer: right-clicking
-     * it puts it on, and a hat on the head shows the model's head display. Equippable items need 1.21.2.
+     * it puts it on, and a hat on the head shows the model's head display. Equippable items need 1.21.2. Like armor,
+     * a worn item does not stack: a right-click would otherwise put the whole stack on.
      */
     private static void wearIn(ItemMeta meta, org.bukkit.inventory.EquipmentSlot slot) {
-        if (slot == null || com.magmaguy.magmacore.util.VersionChecker.serverVersionOlderThan(21, 2)) return;
+        if (slot == null) return;
+        meta.setMaxStackSize(1);
+        if (com.magmaguy.magmacore.util.VersionChecker.serverVersionOlderThan(21, 2)) return;
         org.bukkit.inventory.meta.components.EquippableComponent equippable = meta.getEquippable();
         equippable.setSlot(slot);
         equippable.setModel(null);
