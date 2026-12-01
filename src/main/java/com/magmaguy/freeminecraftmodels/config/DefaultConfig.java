@@ -39,7 +39,7 @@ public class DefaultConfig extends ConfigurationFile {
     public static List<String> christmasHatsExcludedModels = List.of();
     public static boolean christmasHatsVanillaMobs = true;
     public static List<String> christmasHatsExcludedEntityTypes = List.of();
-    public static double christmasItemDropChance = 0.002;
+    public static double christmasItemDropChance = 0.01;
     private static DefaultConfig instance;
     public static boolean setupDone;
 
@@ -258,12 +258,13 @@ public class DefaultConfig extends ConfigurationFile {
         }
         christmasHatsExcludedEntityTypes = List.copyOf(excludedTypes);
         christmasItemDropChance = ConfigurationEngine.setDouble(
-                List.of("The chance, from 0 to 1, that a hostile mob a player kills drops a Christmas item from December 1st",
+                List.of("The chance, from 0 to 1, that any living entity a player kills drops a Christmas item from December 1st",
                         "to January 1st. Christmas items are FMM items whose .yml sets christmasDrop: true, such as the",
-                        "built-in Santa Hat; one of them is picked at random. Set to 0 to turn the drops off.",
+                        "built-in Santa Hat; one of them is picked at random. The default, 0.01, is 1 kill in 100. Set to 0 to",
+                        "turn the drops off.",
                         "To turn the Santa Hat itself off, set isEnabled: false in",
                         "models/fmm_default_seasonal/fmm_santa_hat.yml."),
-                fileConfiguration, "christmasItemDropChance", 0.002);
+                fileConfiguration, "christmasItemDropChance", 0.01);
         preventPropPlacementInProtectedRegions = ConfigurationEngine.setBoolean(
                 List.of("Sets whether players are prevented from placing props (custom model items) inside protected regions.",
                         "When true, FMM asks MagmaCore's registered protection providers whether the player may build in the target cell.",

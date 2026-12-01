@@ -53,7 +53,7 @@ public class PropScriptConfigFields extends CustomConfigFields {
      */
     @Getter
     private org.bukkit.inventory.EquipmentSlot equipSlot;
-    /** Whether hostile mobs can drop the item from December 1st to January 1st (see ChristmasDrops). */
+    /** Whether a kill can drop the item from December 1st to January 1st (see ChristmasItemDrops). */
     @Getter
     private boolean christmasDrop = false;
     private Map<String, Integer> parsedEnchantments = Map.of();

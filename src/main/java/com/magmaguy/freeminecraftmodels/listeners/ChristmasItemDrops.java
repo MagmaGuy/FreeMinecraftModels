@@ -6,7 +6,7 @@ import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.freeminecraftmodels.seasonal.ChristmasHats;
 import com.magmaguy.freeminecraftmodels.utils.ModelItemFactory;
 import com.magmaguy.magmacore.util.Logger;
-import org.bukkit.entity.Enemy;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -22,15 +22,16 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * From December 1st to January 1st, a hostile mob a player kills can drop one Christmas item: an FMM item whose .yml
- * sets {@code christmasDrop: true}. {@code christmasItemDropChance} in config.yml sets the chance.
+ * From December 1st to January 1st, any living entity a player kills can drop one Christmas item: an FMM item whose
+ * .yml sets {@code christmasDrop: true}. {@code christmasItemDropChance} in config.yml sets the chance.
  */
 public class ChristmasItemDrops implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (!(entity instanceof Enemy) || entity.getKiller() == null) return;
+        // An armor stand is a living entity to the server, and breaking one is not a kill.
+        if (entity instanceof ArmorStand || entity.getKiller() == null) return;
         double chance = DefaultConfig.christmasItemDropChance;
         if (chance <= 0 || ThreadLocalRandom.current().nextDouble() >= chance || !ChristmasHats.inSeason(today())) return;
         List<Map.Entry<String, PropScriptConfigFields>> items = new ArrayList<>();
