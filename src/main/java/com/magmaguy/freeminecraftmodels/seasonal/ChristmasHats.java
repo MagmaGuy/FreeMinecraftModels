@@ -7,6 +7,7 @@ import com.magmaguy.freeminecraftmodels.customentity.PlayerDisguiseEntity;
 import com.magmaguy.freeminecraftmodels.dataconverter.BoneBlueprint;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.dataconverter.SkeletonBlueprint;
+import com.magmaguy.freeminecraftmodels.magic.BundledMagicContent;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -15,6 +16,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Puts a Christmas hat on the head of every living model from December 1st to January 1st.
@@ -42,9 +44,22 @@ public final class ChristmasHats {
     private ChristmasHats() {
     }
 
-    /** Copies the hat into the models folder when it is missing, preserving an administrator's own file. */
+    /**
+     * The Santa Hat players wear: a built-in item beside the hat models wear, with a model, display and item file of
+     * its own. Setting {@code isEnabled: false} in its .yml turns it off.
+     */
+    public static final String SANTA_HAT_ID = "fmm_santa_hat";
+    private static final BundledMagicContent.AssetSet SANTA_HAT =
+            new BundledMagicContent.AssetSet("models/fmm_default_seasonal", SANTA_HAT_ID, true, List.of());
+
+    /**
+     * Copies the hat, and the Santa Hat item, into the models folder when a file is missing, preserving an
+     * administrator's own files.
+     */
     public static void installDefault(JavaPlugin plugin) {
         if (!new File(plugin.getDataFolder(), RESOURCE).isFile()) plugin.saveResource(RESOURCE, false);
+        for (String resource : SANTA_HAT.resources())
+            if (!new File(plugin.getDataFolder(), resource).isFile()) plugin.saveResource(resource, false);
     }
 
     /** Whether a date falls from December 1st to January 1st, both included. */

@@ -1,9 +1,0 @@
-isEnabled: true
-name: Snow Cloud
-description: "Double-tap sneak to turn a snow cloud above your head on or off."
-maxLevel: 1
-validSlots: [HEAD]
-stacking: source_item
-script: snow_cloud.lua
-parameters:
-  stop_on_unequip: true

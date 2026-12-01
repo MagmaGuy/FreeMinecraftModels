@@ -260,7 +260,9 @@ public class DefaultConfig extends ConfigurationFile {
         christmasItemDropChance = ConfigurationEngine.setDouble(
                 List.of("The chance, from 0 to 1, that a hostile mob a player kills drops a Christmas item from December 1st",
                         "to January 1st. Christmas items are FMM items whose .yml sets christmasDrop: true, such as the",
-                        "Christmas hats; one of them is picked at random. Set to 0 to turn the drops off."),
+                        "built-in Santa Hat; one of them is picked at random. Set to 0 to turn the drops off.",
+                        "To turn the Santa Hat itself off, set isEnabled: false in",
+                        "models/fmm_default_seasonal/fmm_santa_hat.yml."),
                 fileConfiguration, "christmasItemDropChance", 0.002);
         preventPropPlacementInProtectedRegions = ConfigurationEngine.setBoolean(
                 List.of("Sets whether players are prevented from placing props (custom model items) inside protected regions.",

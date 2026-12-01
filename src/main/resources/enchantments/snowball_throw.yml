@@ -3,6 +3,8 @@ name: Snowball Throw
 description: "Punch the air with an empty hand to throw a snowball."
 maxLevel: 1
 validSlots: [HEAD]
+# A worn FMM item counts as a helmet only while its item file is enabled, so disabling the Santa Hat stops its snowballs.
+itemTypes: [HELMET]
 stacking: source_item
 script: snowball_throw.lua
 parameters:

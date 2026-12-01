@@ -78,8 +78,8 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
         EnchantmentCatalog.initializeDefaults(plugin, directory, java.util.List.of("multicast", "blast_radius", "ignition", "inertial_persuader",
                     "velocity_enhancer_mk1", "aquatic_relocator", "super_hunters_bow", "cave_compendium", "sediment_surveyor", "brrrpack", "aqua_prodder", "velocity_enhancer_mk2", "arboreal_terminator",
                     "chicken_staff", "entropy_scythe", "formula_7",
-                    // Powers for worn hats.
-                    "snowball_throw", "reindeer_leap", "frost_war_cry", "snow_cloud"));
+                    // The Santa Hat's power.
+                    "snowball_throw"));
         return EnchantmentCatalog.load("freeminecraftmodels", directory, ALL_HOOKS);
     }
 

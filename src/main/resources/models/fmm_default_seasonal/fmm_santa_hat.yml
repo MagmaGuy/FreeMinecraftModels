@@ -1,0 +1,14 @@
+# The Santa Hat: a free wearable item built into FreeMinecraftModels. Players get it from hostile mobs in December
+# (christmasItemDropChance in config.yml) or from /fmm giveitem fmm_santa_hat.
+# To turn it off, set isEnabled to false: the hat can no longer be given or dropped, and hats players already own
+# stop throwing snowballs. Deleting this file does not turn it off, because FMM installs it again.
+isEnabled: true
+material: PAPER
+name: "&c&lSanta Hat"
+lore:
+- "&7Wear it, then punch the air with an empty"
+- "&7hand to throw a snowball."
+equipSlot: HEAD
+christmasDrop: true
+enchantments:
+- "freeminecraftmodels:snowball_throw,1"
