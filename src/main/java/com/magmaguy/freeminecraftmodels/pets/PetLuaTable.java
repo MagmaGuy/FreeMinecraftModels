@@ -198,6 +198,7 @@ public final class PetLuaTable {
         this.control = control;
         this.warnings = warnings;
         PetSpecies pet = control.species();
+        path.comesAshore(pet.locomotion() == MindBodyLocomotion.AMPHIBIOUS);
         BiConsumer<String, Throwable> report = (call, failure) -> warnings.failure(pet.id(), module, call, failure);
         this.fields = new Fields("c.pet", report);
         Map<String, LuaValue> values = new LinkedHashMap<>();
@@ -1000,6 +1001,9 @@ public final class PetLuaTable {
      * <p>
      * The request's speed is {@link #speed}: 4 × cruise, at least {@link #MIN_SPEED}, which multiplies the body type's
      * own movement speed. A cruise of 0 or less stops the body instead and reads as false, since it does not go there.
+     * <p>
+     * A body that walks and swims, in water under ice and bound for a point on land, is asked to its landing first
+     * (see {@link Landfall}): the request leads there, and the next one, made out of the water, leads to the point.
      */
     static final class WalkPath {
         /** The slowest walk or swim, a quarter of the body type's movement speed. */
@@ -1025,11 +1029,21 @@ public final class PetLuaTable {
         static final double ALONG_COSINE = 0.9D;
         /** Both must lie at least this far from the body, in blocks squared: nearer, the old point leads it astray. */
         static final double ALONG_FAR_SQUARED = 4D;
-        private Location target, stoppedOn;
-        private boolean stoppedNow;
+        /** A swimmer that found no landing looks again after this many ticks: the look reads every column in reach. */
+        static final long LANDLESS_TICKS = 100L;
+        // The point asked for, and where the request for it leads: the point itself, or a swimmer's landing.
+        private Location target, goal, stoppedOn;
+        private boolean stoppedNow, comesAshore;
+        // After a look that found no landing, the tick the next look may be made on.
+        private long landlessUntil = Long.MIN_VALUE;
         private double cruise;
         private long requested, until;
         private boolean accepted;
+
+        /** Whether this body leaves the water to walk, so that under ice it is sent to a landing: one that swims too. */
+        void comesAshore(boolean ashore) {
+            comesAshore = ashore;
+        }
 
         boolean steer(MindContext context, Location to, double cruise) {
             if (cruise <= 0D) {
@@ -1045,9 +1059,25 @@ public final class PetLuaTable {
             this.cruise = cruise;
             requested = now;
             until = now + 20L;
+            goal = comesAshore ? landing(context.entity(), target, now) : target;
             accepted = context.entity().getLocation().distanceSquared(to) < 0.25D
-                    || context.actuator().moveTo(to, speed(cruise));
+                    || context.actuator().moveTo(goal, speed(cruise));
             return accepted;
+        }
+
+        /** Where a request for to leads: a swimmer's landing when it has to make one first (see {@link Landfall}). */
+        private Location landing(LivingEntity body, Location to, long now) {
+            World world = body.getWorld();
+            if (!body.isInWater() || world == null || to.getWorld() != world) return to;
+            Landfall.Blocks blocks = PetColonies.blocks(world);
+            Vector from = body.getLocation().toVector(), point = to.toVector();
+            if (now < landlessUntil || !Landfall.needed(blocks, from, point)) return to;
+            Vector via = Landfall.landing(blocks, PetColonies.terrain(world), from, point);
+            if (via == null) {
+                landlessUntil = now + LANDLESS_TICKS;
+                return to;
+            }
+            return via.toLocation(world);
         }
 
         /** The native speed modifier a positive cruise asks for. */
@@ -1247,9 +1277,9 @@ public final class PetLuaTable {
 
         private boolean heading(MindContext context) {
             MindPosition destination = context.perception().navigation().destination().orElse(null);
-            return destination != null && destination.world().equals(target.getWorld().getName())
-                    && destination.x() == target.getX() && destination.y() == target.getY()
-                    && destination.z() == target.getZ();
+            return destination != null && destination.world().equals(goal.getWorld().getName())
+                    && destination.x() == goal.getX() && destination.y() == goal.getY()
+                    && destination.z() == goal.getZ();
         }
     }
 

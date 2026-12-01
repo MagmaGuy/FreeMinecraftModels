@@ -629,6 +629,25 @@ final class PetColonies {
         };
     }
 
+    /** The world's blocks for {@link Landfall}: water as the search sees it, and a roof wherever a body cannot pass. */
+    static Landfall.Blocks blocks(World world) {
+        return new Landfall.Blocks() {
+            @Override
+            public boolean water(int x, int y, int z) {
+                return inside(x, y, z) && wet(world.getBlockAt(x, y, z));
+            }
+
+            @Override
+            public boolean roof(int x, int y, int z) {
+                return inside(x, y, z) && !world.getBlockAt(x, y, z).isPassable();
+            }
+
+            private boolean inside(int x, int y, int z) {
+                return y >= world.getMinHeight() && y < world.getMaxHeight() && world.isChunkLoaded(x >> 4, z >> 4);
+            }
+        };
+    }
+
     /** Water, or a water plant standing in it. */
     private static boolean wet(Block block) {
         Material type = block.getType();

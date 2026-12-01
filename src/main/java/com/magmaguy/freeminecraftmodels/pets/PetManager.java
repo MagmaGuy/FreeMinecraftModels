@@ -667,11 +667,13 @@ public final class PetManager {
     /**
      * The body a pet of the species gets on this vanilla carrier: its locomotion, size, breathing and swim. Collidable,
      * as vanilla mobs are: bodies push each other apart instead of stacking, and players brush them aside. The model
-     * sizes its body to its hitbox bone when it attaches.
+     * sizes its body to its hitbox bone when it attaches. A pet that walks and swims paths over land as readily as
+     * through water: vanilla's amphibious animals count a block of land as seven of water, which took a penguin
+     * crossing the ice beside open water under the ice instead (see MindBodyProfile's prefersWater).
      */
-    private static MindBodyProfile profile(PetSpecies pet, double scale, String carrier) {
+    static MindBodyProfile profile(PetSpecies pet, double scale, String carrier) {
         MindBodyProfile profile = new MindBodyProfile(pet.locomotion(), scale, true, carrier)
-                .withBreathesUnderwater(pet.breathesUnderwater());
+                .withBreathesUnderwater(pet.breathesUnderwater()).withPrefersWater(false);
         PetSwimming swimming = pet.swimming();
         return swimming == null ? profile : profile.withSwimWave(swimming.wave()).withSwimSpeed(swimming.speed());
     }
