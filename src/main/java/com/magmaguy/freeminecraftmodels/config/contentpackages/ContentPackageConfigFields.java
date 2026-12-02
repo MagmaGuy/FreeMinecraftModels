@@ -31,6 +31,12 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private boolean comingSoon = false;
+    // A renamed premade lists the name and the description it shipped under before. A file that still holds either
+    // is an unedited default and takes the new text when it loads; text a server edited stays.
+    @Setter
+    private String formerName;
+    @Setter
+    private List<String> formerDescription;
 
     public ContentPackageConfigFields(String filename,
                                       boolean isEnabled,
@@ -54,8 +60,18 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Override
     public void processConfigFields() {
         this.isEnabled = processBoolean("isEnabled", isEnabled, true, true);
+        String currentName = name;
+        List<String> currentDescription = description;
         this.name = processString("name", name, null, true);
         this.description = processStringList("description", description, null, true);
+        if (formerName != null && formerName.equals(name)) {
+            this.name = currentName;
+            getWritableFileConfiguration().set("name", currentName);
+        }
+        if (formerDescription != null && formerDescription.equals(description)) {
+            this.description = currentDescription;
+            getWritableFileConfiguration().set("description", currentDescription);
+        }
         this.downloadLink = processString("downloadLink", downloadLink, downloadLink, false);
         this.version = processInt("version", version, 0, true);
         this.folderName = processString("folderName", folderName, null, true);
