@@ -4,6 +4,11 @@ import com.magmaguy.freeminecraftmodels.config.contentpackages.ContentPackageCon
 
 import java.util.List;
 
+/**
+ * The premium Penguin Colours Pack: seven more colours that join the Penguin Pet Pack's species. Until the slug is
+ * published on Nightbreak the setup menu shows it as coming soon (NightbreakContentManager.isKnownUnpublished), so it
+ * needs no coming-soon mark.
+ */
 public class PenguinColoursPack extends ContentPackageConfigFields {
     public PenguinColoursPack() {
         super("penguin_colours_pack",
@@ -14,7 +19,5 @@ public class PenguinColoursPack extends ContentPackageConfigFields {
                 "https://nightbreak.io/plugin/freeminecraftmodels/",
                 "fmm_penguin_colours");
         setNightbreakSlug("penguin-colours-pack");
-        // In final testing: /fmm setup lists it under Coming soon and nothing downloads it. Remove this line to release it.
-        setComingSoon(true);
     }
 }
