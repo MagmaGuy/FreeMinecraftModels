@@ -65,10 +65,16 @@ pet_behaviors:
       - bb302e944e03a2640ae83b51d7aa60624624ede848fe5bfc30a2c0f8f01f9a19
       - cfb33605d47251af35406fe68a2be13417167d4c225eb7b6102730862d68a879
   - files:
+      - fish_thief.lua
+    sha256:
+      - 301f5146b789d495a7a062ef8454b6e47cffd336ad5ddde571efa9dd2637d7cc
+  - files:
       - fishing_trip.lua
     sha256:
       - 1f537d42afcc7ebe8fbd7466dcf0bd36a9cb4b5b6f989a2f91b8c22cdcebe583
       - 368fea0abdce0c7a026b236ccfe2e38040d89b0b454010e8d6bea4e487aadb5d
+      - c8eb84dd41017fc299c7c5ae0a1f07c73d6514762b3da2a3310501fbe4135887
+      - d01837216cd2a1a19841c7a046547c3ac3f3c744efd866851e4b71f26583717c
   - files:
       - follow_owner.lua
     sha256:
@@ -76,6 +82,7 @@ pet_behaviors:
       - 676db65f5bcf345d135ce0e271c5fb50d15667c9f12b877380bb627b822b3c90
       - 6d8e529774749cd5f669d48ac60c328947688a58217de0b0c63f5688fb6523b3
       - 8261d78214abdf49c45a0331e7ace67b620ca833bdc78d2bdfb52f78530595cd
+      - a72c42a25f6a4f5bc5c19a09bfeb26eb63c0552316d97a25e8da1e2b1240c837
       - ac121daace1160c72cad8b5b60735ca910c52e56da6060923fa60a153ea278e4
       - d7b8eeda3b4defbd559a3990510eacf4d81de24434da6a15db29671ea1c99438
       - f467260683c8174cedaad7d8269fe4cbceb8d368240b8496a79b6eb4ab66b7b8
@@ -103,6 +110,7 @@ pet_behaviors:
       - march.lua
     sha256:
       - 8a4cd22fa31f368d73cfa58268b110a6c946e76f6fce159bb6d760422e2bece5
+      - a26174273a7cbfc7c24df2c4f93325981b1b494211d72fb06db933b32eb3f3df
       - b75229c2e2dbc784d276e74881dd1cc7db0ac833e346bb7e731fece654287fff
       - ebe3c06603d67077cb0f971e0bd206c7ac1c6a72bd0f71c27b9d0436b5203a9c
   - files:
@@ -124,6 +132,7 @@ pet_behaviors:
   - files:
       - pebble_gift.lua
     sha256:
+      - 3d2c594edd4696d63001ad4e1e074cc051bc40951948d3907ccc0e70f27dfec8
       - 6495dd15cff9e92ddc2c247163732ba373de71dc103884f2f392709c74b458fd
   - files:
       - rain_bloom.lua
@@ -137,7 +146,9 @@ pet_behaviors:
   - files:
       - retaliate.lua
     sha256:
+      - 911d39d1eaa3801179db45a11d1b1687cf2a98b4d30980f86cc95dc13a9707ba
       - e71a19d51cd71d28a543a3b51b308688e97ffc6c6f67decdf81eb113d3668721
+      - f17d98b6aa9dffc8c623f172d540e7bdcbadb7b3a17688d0c1f49a3f4de538be
   - files:
       - stay.lua
     sha256:
@@ -154,6 +165,9 @@ pet_behaviors:
       - strike_back.lua
     sha256:
       - 6c6dc48f1ae336ac9653f604d37b3480fca31a350391c1707121e67456c00dea
+      - bb86390045d06f88a7004f70abd07865255bcd6d79535c8aa3f1849e401fec20
+      - c418e8085d9824eb74c7974a82c8efa94dc21af537d39b84e2aad66ee46d3c3b
+      - c70319f9dc6a059e8aa6fa0a082aaa185f460259ff3aba33382fd5a020cb8a92
   - files:
       - swim.lua
     sha256:
