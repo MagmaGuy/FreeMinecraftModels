@@ -45,10 +45,14 @@ public final class HatItemModels {
     /** A cube's from, to and pivot are 0.4 of their Blockbench size in a bone's model; see BoneBlueprint. */
     private static final float BONE_MODEL_SCALE = 0.4f;
     private static final float LEVEL_TOLERANCE = 1e-4f;
+    /** The client draws a head slot item at 0.625 of its size on a model it draws at 0.9375, the player's and the villager's. */
+    private static final double HEAD_ITEM_BLOCKS_PER_PIXEL = 0.625 / 16 * 0.9375;
     private static final Gson GSON = new Gson();
 
     /** Whether the last model generation wrote the hat item into the pack. */
     private static volatile boolean written;
+    /** How far the written hat's highest point stands above the top of the head wearing it, in blocks. */
+    private static volatile double headSlotRise;
 
     private HatItemModels() {
     }
@@ -61,6 +65,15 @@ public final class HatItemModels {
     /** Records that this model generation wrote no hat item, as when the hats are switched off. */
     public static void forget() {
         written = false;
+        headSlotRise = 0;
+    }
+
+    /**
+     * How far the hat worn in a head slot stands above the top of that head, in blocks at the mob's normal size; 0
+     * while the pack holds no hat. What rides above a hatted head, such as a nameplate, clears the hat from there.
+     */
+    static double headSlotRise() {
+        return headSlotRise;
     }
 
     /**
@@ -69,6 +82,7 @@ public final class HatItemModels {
      */
     public static void write(File assets, Collection<FileModelConverter> models) {
         written = false;
+        headSlotRise = 0;
         FileModelConverter hat = null;
         for (FileModelConverter model : models) if (ChristmasHats.MODEL_ID.equals(model.getID())) hat = model;
         if (hat == null || hat.getSkeletonBlueprint() == null) return;
@@ -128,9 +142,51 @@ public final class HatItemModels {
             FileUtils.writeStringToFile(new File(assets, "items/" + ITEM_ID + ".json"), GSON.toJson(item),
                     StandardCharsets.UTF_8);
             written = true;
+            headSlotRise = head == null ? 0 : rise(elements, head);
         } catch (IOException failure) {
             Logger.warn("Failed to write the Christmas hat item: " + failure.getMessage());
         }
+    }
+
+    /**
+     * The hat's highest point above the top of the head, in blocks: the elements' top, taken through the head display
+     * (which scales and moves about the model's centre), less {@link #HEAD_HIGH}.
+     */
+    private static double rise(List<Object> elements, Map<String, Object> head) {
+        if (!(head.get("scale") instanceof List<?> scale) || !(head.get("translation") instanceof List<?> move)
+                || !(scale.get(1) instanceof Number grow) || !(move.get(1) instanceof Number lift)) return 0;
+        double top = Double.NEGATIVE_INFINITY;
+        for (Object element : elements) if (element instanceof Map<?, ?> cube) top = Math.max(top, top(cube));
+        if (top == Double.NEGATIVE_INFINITY) return 0;
+        double worn = CENTRE + grow.doubleValue() * (top - CENTRE) + lift.doubleValue();
+        return Math.max(0, (worn - HEAD_HIGH) * HEAD_ITEM_BLOCKS_PER_PIXEL);
+    }
+
+    /**
+     * The highest point of an element, in item model pixels. An element turned about x or z is measured turned either
+     * way, so the direction a positive angle turns cannot cut the hat short.
+     */
+    private static double top(Map<?, ?> element) {
+        if (!(element.get("from") instanceof List<?> from) || !(element.get("to") instanceof List<?> to))
+            return Double.NEGATIVE_INFINITY;
+        double top = Math.max(number(from, 1), number(to, 1));
+        if (!(element.get("rotation") instanceof Map<?, ?> turn) || !(turn.get("angle") instanceof Number angle)
+                || !(turn.get("origin") instanceof List<?> origin)) return top;
+        String axis = String.valueOf(turn.get("axis"));
+        if (!axis.equals("x") && !axis.equals("z")) return top;
+        int across = axis.equals("x") ? 2 : 0;
+        double radians = Math.toRadians(angle.doubleValue());
+        double cos = Math.cos(radians), sin = Math.abs(Math.sin(radians));
+        double pivotY = number(origin, 1), pivotAcross = number(origin, across);
+        for (List<?> y : List.of(from, to))
+            for (List<?> side : List.of(from, to))
+                top = Math.max(top, pivotY + (number(y, 1) - pivotY) * cos
+                        + Math.abs(number(side, across) - pivotAcross) * sin);
+        return top;
+    }
+
+    private static double number(List<?> point, int axis) {
+        return point.size() > axis && point.get(axis) instanceof Number number ? number.doubleValue() : 0;
     }
 
     /** The bones that draw cubes, in the hat model's outline order. */

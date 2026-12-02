@@ -53,6 +53,13 @@ import java.util.UUID;
  * nothing. A style that fails on one wearer is logged once and leaves the other wearers and styles be.
  */
 public final class HatWearers {
+    /**
+     * The entity metadata key a mob carries while it wears the hat in its head slot. Its value, read with
+     * {@code asDouble()}, is how far the hat stands above the top of the mob's head, in blocks at the mob's normal
+     * size (multiply by its scale). Other plugins read it to keep what they draw above the head, such as a
+     * nameplate, clear of the hat; the key is theirs to copy, so they need not link against this plugin.
+     */
+    public static final String HAT_RISE_METADATA = "freeminecraftmodels_hat_rise";
     private static final long SWEEP_PERIOD = 20L;
     /** How often, in ticks, each wearer's viewers are compared with the players tracking the mob. */
     static final int VIEWER_PERIOD = 4;
