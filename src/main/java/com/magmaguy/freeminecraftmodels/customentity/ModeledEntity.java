@@ -112,6 +112,8 @@ public class ModeledEntity {
     private volatile Quaterniondc bodyTilt;
     // Whether the model is drawn with its middle on its entity's middle instead of standing on the entity's feet.
     private volatile boolean centeredOnBody;
+    // A ColdPathWarmup probe: it runs the spawn path, but is never published to the model clock, so it has no viewers.
+    boolean warmUpProbe;
 
     public ModeledEntity(String entityID, Location spawnLocation) {
         this.entityID = entityID;
@@ -343,7 +345,8 @@ public class ModeledEntity {
             hitboxComponent.refreshPacketInteractionAliases();
             sampleScale();
             sampleSeat();
-            loadedModeledEntities.add(this);
+            // Unpublished, a probe has no viewers: nothing ticks it or sends it to a player.
+            if (!warmUpProbe) loadedModeledEntities.add(this);
         }
     }
 

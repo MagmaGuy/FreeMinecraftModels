@@ -118,6 +118,9 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         importedContentReloadInProgress.set(false);
                         Bukkit.getLogger().info("[FreeMinecraftModels] Fully initialized!");
                         notifyResourcePackManager();
+                        // A tick later the worlds are loaded on a first start; see ColdPathWarmup.
+                        Bukkit.getScheduler().runTask(FreeMinecraftModels.this,
+                                com.magmaguy.freeminecraftmodels.customentity.ColdPathWarmup::run);
                         // Notify consumers (EliteMobs, BetterStructures, etc.) that FMM finished
                         // initializing. On reload, they'll need to re-attach custom models to
                         // their surviving underlying entities (NPCs/bosses/etc.); on first
