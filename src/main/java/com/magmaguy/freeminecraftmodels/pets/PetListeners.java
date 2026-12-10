@@ -1,10 +1,12 @@
 package com.magmaguy.freeminecraftmodels.pets;
 
+import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.api.ModeledEntityHitboxContactEvent;
 import com.magmaguy.freeminecraftmodels.api.ModeledEntityLeftClickEvent;
 import com.magmaguy.freeminecraftmodels.api.ModeledEntityRightClickEvent;
 import com.magmaguy.freeminecraftmodels.config.PetsConfig;
 import com.magmaguy.freeminecraftmodels.pets.interactions.PetSting;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -13,10 +15,12 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.entity.EntityPortalEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
@@ -34,6 +38,8 @@ import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -154,15 +160,21 @@ public final class PetListeners implements Listener {
         if (pet != null) manager.hurt(pet);
     }
 
+    private static boolean burns(EntityDamageEvent.DamageCause cause) {
+        return cause == EntityDamageEvent.DamageCause.FIRE || cause == EntityDamageEvent.DamageCause.FIRE_TICK
+                || cause == EntityDamageEvent.DamageCause.LAVA;
+    }
+
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         PetManager manager = PetManager.get();
         if (manager == null) return;
         PetControl pet = manager.pet(event.getEntity());
         if (pet == null || pet.isWild()) return;
-        // Cosmetic pets cannot be hurt at all.
+        // Cosmetic pets cannot be hurt at all, and do not burn: one already alight (see onCombust) is put out.
         if (PetsConfig.mode == PetsConfig.Mode.COSMETIC) {
             event.setCancelled(true);
+            if (burns(event.getCause())) event.getEntity().setFireTicks(0);
             return;
         }
         if (!(event instanceof EntityDamageByEntityEvent byEntity)) return;
@@ -327,13 +339,52 @@ public final class PetListeners implements Listener {
         if (manager != null) manager.playerLeft(event.getPlayer());
     }
 
+    /**
+     * The watchdog brings equipped pets to the new world; the bodies the owner had when they left go a tick later, but
+     * for pets told to stay, which keep their spot. Not now: a player riding a pet through a portal gets this event
+     * from inside the body's own trip, which moves its rider first and then copies the body into the new world without
+     * checking that it was removed meanwhile. A body removed here has its Paper scheduler retired, the copy carries
+     * that scheduler, and the server crashes with "Already retired" when the copy's chunk unloads.
+     * <p>
+     * Only those bodies go, picked now, not every body the owner has a tick later: the watchdog may have brought a
+     * pet back beside them in between, under a new control, and despawning that would make it blink. A body that
+     * crossed with its rider is still one of them and goes too, though it arrived in the owner's world: its Mind let
+     * go of it when it left its world and its model stayed behind, so it is a bare mob under the rider. Removing it
+     * once the trip is over retires its scheduler once, and the watchdog brings a whole pet back beside the owner.
+     */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        // The watchdog brings equipped pets to the new world; bodies left behind go now, but for pets told to stay,
-        // which keep their spot.
         PetManager manager = PetManager.get();
         if (manager == null) return;
-        for (PetControl control : new ArrayList<>(manager.pets()))
-            if (control.isOwnedBy(event.getPlayer()) && !control.isStaying()) manager.despawn(control);
+        List<PetControl> left = new ArrayList<>();
+        for (PetControl control : manager.pets())
+            if (control.isOwnedBy(event.getPlayer()) && !control.isStaying()) left.add(control);
+        if (left.isEmpty()) return;
+        Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
+            PetManager now = PetManager.get();
+            if (now == null) return;
+            // The watchdog may have despawned one already, if its body stayed in the old world.
+            Collection<PetControl> live = now.pets();
+            for (PetControl control : left)
+                if (live.contains(control)) now.despawn(control);
+        });
+    }
+
+    /**
+     * A pet body never takes a portal by itself: its Mind lets go of a body that leaves its world, so it would arrive
+     * there as a bare mob. The watchdog brings owned pets after their owner instead. A body carrying its rider still
+     * goes, with them.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPortal(EntityPortalEvent event) {
+        if (PetManager.isPetBody(event.getEntity()) && event.getEntity().isEmpty()) event.setCancelled(true);
+    }
+
+    /** A pet nobody can hurt does not burn either: cancelled lava and fire damage still left it alight. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCombust(EntityCombustEvent event) {
+        PetManager manager = PetManager.get();
+        PetControl pet = manager == null ? null : manager.pet(event.getEntity());
+        if (pet != null && !pet.isWild() && PetsConfig.mode == PetsConfig.Mode.COSMETIC) event.setCancelled(true);
     }
 }

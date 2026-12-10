@@ -114,7 +114,7 @@ public class PetsConfig extends ConfigurationFile {
                 fileConfiguration, "petsInvulnerableToPlayers", false);
         petsDiePermanently = ConfigurationEngine.setBoolean(
                 List.of("Whether a pet that dies leaves its owner's collection for good, as a tamed wolf does. When false it",
-                        "goes home until re-equipped."),
+                        "goes home until re-equipped. Owned pets can only die in CREATURES mode: in COSMETIC mode nothing hurts them."),
                 fileConfiguration, "petsDiePermanently", true);
         // wildGenerationChance shared one roll between every species, at a tenth of vanilla's; wildAbundance replaced
         // it, so the retired key is taken out of the file instead of advertising a setting that does nothing.
