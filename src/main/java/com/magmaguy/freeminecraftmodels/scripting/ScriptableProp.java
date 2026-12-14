@@ -69,6 +69,12 @@ public class ScriptableProp extends ScriptableEntity {
 
     @Override
     public LuaValue resolveExtraContext(String key, ScriptInstance instance) {
+        if ("world".equals(key)) {
+            Location location = getLocation();
+            Entity body = getBukkitEntity();
+            if (location != null && location.getWorld() != null)
+                return PropWorldBlocks.build(location.getWorld(), body == null ? null : body.getUniqueId());
+        }
         if ("projectile".equals(key) && instance.getCurrentEvent() instanceof
                 com.magmaguy.freeminecraftmodels.api.ModeledEntityHitByProjectileEvent hit)
             return com.magmaguy.magmacore.scripting.tables.LuaEntityTable.build(hit.getProjectile());
