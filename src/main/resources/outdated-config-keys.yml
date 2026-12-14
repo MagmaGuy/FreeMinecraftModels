@@ -1,3 +1,52 @@
+# Archive only complete, unedited pets.yml files generated with COSMETIC as the default.
+# Includes the first save, later saves with Bukkit comments, and the key orders produced
+# by upgrades between releases. The new mode comment keeps a later COSMETIC choice distinct.
+pets.yml:
+  - files: [pets.yml]
+    sha256:
+      # FMM 2.13.0
+      - 8b04cd8ef1e6b215a607d62b0036f1731295bb1cb6fe95ca619af2ea499d0949
+      - 9cccbc7c5e7e16270af2dce28d5d95590bf2cbe66444f7f9a14a67771e41d341
+      # FMM 2.14.0 to 2.14.2
+      - eb6d59a4b9003921409613358cab167a174eec244b0271e0e3467d1728124251
+      - 3283e72b9a0232b97a804054cfe98b70f9e7d2266dcf0baf1dcc80d08550bd4b
+      - ab64905d3de1eaed74ed2c1791d1bf610e77d89cd0d24ad27c4894a6299c3328
+      - 18a6f4493f1f202a5e13733315ac019e3fe73b4edd63fedf1180adacd413455c
+      # FMM 2.15.0
+      - 772f4b7ee13472cedf902dbcdf6989b42f992a71a3baa587d90dfea60f29fed4
+      - 665ce5c99c9350ef9574cd264baffb6f820c3afbc8ef57fb8c05613c5b430ed5
+      - 4e004aef329504244de24ca10c95986dadb1b6189ec6394f1bd6676eae2d5b91
+      - 5f76bb003a88d162b15c6633fe72bd2749f1137619db84e434569114c334a0b4
+      - 701e63c68e953d547ffb1cd4f41e141799d603e1b2dd8f7ebb08708775d0285b
+      - 359e0836ec3d62b2370b75fb25b3418de4eed545257ebe5754bcf075f64e34c0
+      - 332969c801f806cc315c0c8d31a28f36a2438384638ae5b6e8e173dfc6e5a2db
+      - 908bc2709a91784563e6383f2358dc77b4ffee52f8fd8488e76590c2f8eebfec
+      # FMM 2.16.0 to 2.19.2
+      - 2d98a6ebe860fca53f45b7d7a7131bb3000bf45da60172108201fe61cda6f6f7
+      - 465da700fc321f46a95275105c81207447180519b3b408069406b2f187e8107f
+      - d55669d9b96fc9ff345ce72ecd44072c53355a40cfee2e527352ffbf5f9e944e
+      - 2a7af31e2cb3d3ee7930066ae14678f46c278d3d1d86c5ea6aae105e1893fce1
+      - f83fac01579f2ba75099be1058ca41f2f4fe495d33429aedc5f904aabb6cc873
+      - 8eba842259f2ccaf8d54071ed338cab6159e7d9470d1ae94b3fc30b86235c32b
+      - 02745e8680170f54f26984ba41614cba55ae7ddc2db579f67e8ef1ad5fab6f3b
+      - 737ecb0cc440216e6fd951a7f411a26110b7c4d85a92b2250b50523cfa908965
+      - c47a26d98a00ec29b474d7a29ae0dabc48b3f80833b307867799e0b59c26d10b
+      - ed5f7234137a638bff451788217f7e6f63cb3c372905d712b01e5d26fe088822
+      - e064c2253001a57a8d65e49246208d6def87faa894f5c5a94f0594668b63692b
+      - acd4bdf74414a64b96e0b78197cbfdb006bc86f7a3bd8173099d1074f488765a
+      # FMM 2.19.3 (first save shared with 2.16.0 to 2.19.2)
+      - 062ada10af1a40219eb609875dedc727f4b9c7b47fe7f541bf2e0861350e58cd
+      - 4ac90b1e125bf5c9dd16e70c4120fa0f4cd090d914891550726448d877bb25e8
+      - 1da2066886b46ec734bc1db084fcd6b54ae410a7b82752c48c482beb3756a698
+      - 8c5b3a52fb080184b41067bab26f879defff6c13d160cf167e88c7db83572e8a
+      - 9663b59427ce2c61561e8f2fd8ab2253f4ea9f48555dc591678af3a88e87575a
+      - 993ca0acc56468f2b681b38af2bcbd7d3b1fbe7623c0f5297070109f37098ad4
+      - 2e3e2c27149ff47baeae9f9ffcd638bb570b235b3cf3e8d1a2a2421fca927d9c
+      - aaf7573d62c69c6e0d35b5ba3f26879043588663271b264f8c801dde502e15bb
+      - 83c814b366842cad2fa8eb8287195c8b3b06f81449f497f376681dfcbfad4802
+      - c650ee2188f11475f29ca292a197cacaafc9f80909694f2fb811361b5dc16b6d
+      - 8730c1598eb05f601b692492e5f9eff35dc0392035fec66fc92a72b1233dfa35
+
 # The old equipped-item runtime shared scripts/ with prop scripts and used API 1.
 # Retire a Lua file only when its complete returned definition is valid under that
 # contract and contains an item-only hook. Props, shared-hook-only scripts and

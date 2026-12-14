@@ -72,9 +72,12 @@ public class PetsConfig extends ConfigurationFile {
 
     @Override
     public void initializeValues() {
+        // Bukkit only writes comments on existing keys. Include the new default in the first save
+        // so switching back to COSMETIC can never recreate a retired pets.yml.
+        if (!fileConfiguration.isSet("mode")) fileConfiguration.set("mode", DEFAULT_MODE.name());
         String modeName = ConfigurationEngine.setString(
                 List.of("Which kind of pet server this is. Also switchable from /fmm setup and /fmm petadmin mode.",
-                        "CREATURES (more creatures): pet species also spawn wild in the world and are tamed by feeding them.",
+                        "CREATURES (default): pet species also spawn wild in the world and are tamed by feeding them.",
                         "COSMETIC (cosmetic pets): only pets players own exist in the world; no wild spawns."),
                 fileConfiguration, "mode", DEFAULT_MODE.name());
         try {
