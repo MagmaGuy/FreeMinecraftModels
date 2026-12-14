@@ -48,7 +48,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -125,12 +124,7 @@ public final class PetManager {
     private final PetRides rides = new PetRides(this);
     /** Where wild pets waited before they moved into chunk data; read once, deleted once they are all moved. */
     private final File legacyWildFile = new File(MetadataHandler.PLUGIN.getDataFolder(), "data/wild_pets.yml");
-    // Newly generated chunks, stocked with wild pets the tick after they load.
-    private final ArrayDeque<PendingChunk> toStock = new ArrayDeque<>();
-    private long nextWildSpawnTick;
-
-    private record PendingChunk(UUID world, int cx, int cz, long due) {
-    }
+    final WildSpawner wildSpawner = new WildSpawner(this);
 
     /*
      * Chunks that loaded again, whose persistent data is read on the next tick. Spigot fires the load event while it is
@@ -261,10 +255,7 @@ public final class PetManager {
         PetHuddles.tick(ticks);
         PetColonies.tick(manager, ticks);
         manager.workChunks();
-        if (ticks >= manager.nextWildSpawnTick) {
-            manager.nextWildSpawnTick = ticks + Math.max(20, PetsConfig.wildSpawnIntervalTicks);
-            WildSpawner.pass(manager, manager.species.values());
-        }
+        manager.wildSpawner.process();
     }
 
     private void loadSpecies() {
@@ -522,7 +513,12 @@ public final class PetManager {
     PetControl spawnWild(PetSpecies pet, Location location, boolean baby) {
         String model = pet.pickWildVariant(ThreadLocalRandom.current(), location);
         if (model == null) return refuse(pet, "none of its variants lives in the biome it was spawned in");
-        return spawnWild(pet, location, model, baby);
+        // A real animal already supplied a valid height. Never lift a walker into the ceiling or
+        // move a fish towards the seabed. Only hovering species need an offset from the spawn point.
+        return switch (pet.wildSpawn().placement()) {
+            case GROUND, WATER -> spawnWildAt(pet, location, model, baby, location);
+            case AIR, WATER_SURFACE -> spawnWild(pet, location, model, baby);
+        };
     }
 
     /** A wild adult wearing this variant, wherever it is. */
@@ -536,15 +532,18 @@ public final class PetManager {
      */
     PetControl spawnWild(PetSpecies pet, Location location, String model, boolean baby) {
         Location at = PetMotion.hoverPoint(new PetControl(pet, null, null, null, baby, location), location, 0D);
+        return spawnWildAt(pet, location, model, baby, at);
+    }
+
+    private PetControl spawnWildAt(PetSpecies pet, Location location, String model, boolean baby, Location at) {
         PetControl spawned = spawn(pet, null, null, model, baby, at, location);
         if (spawned != null && baby) spawned.setWildBornAt(System.currentTimeMillis());
         return spawned;
     }
 
     /**
-     * A wild cluster of the species around this spot, its size and colours as a new chunk would get one, whatever
-     * biome or light is there: for trying a species' clusters. All wear {@code colour} when it is given. Returns how
-     * many stand.
+     * An admin's manual cluster, ignoring biome and light. All wear {@code colour} when given.
+     * Returns how many stand.
      */
     public int spawnCluster(PetSpecies pet, Location at, String colour) {
         return WildSpawner.testCluster(this, pet, at, colour, ThreadLocalRandom.current());
@@ -1612,11 +1611,6 @@ public final class PetManager {
 
     // ---- wild pets that stay -----------------------------------------------------------------------------------
 
-    /** A newly generated chunk loaded; it is stocked next tick. */
-    public void chunkGenerated(World world, int cx, int cz) {
-        toStock.add(new PendingChunk(world.getUID(), cx, cz, ticks + 1));
-    }
-
     /**
      * A plugin removed a wild pet's body. FreeMinecraftModels itself removes the body of a model whose chunk stopped
      * ticking or is unloading; that body is no longer valid, and the pet waits in the store. A live body that another
@@ -1718,6 +1712,7 @@ public final class PetManager {
      * with it; they leave memory until it loads again.
      */
     public void chunkUnloading(Chunk chunk) {
+        wildSpawner.unloading(chunk);
         World world = chunk.getWorld();
         List<PetControl> leaving = null;
         // One Location for the walk: every live wild pet is asked where it is on each chunk unload.
@@ -1756,12 +1751,6 @@ public final class PetManager {
                 // A chunk that unloaded unread still has its data on disk; it is read when it loads again.
                 if (world != null && world.isChunkLoaded(at.cx(), at.cz())) readChunk(world.getChunkAt(at.cx(), at.cz()));
             }
-        }
-        while (!toStock.isEmpty() && toStock.peek().due() <= ticks) {
-            PendingChunk chunk = toStock.poll();
-            World world = Bukkit.getWorld(chunk.world());
-            if (world != null && world.isChunkLoaded(chunk.cx(), chunk.cz()))
-                WildSpawner.stockChunk(this, world, chunk.cx(), chunk.cz(), species.values());
         }
     }
 
@@ -1828,7 +1817,7 @@ public final class PetManager {
         Location standing = player.getLocation();
         World world = standing.getWorld();
         int x = standing.getBlockX(), z = standing.getBlockZ();
-        // One Location for the walk: a top-up pass asks this for every candidate chunk and spot.
+        // Reuse a single location when checking the cap for a natural spawn.
         Location at = new Location(world, 0D, 0D, 0D);
         int count = 0;
         for (PetControl control : wildLive) {

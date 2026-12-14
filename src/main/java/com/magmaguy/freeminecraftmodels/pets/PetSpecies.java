@@ -94,15 +94,9 @@ public final class PetSpecies {
     public enum Placement {GROUND, WATER, WATER_SURFACE, AIR}
 
     /**
-     * How the species appears wild in CREATURES mode, shaped like a vanilla mob's entry in a biome's spawn list: a
-     * weight on vanilla's scale (a cow's is 8), which sets how often it stocks new chunks and its odds against the other
-     * species that may top up at the same spot, a group size, where the group may stand, and
-     * the light, world, environment, biome and height it needs. Empty lists allow everything; the biomes include the
-     * custom ones MagmaCore maps to each vanilla biome listed (see {@link #wildBiomes}). {@code time} and {@code cap}
-     * only hold back the top-up spawns around players: {@code cap} is how many of this species may be wild around one
-     * player, and new chunks are stocked whatever the time. {@code cluster} sometimes stocks a much bigger group.
-     * {@code babyChance} is the chance, 0 to 1, that a member after a group's first is born a baby, as vanilla's
-     * farm animals (AgeableMob's group data: never the first, then 0.05 each).
+     * Filters on actual vanilla animal spawns. Weight is relative to other matching species. The cap applies to
+     * ongoing natural spawns only. minGroup and maxGroup remain readable for existing integrations, but vanilla
+     * now decides how many animals appear and which are babies. Only manual clusters use babyChance.
      */
     public record WildSpawn(boolean enabled, int weight, int minGroup, int maxGroup, Placement placement, int minLight,
                             int maxLight, int cap, List<String> worlds, List<World.Environment> environments,
@@ -118,7 +112,7 @@ public final class PetSpecies {
             return environments.isEmpty() || environments.contains(world.getEnvironment());
         }
 
-        /** Whether it is the time of day the species tops up at in this world. */
+        /** Whether the species can replace an animal at this time. */
         public boolean allowsTime(World world) {
             long dayTime = world.getTime();
             boolean day = dayTime < 12300 || dayTime > 23850;
@@ -136,12 +130,7 @@ public final class PetSpecies {
         }
     }
 
-    /**
-     * Now and then a new chunk gets a cluster of the species in place of one of its groups: minSize to maxSize together,
-     * so behaviors that need a crowd, such as a huddle or a single file, show in the wild. {@code chance} is per group,
-     * 0 to 1, and {@code rareColourChance} is the chance a cluster wears one rare colour all through. Top-ups around
-     * players never make one, since the caps would cut it short.
-     */
+    /** Manual cluster size and variant odds. Legacy chance is retained for compatibility. */
     public record Cluster(double chance, int minSize, int maxSize, double rareColourChance) {
         /** A species whose file has no cluster section: no clusters, and an admin's test cluster of 8 to 14. */
         public static final Cluster NONE = new Cluster(0D, 8, 14, 0D);
@@ -452,10 +441,7 @@ public final class PetSpecies {
                 Math.max(0D, Math.min(1D, wild.getDouble("babyChance", WildSpawn.VANILLA_BABY_CHANCE))));
     }
 
-    /**
-     * Reads wildSpawn's cluster section: none without one. In the section, a cluster comes once in 10 groups, has 8 to
-     * 14 members (the size of the old night migration flocks), and 1 in 10 wears one rare colour.
-     */
+    /** Cluster settings for the admin command. */
     static Cluster readCluster(ConfigurationSection cluster) {
         if (cluster == null) return Cluster.NONE;
         int minSize = Math.max(1, cluster.getInt("minSize", 8));
@@ -942,9 +928,9 @@ public final class PetSpecies {
     }
 
     /**
-     * The odds, 0 to 1, that a wild group spawns at this spot once the species is picked for it: the weight of the
+     * The odds, 0 to 1, that a selected species replaces the animal here: the weight of the
      * colours that live in its biome against the most common colour's, so a biome whose colours are all rare gets their
-     * groups as rarely. 1 for a species without colours or biomes of their own.
+     * pets as rarely. 1 for a species without colours or biomes of their own.
      */
     public double wildOdds(Location at) {
         return variantBiomes ? wildOdds(variants, biome(at)) : 1D;

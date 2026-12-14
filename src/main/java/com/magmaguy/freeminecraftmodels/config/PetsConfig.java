@@ -9,7 +9,7 @@ import java.util.Locale;
 
 /**
  * Server-wide pet settings ({@code pets.yml}): whether pet species also live wild in the world, how many pets a
- * player may have out, how wild spawning paces itself, and the messages players see. Each species' own values live
+ * player may have out, which natural animal spawns become wild pets, and the messages players see. Each species' own values live
  * in its {@code <species>.pet.yml} beside its model.
  */
 public class PetsConfig extends ConfigurationFile {
@@ -32,9 +32,7 @@ public class PetsConfig extends ConfigurationFile {
     public static double feedingHeals;
     public static boolean petsInvulnerableToPlayers;
     public static boolean petsDiePermanently;
-    public static double wildAbundance;
-    public static int wildSpawnIntervalTicks;
-    public static double wildSpawnChunkChance;
+    public static double wildSpawnChance;
     public static int wildPetCapPerPlayer;
     public static String tamedMessage;
     public static String tameFailedMessage;
@@ -68,6 +66,10 @@ public class PetsConfig extends ConfigurationFile {
     public static void setModeAndSave(Mode newMode) {
         if (instance == null || ConfigurationEngine.writeValue(newMode.name(), instance.file, instance.fileConfiguration, "mode"))
             mode = newMode;
+    }
+
+    static double chance(double value) {
+        return Double.isFinite(value) ? Math.clamp(value, 0D, 1D) : 0D;
     }
 
     @Override
@@ -120,28 +122,22 @@ public class PetsConfig extends ConfigurationFile {
                 List.of("Whether a pet that dies leaves its owner's collection for good, as a tamed wolf does. When false it",
                         "goes home until re-equipped. Owned pets can only die in CREATURES mode: in COSMETIC mode nothing hurts them."),
                 fileConfiguration, "petsDiePermanently", true);
-        // wildGenerationChance shared one roll between every species, at a tenth of vanilla's; wildAbundance replaced
-        // it, so the retired key is taken out of the file instead of advertising a setting that does nothing.
-        fileConfiguration.set("wildGenerationChance", null);
-        wildAbundance = ConfigurationEngine.setDouble(
-                List.of("CREATURES mode: wild pets live like vanilla's farm animals. They come with the world, stay where",
-                        "they are, wait while their chunk is unloaded and never despawn. At 1, each species stocks new",
-                        "chunks of its biomes as often as a vanilla animal of the same wildSpawn weight stocks a plains",
-                        "chunk, so weight 8 in groups of 4 is as common as cows (about 8 per 100 chunks). 2 doubles every",
-                        "species, 0.5 halves it, 0 stops new chunks getting wild pets."),
-                fileConfiguration, "wildAbundance", 1D);
-        wildSpawnIntervalTicks = ConfigurationEngine.setInt(
-                List.of("CREATURES mode: ticks between top-up passes, which add wild pets around players where there are",
-                        "fewer than the cap, never closer than 24 blocks to a player. 400 is vanilla's pace for animals."),
-                fileConfiguration, "wildSpawnIntervalTicks", 400);
-        wildSpawnChunkChance = ConfigurationEngine.setDouble(
-                List.of("CREATURES mode: chance that a top-up pass tries a given chunk within 8 chunks of a player, 0 to 1.",
-                        "Vanilla tries every chunk (1); lower values refill an emptied area more slowly."),
-                fileConfiguration, "wildSpawnChunkChance", 0.01D);
+        // Keep a server that opted out at zero. The old multiplier now scales the default share of real spawns.
+        if (!fileConfiguration.contains("wildSpawnChance", true)) {
+            double abundance = fileConfiguration.getDouble("wildAbundance", 1D);
+            fileConfiguration.set("wildSpawnChance", chance(0.1D * abundance));
+        }
+        for (String obsolete : List.of("wildGenerationChance", "wildAbundance", "wildSpawnIntervalTicks", "wildSpawnChunkChance"))
+            fileConfiguration.set(obsolete, null);
+        wildSpawnChance = chance(ConfigurationEngine.setDouble(
+                List.of("CREATURES mode: the chance for an eligible natural animal or water mob to become one wild pet.",
+                        "0 disables replacements, 0.1 means 10%, and 1 tries every eligible animal. This includes animals",
+                        "generated with new chunks. Breeding, eggs, spawners and ordinary chunk reloads never roll.",
+                        "Species share this chance by wildSpawn.weight in their allowed habitats."),
+                fileConfiguration, "wildSpawnChance", 0.1D));
         wildPetCapPerPlayer = ConfigurationEngine.setInt(
-                List.of("CREATURES mode: top-ups stop once this many wild pets of all species are within 8 chunks of a",
-                        "player, like a vanilla mob cap. Each species' wildSpawn.cap limits that species further. New",
-                        "chunks are stocked regardless."),
+                List.of("Stop converting ongoing natural spawns at this many wild pets within 8 chunks of a player.",
+                        "Each species also has a wildSpawn.cap. Neither cap applies to animals generated with new chunks."),
                 fileConfiguration, "wildPetCapPerPlayer", 6);
         tamedMessage = ConfigurationEngine.setString(fileConfiguration, "tamedMessage",
                 "&aYou tamed a $pet&a! It follows you now. &f/fmm pets &amanages your pets.");

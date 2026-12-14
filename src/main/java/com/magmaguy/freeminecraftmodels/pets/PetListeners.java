@@ -15,6 +15,7 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -287,23 +288,28 @@ public final class PetListeners implements Listener {
             event.setCancelled(true);
     }
 
+    /** Observe the final spawn decision. The manager waits until the animal is actually in the world. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCreatureSpawn(CreatureSpawnEvent event) {
+        PetManager manager = PetManager.get();
+        if (manager != null) manager.wildSpawner.spawned(event.getEntity(), event.getSpawnReason());
+    }
+
     /** Pet bodies are never saved, but a crash can leave one in a chunk; nothing would drive or show it. */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent event) {
         PetManager manager = PetManager.get();
         for (Entity entity : event.getEntities())
             if (PetManager.isPetBody(entity) && (manager == null || manager.pet(entity) == null)) entity.remove();
+        if (manager != null) manager.wildSpawner.entitiesLoaded(event.getChunk());
     }
 
-    /**
-     * New chunks are stocked with wild pets as they generate, like vanilla's farm animals; a chunk loading again brings
-     * back the wild pets its persistent data keeps.
-     */
-    @EventHandler(priority = EventPriority.MONITOR)
+    /** Track new chunks before other load listeners can add animals. Only returning chunks have saved pets. */
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onChunkLoad(ChunkLoadEvent event) {
         PetManager manager = PetManager.get();
         if (manager == null) return;
-        if (event.isNewChunk()) manager.chunkGenerated(event.getWorld(), event.getChunk().getX(), event.getChunk().getZ());
+        if (event.isNewChunk()) manager.wildSpawner.generated(event.getChunk());
         else manager.chunkLoaded(event.getChunk());
     }
 
