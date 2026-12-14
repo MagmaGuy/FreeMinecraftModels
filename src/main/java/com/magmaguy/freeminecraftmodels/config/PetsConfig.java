@@ -20,7 +20,8 @@ public class PetsConfig extends ConfigurationFile {
         COSMETIC
     }
 
-    public static Mode mode = Mode.COSMETIC;
+    private static final Mode DEFAULT_MODE = Mode.CREATURES;
+    public static Mode mode = DEFAULT_MODE;
     public static int maxEquippedPets;
     public static int maxOwnedPets;
     public static boolean babiesGrowUp;
@@ -75,11 +76,11 @@ public class PetsConfig extends ConfigurationFile {
                 List.of("Which kind of pet server this is. Also switchable from /fmm setup and /fmm petadmin mode.",
                         "CREATURES (more creatures): pet species also spawn wild in the world and are tamed by feeding them.",
                         "COSMETIC (cosmetic pets): only pets players own exist in the world; no wild spawns."),
-                fileConfiguration, "mode", Mode.COSMETIC.name());
+                fileConfiguration, "mode", DEFAULT_MODE.name());
         try {
             mode = Mode.valueOf(modeName.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
-            mode = Mode.COSMETIC;
+            mode = DEFAULT_MODE;
         }
         maxEquippedPets = ConfigurationEngine.setInt(
                 List.of("How many pets a player may have out at once. 0 means no limit."),
