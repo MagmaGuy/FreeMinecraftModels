@@ -5,6 +5,7 @@ import com.magmaguy.freeminecraftmodels.customentity.ModeledEntity;
 import com.magmaguy.freeminecraftmodels.customentity.core.RegisterModelEntity;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -19,6 +20,7 @@ import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -60,6 +62,8 @@ public final class HatWearers {
      * nameplate, clear of the hat; the key is theirs to copy, so they need not link against this plugin.
      */
     public static final String HAT_RISE_METADATA = "freeminecraftmodels_hat_rise";
+    // EliteMobs tags NPCs before spawn. Their visible disguise can have a different head from the carrier.
+    private static final NamespacedKey ELITEMOBS_NPC = NamespacedKey.fromString("elitemobs:npcentity");
     private static final long SWEEP_PERIOD = 20L;
     /** How often, in ticks, each wearer's viewers are compared with the players tracking the mob. */
     static final int VIEWER_PERIOD = 4;
@@ -313,7 +317,8 @@ public final class HatWearers {
             if (helmet != null && !helmet.getType().isAir()) return null;
         }
         if (entity.isInvisible() || entity.hasPotionEffect(PotionEffectType.INVISIBILITY)) return null;
-        if (entity.hasMetadata("NPC")) return null;
+        if (entity.hasMetadata("NPC") || entity.getPersistentDataContainer().has(ELITEMOBS_NPC, PersistentDataType.STRING))
+            return null;
         if (ModeledEntity.getModeledEntity(entity) != null || RegisterModelEntity.isModelEntity(entity)) return null;
         return heads;
     }
