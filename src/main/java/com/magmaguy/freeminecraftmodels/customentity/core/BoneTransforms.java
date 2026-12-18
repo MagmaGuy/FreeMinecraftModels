@@ -212,10 +212,7 @@ public class BoneTransforms {
         if (!DefaultConfig.useDisplayEntitiesWhenPossible) return;
         Location displayEntityLocation = getDisplayEntityTargetLocation();
         packetDisplayEntity = NMSManager.getAdapter().createPacketDisplayEntity(displayEntityLocation);
-        // Every bone of a model wears the model's one item definition and names its own case in it.
-        String modelID = bone.getBoneBlueprint().getModelID();
-        packetDisplayEntity.initializeModel(displayEntityLocation,
-                BoneItemDefinitions.itemModel(modelID), BoneItemDefinitions.part(modelID));
+        initializeBoneModel(packetDisplayEntity, displayEntityLocation);
         packetDisplayEntity.sendLocationAndRotationPacket(displayEntityLocation, getDisplayEntityRotation());
     }
 
@@ -231,10 +228,18 @@ public class BoneTransforms {
         }
     }
 
+    /** Every bone of a model wears the model's one item definition and names its own case in it. */
+    private void initializeBoneModel(PacketModelEntity entity, Location location) {
+        String modelID = bone.getBoneBlueprint().getModelID();
+        // An id that is not a bone of a model has no case to name; it keeps an item model of its own.
+        if (BoneItemDefinitions.isBone(modelID))
+            entity.initializeModel(location, BoneItemDefinitions.itemModel(modelID), BoneItemDefinitions.part(modelID));
+        else entity.initializeModel(location, modelID);
+    }
+
     private PacketModelEntity buildArmorStand(Location location, EulerAngle rotation) {
         PacketModelEntity armorStand = NMSManager.getAdapter().createPacketArmorStandEntity(location);
-        String modelID = bone.getBoneBlueprint().getModelID();
-        armorStand.initializeModel(location, BoneItemDefinitions.itemModel(modelID), BoneItemDefinitions.part(modelID));
+        initializeBoneModel(armorStand, location);
         armorStand.sendLocationAndRotationPacket(location, rotation);
         if (armorStandTint != null) armorStand.setHorseLeatherArmorColor(armorStandTint);
         return armorStand;

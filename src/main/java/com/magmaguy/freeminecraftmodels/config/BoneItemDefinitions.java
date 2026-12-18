@@ -56,6 +56,11 @@ public final class BoneItemDefinitions {
         return boneModelID.substring(separator(boneModelID) + 1);
     }
 
+    /** Whether {@code id} names a bone of a model, the only kind of id {@link #itemModel} and {@link #part} take. */
+    public static boolean isBone(String id) {
+        return separatorOrMinusOne(id) >= 0;
+    }
+
     /**
      * Writes {@code items/bones/<model>.json} for every model that has a bone among
      * {@code boneModelIDs}. A model without bones gets no file: the client refuses a definition
@@ -63,20 +68,43 @@ public final class BoneItemDefinitions {
      *
      * <p>The files' bytes do not depend on the order the bones arrive in. They are part of the
      * pack's hash, and a hash that changes between boots makes every player download the pack again.
+     *
+     * <p>One model's trouble never costs the others their files. An id that is not a bone of a model
+     * is left out and returned. A file that cannot be written does not stop the rest; the failure is
+     * thrown once every other file is written, since a pack without it must not be published.
+     *
+     * @return the ids that were left out because they do not name a bone of a model
      */
-    public static void write(File freeMinecraftModelsAssets, Collection<String> boneModelIDs) throws IOException {
+    public static List<String> write(File freeMinecraftModelsAssets, Collection<String> boneModelIDs) throws IOException {
         // Sorted, and a set: the client also refuses a definition that lists one case value twice.
         Map<String, TreeSet<String>> partsByModel = new TreeMap<>();
-        for (String boneModelID : boneModelIDs)
+        List<String> leftOut = new ArrayList<>();
+        for (String boneModelID : boneModelIDs) {
+            if (!isBone(boneModelID)) {
+                leftOut.add(String.valueOf(boneModelID));
+                continue;
+            }
             partsByModel.computeIfAbsent(model(boneModelID), ignored -> new TreeSet<>()).add(part(boneModelID));
+        }
 
         Gson gson = new Gson();
+        IOException firstFailure = null;
+        List<String> unwritten = new ArrayList<>();
         for (Map.Entry<String, TreeSet<String>> entry : partsByModel.entrySet()) {
             File file = new File(freeMinecraftModelsAssets, "items/" + FOLDER + entry.getKey() + ".json");
-            Files.createDirectories(file.getParentFile().toPath());
-            Files.writeString(file.toPath(), gson.toJson(definition(entry.getKey(), entry.getValue())),
-                    StandardCharsets.UTF_8);
+            try {
+                Files.createDirectories(file.getParentFile().toPath());
+                Files.writeString(file.toPath(), gson.toJson(definition(entry.getKey(), entry.getValue())),
+                        StandardCharsets.UTF_8);
+            } catch (IOException failure) {
+                if (firstFailure == null) firstFailure = failure;
+                unwritten.add(entry.getKey());
+            }
         }
+        if (firstFailure != null)
+            throw new IOException("Could not write the item definition of " + unwritten.size() + " model(s): "
+                    + String.join(", ", unwritten), firstFailure);
+        return leftOut;
     }
 
     // LinkedHashMap throughout: the maps are serialised straight to disk, so their iteration order
@@ -116,10 +144,18 @@ public final class BoneItemDefinitions {
 
     /** Where the model's name ends and the bone's begins. Neither can hold a slash of its own. */
     private static int separator(String boneModelID) {
-        int separator = boneModelID == null ? -1 : boneModelID.lastIndexOf('/');
-        if (boneModelID == null || !boneModelID.startsWith(NAMESPACE)
-                || separator <= NAMESPACE.length() || separator == boneModelID.length() - 1)
-            throw new IllegalArgumentException("Not a bone of a model: " + boneModelID);
+        int separator = separatorOrMinusOne(boneModelID);
+        if (separator < 0) throw new IllegalArgumentException("Not a bone of a model: " + boneModelID);
         return separator;
+    }
+
+    /**
+     * A bone's name may be empty: a group left unnamed in the model file is drawn all the same, under
+     * the case {@code ""}. A model's name may not, since the definition's file is named after it.
+     */
+    private static int separatorOrMinusOne(String boneModelID) {
+        if (boneModelID == null || !boneModelID.startsWith(NAMESPACE)) return -1;
+        int separator = boneModelID.lastIndexOf('/');
+        return separator <= NAMESPACE.length() ? -1 : separator;
     }
 }

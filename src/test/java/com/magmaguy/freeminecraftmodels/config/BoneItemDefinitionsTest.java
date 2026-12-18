@@ -126,8 +126,50 @@ class BoneItemDefinitionsTest {
     void refusesAnIdThatIsNotABoneOfAModel() {
         assertThrows(IllegalArgumentException.class, () -> BoneItemDefinitions.itemModel("freeminecraftmodels:christmas_hat"));
         assertThrows(IllegalArgumentException.class, () -> BoneItemDefinitions.part("goblin/head"));
-        assertThrows(IllegalArgumentException.class,
-                () -> BoneItemDefinitions.write(assets.toFile(), List.of("minecraft:goblin/head")));
+        assertFalse(BoneItemDefinitions.isBone("freeminecraftmodels:christmas_hat"));
+        assertFalse(BoneItemDefinitions.isBone("minecraft:goblin/head"));
+        assertFalse(BoneItemDefinitions.isBone("freeminecraftmodels:/head"));
+        assertFalse(BoneItemDefinitions.isBone(null));
+        assertTrue(BoneItemDefinitions.isBone("freeminecraftmodels:goblin/head"));
+    }
+
+    /** One such id among a server's models used to stop every model from loading. */
+    @Test
+    void anIdThatIsNotABoneIsLeftOutAndTheRestIsWritten() throws IOException {
+        List<String> leftOut = BoneItemDefinitions.write(assets.toFile(), List.of(
+                "minecraft:goblin/head", "freeminecraftmodels:goblin/head", "freeminecraftmodels:christmas_hat"));
+
+        assertEquals(List.of("minecraft:goblin/head", "freeminecraftmodels:christmas_hat"), leftOut);
+        assertEquals(List.of("items/bones/goblin.json"), writtenFiles());
+        assertEquals(1, definition("goblin").getAsJsonObject("model").getAsJsonArray("cases").size());
+    }
+
+    /** A group left unnamed in the model file gives a bone whose id ends in the slash. It is drawn like any other. */
+    @Test
+    void aBoneWithoutANameIsDrawnUnderAnEmptyCase() throws IOException {
+        String unnamed = "freeminecraftmodels:goblin/";
+        assertTrue(BoneItemDefinitions.isBone(unnamed));
+        assertEquals("freeminecraftmodels:bones/goblin", BoneItemDefinitions.itemModel(unnamed));
+        assertEquals("", BoneItemDefinitions.part(unnamed));
+
+        assertEquals(List.of(), BoneItemDefinitions.write(assets.toFile(), List.of(unnamed, "freeminecraftmodels:goblin/head")));
+
+        JsonArray cases = definition("goblin").getAsJsonObject("model").getAsJsonArray("cases");
+        assertEquals(2, cases.size());
+        assertEquals(unnamed, caseFor(cases, "").get("model").getAsString());
+    }
+
+    /** A pack missing one model's definition must not be published, but the other models keep theirs. */
+    @Test
+    void aModelThatCannotBeWrittenIsReportedAfterTheOthersAreWritten() throws IOException {
+        // A folder where goblin's file belongs makes that one write fail.
+        Files.createDirectories(assets.resolve("items/bones/goblin.json"));
+
+        IOException failure = assertThrows(IOException.class, () -> BoneItemDefinitions.write(assets.toFile(), GOBLIN_AND_WOLF));
+
+        assertTrue(failure.getMessage().contains("goblin"), failure.getMessage());
+        assertFalse(failure.getMessage().contains("wolf"), failure.getMessage());
+        assertEquals(2, definition("wolf").getAsJsonObject("model").getAsJsonArray("cases").size());
     }
 
     private JsonObject definition(String model) throws IOException {

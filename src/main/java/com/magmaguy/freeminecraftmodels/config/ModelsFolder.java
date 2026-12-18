@@ -120,9 +120,12 @@ public class ModelsFolder {
             }
         }
         try {
-            BoneItemDefinitions.write(itemModelsFolder.getParentFile(), drawnBones);
+            for (String leftOut : BoneItemDefinitions.write(itemModelsFolder.getParentFile(), drawnBones))
+                Logger.warn("Bone " + leftOut + " has no usable name and will not be drawn.");
         } catch (IOException exception) {
-            Logger.warn("Failed to write the bones' item definitions: " + exception.getMessage());
+            // Without its definition a model's bones draw as missing models, and a pack built now would
+            // replace the last good one. Stop here, as a failure to prepare the output folder does.
+            throw new IllegalStateException("Failed to write the bones' item definitions: " + exception.getMessage(), exception);
         }
 
         // Particle sprites need item_model definitions, so they only exist in this generation.
