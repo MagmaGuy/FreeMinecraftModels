@@ -85,6 +85,8 @@ public class MountCommand extends AdvancedCommand {
             Logger.sendMessage(player, "\u00a7cFailed to create model for '" + modelID + "'!");
             return;
         }
+        // A mount is a vehicle, not a monster: its model never attacks whoever bumps into it.
+        dynamicEntity.setDamagesOnContact(false);
 
         // The player rides the horse directly: a horse only takes steering from a player that is its first
         // passenger, so a seat entity in between would leave the rider unable to move it. The horse's saddle is

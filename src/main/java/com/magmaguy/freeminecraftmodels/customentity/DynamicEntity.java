@@ -101,12 +101,25 @@ public class DynamicEntity extends ModeledEntity {
         setModeledEntityHitByProjectileCallback((projectile, entity) -> entity.damage(projectile));
         setHitboxContactCallback((player, modeledEntity) -> {
             if (!damagesOnContact) return;
+            // A rider always touches the model it rides: never hit them for it.
+            if (isRiddenBy(player)) return;
             if (underlyingEntity instanceof LivingEntity livingEntity && !livingEntity.hasAI() ||
                     underlyingEntity instanceof Mob mob && !mob.isAware()) {
                 return;
             }
             modeledEntity.attack(player);
         });
+    }
+
+    /**
+     * Whether the player rides this model: on its underlying mob (a mount horse) or on one of its seats.
+     */
+    private boolean isRiddenBy(Player player) {
+        Entity vehicle = player.getVehicle();
+        if (vehicle == null) return false;
+        if (underlyingEntity != null && vehicle.getUniqueId().equals(underlyingEntity.getUniqueId())) return true;
+        var mounts = getMountPointManager();
+        return mounts != null && mounts.isMountVehicle(vehicle);
     }
 
     public static boolean isDynamicEntity(Entity entity) {
