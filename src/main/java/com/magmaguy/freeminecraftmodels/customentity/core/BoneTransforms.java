@@ -3,6 +3,7 @@ package com.magmaguy.freeminecraftmodels.customentity.core;
 import com.magmaguy.easyminecraftgoals.NMSManager;
 import com.magmaguy.easyminecraftgoals.internal.AbstractPacketBundle;
 import com.magmaguy.easyminecraftgoals.internal.PacketModelEntity;
+import com.magmaguy.freeminecraftmodels.config.BoneItemDefinitions;
 import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.customentity.ModeledEntity;
 import com.magmaguy.freeminecraftmodels.dataconverter.BoneBlueprint;
@@ -211,7 +212,10 @@ public class BoneTransforms {
         if (!DefaultConfig.useDisplayEntitiesWhenPossible) return;
         Location displayEntityLocation = getDisplayEntityTargetLocation();
         packetDisplayEntity = NMSManager.getAdapter().createPacketDisplayEntity(displayEntityLocation);
-        packetDisplayEntity.initializeModel(displayEntityLocation, bone.getBoneBlueprint().getModelID());
+        // Every bone of a model wears the model's one item definition and names its own case in it.
+        String modelID = bone.getBoneBlueprint().getModelID();
+        packetDisplayEntity.initializeModel(displayEntityLocation,
+                BoneItemDefinitions.itemModel(modelID), BoneItemDefinitions.part(modelID));
         packetDisplayEntity.sendLocationAndRotationPacket(displayEntityLocation, getDisplayEntityRotation());
     }
 
@@ -229,7 +233,8 @@ public class BoneTransforms {
 
     private PacketModelEntity buildArmorStand(Location location, EulerAngle rotation) {
         PacketModelEntity armorStand = NMSManager.getAdapter().createPacketArmorStandEntity(location);
-        armorStand.initializeModel(location, bone.getBoneBlueprint().getModelID());
+        String modelID = bone.getBoneBlueprint().getModelID();
+        armorStand.initializeModel(location, BoneItemDefinitions.itemModel(modelID), BoneItemDefinitions.part(modelID));
         armorStand.sendLocationAndRotationPacket(location, rotation);
         if (armorStandTint != null) armorStand.setHorseLeatherArmorColor(armorStandTint);
         return armorStand;
