@@ -18,6 +18,12 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.block.BlockShearEntityEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.entity.Entity;
 import org.bukkit.World;
 import org.bukkit.NamespacedKey;
@@ -116,10 +122,45 @@ public class MountCommand extends AdvancedCommand {
         for (World world : Bukkit.getWorlds()) removeOrphans(world.getEntitiesByClass(Horse.class));
     }
 
+    /**
+     * The mount horse wears a real saddle so its rider can steer it. These guards keep that saddle (and anything
+     * else the horse carries) from ever reaching a player: the horse inventory stays shut, shears and dispensers
+     * cannot take the saddle off, and a horse that dies drops nothing.
+     */
     public static class MountHorseEvents implements Listener {
         @EventHandler
         public void onEntitiesLoad(EntitiesLoadEvent event) {
             removeOrphans(event.getEntities());
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onInventoryOpen(InventoryOpenEvent event) {
+            if (event.getInventory().getHolder() instanceof Entity holder && isMountHorse(holder))
+                event.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onShearsClick(PlayerInteractEntityEvent event) {
+            if (!isMountHorse(event.getRightClicked())) return;
+            ItemStack held = event.getPlayer().getInventory().getItem(event.getHand());
+            if (held != null && held.getType() == Material.SHEARS) event.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onPlayerShear(PlayerShearEntityEvent event) {
+            if (isMountHorse(event.getEntity())) event.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onDispenserShear(BlockShearEntityEvent event) {
+            if (isMountHorse(event.getEntity())) event.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.HIGHEST)
+        public void onDeath(EntityDeathEvent event) {
+            if (!isMountHorse(event.getEntity())) return;
+            event.getDrops().clear();
+            event.setDroppedExp(0);
         }
     }
 
