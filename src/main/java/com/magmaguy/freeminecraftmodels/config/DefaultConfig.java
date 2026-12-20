@@ -273,8 +273,11 @@ public class DefaultConfig extends ConfigurationFile {
                         "Players with the freeminecraftmodels.bypassregionprotection permission (default: op) are never blocked.",
                         "Built-in player-aware providers currently cover WorldGuard and GriefPrevention; other plugins can register a MagmaCore protection provider."),
                 fileConfiguration, "preventPropPlacementInProtectedRegions", true);
-        upgradingRecipes = fileConfiguration.contains("registerCraftingRecipes", true)
-                && !fileConfiguration.contains("registerShapedFurnitureRecipes", true);
+        // An archived config is empty here. Existing recipe files still warrant the upgrade notice.
+        upgradingRecipes = !fileConfiguration.isSet("registerShapedFurnitureRecipes");
+        // Bukkit attaches comments only to keys that already exist. Show both switches on the first save.
+        if (!fileConfiguration.isSet("registerCraftingRecipes")) fileConfiguration.set("registerCraftingRecipes", true);
+        if (upgradingRecipes) fileConfiguration.set("registerShapedFurnitureRecipes", false);
         registerCraftingRecipes = ConfigurationEngine.setBoolean(
                 List.of("Allow workbench crafting and register its recipe. False keeps purchase-only shops.",
                         "A disabled recipes/ file also withdraws that furniture from the shop."),

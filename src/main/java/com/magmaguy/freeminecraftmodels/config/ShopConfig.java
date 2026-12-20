@@ -15,6 +15,7 @@ import java.util.List;
  * register.
  */
 public class ShopConfig extends ConfigurationFile {
+    private static final double DEFAULT_PRICE = 100.0;
 
     @Getter
     public static boolean enabled;
@@ -51,10 +52,12 @@ public class ShopConfig extends ConfigurationFile {
                         "Requires Vault and a registered economy provider to be installed; the shop disables itself silently if either is missing."),
                 fileConfiguration, "enabled", false);
 
+        // Write the new price comment on the first save so it cannot match the retired shop file.
+        if (!fileConfiguration.isSet("defaultPrice")) fileConfiguration.set("defaultPrice", DEFAULT_PRICE);
         defaultPrice = ConfigurationEngine.setDouble(
                 List.of("Default price applied to recipes that do not explicitly set a shopPrice.",
                         "FMM uses this for eligible sales without a price and leaves pack files alone."),
-                fileConfiguration, "defaultPrice", 100.0);
+                fileConfiguration, "defaultPrice", DEFAULT_PRICE);
 
         menuTitle = ConfigurationEngine.setString(
                 List.of("Title shown at the top of the shop inventory."),

@@ -34,6 +34,11 @@ Keep `/fmm mount <model> [scale]` and the wildcard permission for admins.
 
 ### Upgrading from shaped recipes
 
+On startup, MagmaCore moves recognized, unedited versions of `config.yml` and
+`shop_config.yml` to `plugins/MagmaCore/outdated files/FreeMinecraftModels/`.
+FMM recreates those files with the workbench settings and updated shop help.
+Custom settings stay active, including `registerCraftingRecipes: false`.
+
 Keep existing recipe files in `recipes/`. FMM counts occupied cells to calculate
 the bill. A Basic Furniture chair costs four oak fences and two oak slabs. You can
 mix stacks. FMM uses plain items in storage and the hotbar. It leaves named or
