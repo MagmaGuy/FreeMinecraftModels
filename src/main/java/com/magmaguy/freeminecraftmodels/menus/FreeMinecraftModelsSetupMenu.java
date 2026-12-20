@@ -2,7 +2,6 @@ package com.magmaguy.freeminecraftmodels.menus;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.FreeMinecraftModels;
-import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.config.PetsConfig;
 import com.magmaguy.freeminecraftmodels.content.FMMPackage;
 import com.magmaguy.freeminecraftmodels.content.FMMPackageRefresher;
@@ -48,10 +47,6 @@ public class FreeMinecraftModelsSetupMenu {
     }
 
     public static void createMenu(Player player) {
-        if (!DefaultConfig.isSetupDone()) {
-            DefaultConfig.toggleSetupDone(true);
-        }
-
         List<FMMPackage> packages = new ArrayList<>(FMMPackage.getFmmPackages().values()).stream()
                 .sorted(Comparator.comparing(pkg ->
                         ChatColor.stripColor(ChatColorConverter.convert(pkg.getContentPackageConfigFields().getName()))))
