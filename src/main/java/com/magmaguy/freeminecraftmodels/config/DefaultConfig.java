@@ -16,6 +16,8 @@ public class DefaultConfig extends ConfigurationFile {
     public static boolean sendCustomModelsToBedrockClientsV2;
     public static boolean preventPropPlacementInProtectedRegions;
     public static boolean registerCraftingRecipes;
+    public static boolean registerShapedFurnitureRecipes;
+    public static boolean upgradingRecipes;
     public static boolean skipUnchangedBoneUpdates;
     public static boolean useDeltaMetadataPackets;
     public static boolean displayBonesRideTheirEntity;
@@ -271,14 +273,16 @@ public class DefaultConfig extends ConfigurationFile {
                         "Players with the freeminecraftmodels.bypassregionprotection permission (default: op) are never blocked.",
                         "Built-in player-aware providers currently cover WorldGuard and GriefPrevention; other plugins can register a MagmaCore protection provider."),
                 fileConfiguration, "preventPropPlacementInProtectedRegions", true);
+        upgradingRecipes = fileConfiguration.contains("registerCraftingRecipes", true)
+                && !fileConfiguration.contains("registerShapedFurnitureRecipes", true);
         registerCraftingRecipes = ConfigurationEngine.setBoolean(
-                List.of("Sets whether prop recipes are registered as actual crafting recipes.",
-                        "Set to false for purchase-only economies: items stay visible and buyable in /fmm shop",
-                        "and the recipe menus, but players can no longer craft them at a crafting table.",
-                        "Individual recipes can still be disabled entirely with isEnabled: false in their",
-                        "recipes/ file (which also removes them from the shop).",
-                        "Restart the server after changing this so already-registered recipes are dropped."),
+                List.of("Allow workbench crafting and register its recipe. False keeps purchase-only shops.",
+                        "A disabled recipes/ file also withdraws that furniture from the shop."),
                 fileConfiguration, "registerCraftingRecipes", true);
+        registerShapedFurnitureRecipes = ConfigurationEngine.setBoolean(
+                List.of("Also allow original crafting-table shapes for unrestricted furniture without replacement costs.",
+                        "The workbench counts the materials in existing recipe files either way."),
+                fileConfiguration, "registerShapedFurnitureRecipes", false);
         // Bedrock display debug logging is intentionally NOT a config flag —
         // it's a runtime toggle via /fmm debug bedrock on|off. See
         // com.magmaguy.freeminecraftmodels.thirdparty.BedrockDebugLog for

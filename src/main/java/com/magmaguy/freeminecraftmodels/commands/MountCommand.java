@@ -2,14 +2,12 @@ package com.magmaguy.freeminecraftmodels.commands;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.customentity.DynamicEntity;
-import com.magmaguy.freeminecraftmodels.customentity.core.MountPointManager;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.arguments.DoubleCommandArgument;
 
 import com.magmaguy.magmacore.command.CommandData;
 import com.magmaguy.magmacore.command.SenderType;
-import com.magmaguy.magmacore.command.arguments.ListStringCommandArgument;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.VersionChecker;
 import org.bukkit.Bukkit;
@@ -29,8 +27,6 @@ import org.bukkit.World;
 import org.bukkit.NamespacedKey;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -38,7 +34,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class MountCommand extends AdvancedCommand {
@@ -71,38 +66,7 @@ public class MountCommand extends AdvancedCommand {
             return;
         }
 
-        // Spawn a horse as the rideable base entity
-        Horse horse = (Horse) player.getWorld().spawnEntity(player.getLocation(), EntityType.HORSE);
-        horse.setTamed(true);
-        horse.setOwner(player);
-        horse.setAdult();
-        horse.getInventory().setSaddle(unseenSaddle());
-        horse.setRemoveWhenFarAway(false);
-        horse.getPersistentDataContainer().set(MOUNT_KEY, PersistentDataType.BYTE, (byte) 1);
-        horse.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(0.3);
-        horse.getAttribute(Attribute.JUMP_STRENGTH).setBaseValue(0.7);
-        // The model takes the mob's scale; the saddle lift below then adds the part that only moves the seat.
-        if (scale != null) horse.getAttribute(Attribute.SCALE).setBaseValue(scale);
-
-        // Wrap horse with the custom model
-        DynamicEntity dynamicEntity = DynamicEntity.createWithInvisibility(modelID, horse);
-        if (dynamicEntity == null) {
-            horse.remove();
-            Logger.sendMessage(player, "\u00a7cFailed to create model for '" + modelID + "'!");
-            return;
-        }
-        // A mount is a vehicle, not a monster: its model never attacks whoever bumps into it.
-        dynamicEntity.setDamagesOnContact(false);
-
-        // The player rides the horse directly: a horse only takes steering from a player that is its first
-        // passenger, so a seat entity in between would leave the rider unable to move it. The horse's saddle is
-        // lifted onto the model's first m_ bone instead, so the rider sits on the model's seat.
-        Bukkit.getScheduler().scheduleSyncDelayedTask(MetadataHandler.PLUGIN, () -> {
-            if (!horse.isValid() || !player.isOnline()) return;
-            MountPointManager mounts = dynamicEntity.getMountPointManager();
-            if (mounts != null && mounts.hasMountPoints()) dynamicEntity.liftSaddleTo(mounts.getSeats().get(0).getBone());
-            horse.addPassenger(player);
-        }, 1);
+        com.magmaguy.freeminecraftmodels.mounts.MountManager.admin(player, modelID, scale == null ? 1 : scale);
     }
 
     public static boolean isMountHorse(Entity entity) {

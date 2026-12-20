@@ -50,7 +50,16 @@ permissions:
     description: Allows placing and interacting with props where another plugin would block normal block placement
     default: op
   freeminecraftmodels.menu:
-    description: Allows access to the craftable items menu
+    description: Opens the player menu for furniture, pets, mounts and shopping
+    default: true
+  freeminecraftmodels.mounts:
+    description: Browse and ride permitted mounts
+    default: true
+  freeminecraftmodels.mounts.bypasscooldown:
+    description: Skip the player mount cooldown
+    default: op
+  freeminecraftmodels.workbench.use:
+    description: Make, place and use furniture workbenches
     default: true
   freeminecraftmodels.shop:
     description: Allows access to the furniture shop

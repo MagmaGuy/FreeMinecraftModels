@@ -1,0 +1,8 @@
+isEnabled: true
+name: "&6Furniture Workbench"
+lore:
+  - "&7Place on three clear blocks."
+  - "&7Use to make furniture. Punch to pick up."
+voxelize: true
+solidify: true
+scripts: [pickupable.lua]

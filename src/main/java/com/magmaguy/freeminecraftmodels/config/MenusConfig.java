@@ -1,0 +1,112 @@
+package com.magmaguy.freeminecraftmodels.config;
+
+import com.magmaguy.magmacore.config.ConfigurationEngine;
+import com.magmaguy.magmacore.config.ConfigurationFile;
+
+import java.util.*;
+
+public final class MenusConfig extends ConfigurationFile {
+    private static volatile Map<String, String> messages = Map.of();
+
+    public MenusConfig() { super("menus.yml"); }
+
+    @Override public void initializeValues() {
+        Map<String, String> loaded = new HashMap<>();
+        label(loaded, "home", "&6&lFreeMinecraftModels");
+        label(loaded, "furniture", "&6Furniture");
+        label(loaded, "christmasSled", "Christmas Sled");
+        label(loaded, "christmasSleigh", "Christmas Sleigh");
+        label(loaded, "mounts", "&bMounts");
+        label(loaded, "pets", "&aPets");
+        label(loaded, "shop", "&eShop");
+        label(loaded, "title", "&8FMM   /   $section");
+        label(loaded, "active", "&fCurrent page");
+        label(loaded, "count", "&7$number available");
+        label(loaded, "furnitureHint", "&7Check materials and workbench recipes.");
+        label(loaded, "mountsHint", "&7Choose a mount to ride.");
+        label(loaded, "petsHint", "&7Manage your pets and read their passports.");
+        label(loaded, "shopHint", "&7Buy furniture with your balance.");
+        label(loaded, "empty", "&7Nothing available here yet.");
+        label(loaded, "noMatches", "&7No results. Try clearing filters.");
+        label(loaded, "unavailable", "&cThat option is unavailable.");
+        label(loaded, "details", "&eOpen details");
+        label(loaded, "prev", "&ePrevious page");
+        label(loaded, "next", "&eNext page");
+        label(loaded, "page", "&fPage $page of $pages");
+        label(loaded, "back", "&eBack");
+        label(loaded, "clear", "&eClear filters");
+        label(loaded, "planks", "Any planks");
+        label(loaded, "alternatives", "Any of these $number items");
+        label(loaded, "searchHint", "&7Search this section by name.");
+        label(loaded, "search", "&bSearch");
+        label(loaded, "query", "&7Search for $query");
+        label(loaded, "prompt", "&eSearch within 30 seconds with /fmm search <words>");
+        label(loaded, "expired", "&cOpen Search again and use up to 64 characters.");
+        label(loaded, "filter", "&bFilter   &f$filter");
+        label(loaded, "all", "All");
+        label(loaded, "rideable", "Rideable");
+        label(loaded, "affordable", "Materials ready");
+        label(loaded, "pack", "&7$pack");
+        label(loaded, "ride", "&aRide");
+        label(loaded, "dismiss", "&eDismiss mount");
+        label(loaded, "mountBlocked", "&cYou need open ground and enough space to ride here.");
+        label(loaded, "alreadyRiding", "&eDismount before calling another mount.");
+        label(loaded, "cooldown", "&eRide again in $seconds seconds.");
+        label(loaded, "unavailablePet", "&7This species is unavailable.");
+        label(loaded, "passport", "&fRead passport");
+        label(loaded, "bring", "&aBring along");
+        label(loaded, "sendHome", "&eSend home");
+        label(loaded, "release", "&cRelease");
+        label(loaded, "releaseConfirm", "&cConfirm release of $name");
+        label(loaded, "permanent", "&7Permanent. Confirm within five seconds.");
+        label(loaded, "saddled", "&7Use an empty hand to ride your pet.");
+        label(loaded, "saddleNeeded", "&7Saddle this adult to ride it.");
+        label(loaded, "species", "&7Species   &f$value");
+        label(loaded, "colour", "&7Colour   &f$value");
+        label(loaded, "rarity", "&7Rarity   &f$value");
+        label(loaded, "generation", "&7Generation   &f$value");
+        label(loaded, "parents", "&7Parents   &f$value");
+        label(loaded, "baby", "&7Baby");
+        label(loaded, "adult", "&7Adult");
+        label(loaded, "how", "&eHow to make a workbench");
+        label(loaded, "station", "&6Furniture workbench");
+        label(loaded, "table", "&7Arrange these at a crafting table.");
+        label(loaded, "shape", "&eView crafting table recipe");
+        label(loaded, "craft", "&aCraft one");
+        label(loaded, "missing", "&cMore materials needed");
+        label(loaded, "needBench", "&eUse a workbench to craft");
+        label(loaded, "buy", "&aBuy for $price");
+        label(loaded, "line", "$name   $have / $need");
+        label(loaded, "split", "&7Uses $amount $name");
+        label(loaded, "changed", "&eYour materials changed. Check the cost again.");
+        label(loaded, "needSpace", "&cMake space in your inventory first.");
+        label(loaded, "crafted", "&aCrafted $name.");
+        label(loaded, "craftError", "&cCrafting failed. Please contact an administrator.");
+        label(loaded, "benchSpace", "&cThis workbench needs three clear, loaded blocks.");
+        label(loaded, "refunded", "&cDelivery failed. The undelivered amount was refunded.");
+        label(loaded, "refundPending", "&cThe shop has stopped. Contact an administrator about your payment.");
+        label(loaded, "plainOnly", "&cUse plain materials in this recipe.");
+        label(loaded, "saveConsumes", "&eSaving consumes the items in the grid.");
+        label(loaded, "legacyEditor", "&eCrafting table recipes are off. Set the cost in workbench_overrides.yml under models for $name.");
+        label(loaded, "source", "&8Cost from $source");
+        label(loaded, "craftDisabled", "&7Material crafting is unavailable.");
+        label(loaded, "unlisted", "&8Outside the furniture and mount catalogs.");
+        label(loaded, "estimate", "workbench.yml (estimated volume)");
+        label(loaded, "summonHint", "&7Sneak to dismount.");
+        label(loaded, "gridHint", "&7Click for the workbench recipe.");
+        messages = Map.copyOf(loaded);
+    }
+
+    private void label(Map<String, String> loaded, String key, String fallback) {
+        var parameters = Arrays.stream(fallback.split(" ")).filter(s -> s.contains("$")).toList();
+        List<String> comments = parameters.isEmpty() ? List.of() : List.of("Variables: " + String.join(", ", parameters));
+        loaded.put(key, ConfigurationEngine.setString(comments, fileConfiguration, key, fallback));
+    }
+
+    public static String text(String key, Object... replacements) {
+        String value = messages.getOrDefault(key, key);
+        for (int i = 0; i < replacements.length; i += 2)
+            value = value.replace(replacements[i].toString(), String.valueOf(replacements[i + 1]));
+        return value;
+    }
+}

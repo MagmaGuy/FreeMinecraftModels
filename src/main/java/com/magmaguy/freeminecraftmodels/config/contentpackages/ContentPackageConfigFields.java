@@ -10,6 +10,8 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Getter
     private int version = 0;
     @Getter
+    private boolean workbench;
+    @Getter
     private String name;
     @Getter
     private List<String> description;
@@ -60,6 +62,7 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Override
     public void processConfigFields() {
         this.isEnabled = processBoolean("isEnabled", isEnabled, true, true);
+        this.workbench = fileConfiguration.getBoolean("workbench", false);
         String currentName = name;
         List<String> currentDescription = description;
         this.name = processString("name", name, null, true);

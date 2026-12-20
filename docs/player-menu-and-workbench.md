@@ -1,0 +1,125 @@
+# Player menu and workbench
+
+Open `/fmm` or `/fmm menu`. Choose a section, then an entry. Use Search and type
+`/fmm search chair` within 30 seconds. Search applies to the section you just left.
+Use Clear filters to return to the whole list. These chest menus use a left click or tap.
+
+- **Furniture** shows materials you have and what you still need. You can preview from
+  anywhere. To spend materials, open the furniture workbench you placed in the world.
+- **Pets** shows your collection. Select a pet to bring it along, send it home or open
+  its passport. Release requires a second click within five seconds. Ride a saddled
+  adult pet in the world as usual.
+- **Mounts** lets you ride a model your server has made available. Sneak to dismount.
+  The mount disappears. Wait five seconds between successful summons by default.
+- **Shop** appears when the server offers furniture for sale through Vault. Buy spends
+  money. Craft one spends the materials shown in the preview.
+
+## Server settings
+
+All permission names below start with `freeminecraftmodels.`. The individual player
+commands work even if you withhold `menu`. The settings files live in the plugin's
+data folder. Edit `menus.yml` to translate the new labels and instructions.
+
+| Permission | What it allows | Default |
+| --- | --- | --- |
+| `menu` | `/fmm` and `/fmm menu` | Everyone |
+| `pets` | `/fmm pets` | Everyone |
+| `shop` | `/fmm shop` with an enabled shop and economy provider | Everyone |
+| `workbench.use` | Make, place and use a workbench | Everyone |
+| `mounts` | `/fmm mounts` and `/fmm ride <id>` | Everyone |
+| `mount.<id>` | Ride that declared mount, with the `mounts` grant | Everyone unless configured otherwise |
+| `mounts.bypasscooldown` | Skip the wait between rides | Operators |
+
+Keep `/fmm mount <model> [scale]` and the wildcard permission for admins.
+
+### Upgrading from shaped recipes
+
+Keep existing recipe files in `recipes/`. FMM counts occupied cells to calculate
+the bill. A Basic Furniture chair costs four oak fences and two oak slabs. You can
+mix stacks. FMM uses plain items in storage and the hotbar. It leaves named or
+modified stacks, armour and the offhand alone.
+
+| `registerCraftingRecipes` in config.yml | `registerShapedFurnitureRecipes` | Result |
+| --- | --- | --- |
+| `true` | `false` (default) | Register only the workbench. Craft furniture there. |
+| `true` | `true` | Also register eligible legacy shapes and allow the admin `/fmm craftify` editor. Saving consumes the grid. |
+| `false` | Either | Disable material crafting. The shop can still sell furniture. |
+
+With legacy shapes enabled, a furniture permission or replacement cost suppresses
+the old grid. An owner who supplies stations directly can set `recipe.enabled` to
+`false` in `workbench.yml` while keeping material crafting enabled.
+
+Make the bench at a vanilla crafting table. Fill the top row with iron ingots.
+Put a crafting table in the centre and fill the remaining five slots with planks
+of any wood. Place it across three clear blocks. The station model and placement
+settings install under `models/fmm_default_workbench/` if missing.
+
+### Furniture and costs
+
+Add a `workbench` section to the YAML beside a placeable model. A dedicated
+furniture package can opt in all its eligible pieces with `workbench: true` in
+its `content_packages` file. In a mixed package, mark each piece individually.
+
+```yaml
+workbench:
+  enabled: true
+  category: seating
+  cost:
+    "#minecraft:planks": 4
+    WHITE_WOOL: 2
+  shopEnabled: true
+  shopPrice: 75.0
+```
+
+The first applicable cost wins. FMM checks the owner override, the model cost,
+the old recipe, then the category and inclusive volume tiers in `workbench.yml`.
+Each cost replaces the whole bill. Quote tag keys in YAML. Exact materials have
+priority over tags. Two tags in a bill must have disjoint item sets.
+
+Keep local changes in `workbench_overrides.yml`. Use the normalized model ID.
+An explicit `enabled: true` can include loose furniture. A permission applies
+to buying and crafting. A disabled legacy recipe stays disabled unless the owner
+explicitly re-enables it.
+
+```yaml
+models:
+  - model: bfp_chair
+    permission: server.furniture.chair
+    cost: { SPRUCE_PLANKS: 6, WHITE_WOOL: 1 }
+    shopEnabled: false
+  - model: bfp_closet
+    enabled: false
+```
+
+### Mounts
+
+For a new land mount, put this in the YAML beside the model. Optional
+`riding.seatHeight` uses Blockbench pixels. Otherwise FMM uses the first seat
+bone when present and the horse's normal seat for a static model without one.
+
+```yaml
+mount:
+  enabled: true
+  name: "&fOak Sled"
+  icon: OAK_BOAT
+  scale: 1
+  riding: { speed: 0.3, jump: 0.7 }
+```
+
+Both Christmas Mount v2 packages work when installed and enabled. A player can
+use `/fmm ride christmas_mount_free` or `/fmm ride christmas_mount_premium`.
+To reserve the sleigh for a rank, give the rank the
+`freeminecraftmodels.mount.christmas_mount_premium` permission and set the
+following in `mounts.yml`.
+
+```yaml
+cooldownSeconds: 5
+disabledWorlds: []
+mounts:
+  - model: christmas_mount_premium
+    permissionDefault: false
+```
+
+A mount override with `enabled: false` disables the entry. You can also declare
+a loose mount with `enabled: true` and the same fields as a model declaration.
+Pet riding settings stay in pet files. Use separate model IDs for mounts and pets.

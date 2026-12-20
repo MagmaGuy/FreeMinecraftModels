@@ -1,0 +1,25 @@
+# This switch controls only the recipe for making the station.
+# config.yml registerCraftingRecipes controls all material crafting.
+recipe:
+  enabled: true
+  shape: ["III", "PTP", "PPP"]
+  ingredients:
+    I: IRON_INGOT
+    P: "#minecraft:planks"
+    T: CRAFTING_TABLE
+
+# The first matching volume in cubic blocks wins. Omit maxVolume in the final tier.
+# Model costs and old recipe files take precedence over these defaults.
+defaultCosts:
+  categories: {}
+  #  lighting: { TORCH: 1, OAK_SLAB: 2 }
+  tiers:
+    - maxVolume: 0.25
+      cost: { "#minecraft:planks": 2 }
+    - maxVolume: 1.0
+      cost: { "#minecraft:planks": 4, IRON_NUGGET: 2 }
+    - maxVolume: 3.0
+      cost: { "#minecraft:planks": 8, IRON_INGOT: 1 }
+    - maxVolume: 8.0
+      cost: { "#minecraft:planks": 16, IRON_INGOT: 3 }
+    - cost: { "#minecraft:planks": 32, IRON_INGOT: 6 }

@@ -51,6 +51,13 @@ public class CraftifyCommand extends AdvancedCommand {
         Player player = commandData.getPlayerSender();
         String modelID = commandData.getStringArgument("model");
 
+        if (!com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager.shapesEnabled()) {
+            player.sendMessage(com.magmaguy.freeminecraftmodels.config.MenusConfig.text("legacyEditor", "$name", modelID));
+            var entry = com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog.get(modelID);
+            if (entry != null && entry.cost() != null)
+                for (var line : entry.cost().lines()) player.sendMessage("  \"" + line.name() + "\": " + line.amount());
+            return;
+        }
         if (!isKnownMenuModel(modelID)) {
             Logger.sendMessage(player, "\u00a7cModel '" + modelID + "' not found!");
             return;
@@ -112,6 +119,7 @@ public class CraftifyCommand extends AdvancedCommand {
                     "\u00a7f2. \u00a77Arrange them in the pattern you want",
                     "\u00a7f3. \u00a77Click the \u00a7aoutput item \u00a77to save",
                     "",
+                    com.magmaguy.freeminecraftmodels.config.MenusConfig.text("saveConsumes"),
                     "\u00a77Press \u00a7fEsc \u00a77to cancel without saving"
             ));
             instructions.setItemMeta(instrMeta);

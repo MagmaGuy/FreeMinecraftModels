@@ -6,6 +6,12 @@ import com.magmaguy.freeminecraftmodels.config.ModelsFolder;
 import com.magmaguy.freeminecraftmodels.config.props.PropScriptConfigFields;
 import com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeConfig;
 import com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager;
+import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
+import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog;
+import com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe;
+import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
 import com.magmaguy.freeminecraftmodels.content.FMMPackage;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
@@ -25,8 +31,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Shared constants and utility methods used by the admin content menu,
- * admin model list menu, and craftable items menu.
+ * Model identity helpers and layout constants for the admin browsers.
  */
 public final class ModelMenuHelper {
 
@@ -190,7 +195,22 @@ public final class ModelMenuHelper {
             lore.add("");
         }
 
-        // Craftable status
+        var furniture = FurnitureCatalog.get(modelId);
+        if (PlayerModel.BENCH.equals(modelId)) {
+            lore.add(text(WorkbenchRecipe.current() != null ? "how" : "station"));
+        } else if (furniture != null) {
+            lore.add(text("furniture"));
+            if (furniture.cost() != null && DefaultConfig.registerCraftingRecipes) {
+                for (var line : furniture.cost().lines())
+                    lore.add(text("split", "$amount", line.amount(), "$name", line.name()));
+                lore.add(text("source", "$source", furniture.source()));
+                if (!furniture.permission().isBlank()) lore.add("&8" + furniture.permission());
+            } else lore.add(text("craftDisabled"));
+        } else if (MountRegistry.declared(modelId)) {
+            lore.add(text(MountRegistry.find(modelId) != null ? "mounts" : "unavailable"));
+        } else if (adminMode) lore.add(text("unlisted"));
+
+        // An optional vanilla shape is separate from the workbench bill.
         PropRecipeConfig recipe = PropRecipeManager.getCraftableRecipe(modelId);
         if (recipe != null) {
             lore.add("&7Craftable: &aYes");
@@ -213,16 +233,11 @@ public final class ModelMenuHelper {
                 }
                 lore.add(rowDisplay.toString());
             }
-        } else {
-            lore.add("&7Craftable: &cNo");
         }
 
         if (adminMode) {
             lore.add("");
             lore.add("&eClick to get item");
-        } else if (recipe != null) {
-            lore.add("");
-            lore.add("&eClick for recipe");
         }
 
         lore.add("");
@@ -315,9 +330,6 @@ public final class ModelMenuHelper {
     public static void shutdown() {
         AdminContentMenu.shutdown();
         AdminModelListMenu.shutdown();
-        CraftableItemsMenu.shutdown();
-        RecipeDetailMenu.shutdown();
-        com.magmaguy.freeminecraftmodels.shop.ShopMenu.shutdown();
         com.magmaguy.freeminecraftmodels.listeners.CraftifyListener.shutdown();
         cachedArrowLeft = null;
         cachedArrowRight = null;

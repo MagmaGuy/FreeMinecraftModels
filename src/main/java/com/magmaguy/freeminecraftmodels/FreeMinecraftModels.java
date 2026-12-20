@@ -10,7 +10,14 @@ import com.magmaguy.freeminecraftmodels.config.OutputFolder;
 import com.magmaguy.freeminecraftmodels.config.ShopConfig;
 import com.magmaguy.freeminecraftmodels.config.props.PropScriptLuaConfig;
 import com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager;
-import com.magmaguy.freeminecraftmodels.shop.ShopMenu;
+import com.magmaguy.freeminecraftmodels.config.MenusConfig;
+import com.magmaguy.freeminecraftmodels.config.PlayerContent;
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu;
+import com.magmaguy.freeminecraftmodels.mounts.MountManager;
+import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
+import com.magmaguy.freeminecraftmodels.workbench.BundledWorkbenchContent;
+import com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe;
 import com.magmaguy.freeminecraftmodels.shop.VaultEconomyHook;
 import com.magmaguy.freeminecraftmodels.content.FMMPackage;
 import com.magmaguy.freeminecraftmodels.content.FMMPackageRefresher;
@@ -21,8 +28,6 @@ import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.menus.ModelMenuHelper;
 import com.magmaguy.freeminecraftmodels.menus.AdminContentMenu;
 import com.magmaguy.freeminecraftmodels.menus.AdminModelListMenu;
-import com.magmaguy.freeminecraftmodels.menus.CraftableItemsMenu;
-import com.magmaguy.freeminecraftmodels.menus.RecipeDetailMenu;
 import com.magmaguy.freeminecraftmodels.listeners.ArmorStandListener;
 import com.magmaguy.freeminecraftmodels.listeners.EntityTeleportEvent;
 import com.magmaguy.freeminecraftmodels.listeners.CraftifyListener;
@@ -65,6 +70,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
     private MagicWeaponRuntime magicWeaponRuntime;
     private MagicEnchantmentCatalog magicEnchantmentCatalog;
     private volatile ItemScriptManager.ItemCatalog pendingItemCatalog;
+    private volatile PlayerContent pendingContent;
     private volatile EnchantmentCatalog pendingEnchantmentCatalog;
     private volatile java.util.Map<String, com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeConfig> pendingRecipes;
     private static final String STARTUP_RECIPES_REJECTED = "FreeMinecraftModels continues with no prop recipes or "
@@ -163,6 +169,9 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         == PluginInitializationState.INITIALIZING;
         boolean hadPublishedCatalog = magicEnchantmentCatalog != null;
         MagmaCore.requestInitializationShutdown(this);
+        PlayerMenu.shutdown();
+        PropRecipeManager.shutdown();
+        MountManager.shutdown();
         if (magicWeaponRuntime != null) magicWeaponRuntime.close();
         magicWeaponRuntime = null;
         if (magicEnchantmentCatalog != null) magicEnchantmentCatalog.close();
@@ -170,7 +179,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
         // Before the pets stop: the Mind host they share still runs, so each mob gets its own AI back cleanly.
         com.magmaguy.freeminecraftmodels.mobbehaviors.MobBehaviors.stop();
         com.magmaguy.freeminecraftmodels.pets.PetManager.stop();
-        com.magmaguy.freeminecraftmodels.pets.PetsMenu.shutdown();
         com.magmaguy.freeminecraftmodels.pets.PetVariantMenu.shutdown();
         com.magmaguy.freeminecraftmodels.seasonal.HatWearers.shutdown();
         ModeledEntitiesClock.shutdown();
@@ -191,7 +199,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
         ModelItemListener.shutdown();
         PropScriptManager.shutdown();
         ItemScriptManager.shutdown();
-        PropRecipeManager.shutdown();
         DisguiseManager.shutdown();
         ModeledEntity.shutdown();
         PropEntity.shutdown();
@@ -207,6 +214,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         new DefaultConfig();
         initializationContext.step("Shop Config");
         new ShopConfig();
+        new MenusConfig();
         initializationContext.step("Pets Config");
         new com.magmaguy.freeminecraftmodels.config.PetsConfig();
         initializationContext.step("Content Importer");
@@ -215,7 +223,14 @@ public final class FreeMinecraftModels extends JavaPlugin {
         OutputFolder.initializeConfig();
         initializationContext.step("Bundled Magic Content");
         BundledMagicContent.installDefaults(this);
+        BundledWorkbenchContent.install(this);
         com.magmaguy.freeminecraftmodels.seasonal.ChristmasHats.installDefault(this);
+        if (pendingContent == null) {
+            try { pendingContent = PlayerContent.prepare(this); }
+            catch (IllegalArgumentException invalid) {
+                getLogger().severe("Mount and furniture access disabled. Correct the owner settings and reload: " + invalid.getMessage());
+            }
+        }
         if (pendingEnchantmentCatalog == null) {
             try {
                 pendingEnchantmentCatalog = MagicEnchantmentCatalog.prepare(this);
@@ -232,7 +247,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         // recipe file must reject only the recipes instead of failing FMM initialization.
         if (pendingRecipes == null) {
             try {
-                pendingRecipes = PropRecipeManager.prepareCatalog();
+                pendingRecipes = PropRecipeManager.prepareStartupCatalog();
             } catch (RuntimeException failure) {
                 PropRecipeManager.logRejectedCatalog(failure, STARTUP_RECIPES_REJECTED);
                 pendingRecipes = java.util.Map.of();
@@ -267,8 +282,9 @@ public final class FreeMinecraftModels extends JavaPlugin {
         ModelMenuHelper.initialize();
         AdminContentMenu.registerEvents(this);
         AdminModelListMenu.registerEvents(this);
-        CraftableItemsMenu.registerEvents(this);
-        RecipeDetailMenu.registerEvents(this);
+        PlayerMenu.initialize();
+        Bukkit.getPluginManager().registerEvents(new MountManager(), this);
+        Bukkit.getPluginManager().registerEvents(new WorkbenchRecipe(), this);
         Bukkit.getPluginManager().registerEvents(new MountDismountListener(), this);
         Bukkit.getPluginManager().registerEvents(new DisguiseListeners(), this);
         Bukkit.getPluginManager().registerEvents(new FreeMinecraftModelsFirstTimeSetupWarner(this), this);
@@ -295,6 +311,10 @@ public final class FreeMinecraftModels extends JavaPlugin {
         manager.registerCommand(new StatsCommand());
         manager.registerCommand(new VersionCommand());
         manager.registerCommand(new FreeMinecraftModelsCommand());
+        manager.registerCommand(new FreeMinecraftModelsCommand(true));
+        manager.registerCommand(new MountsCommand());
+        manager.registerCommand(new RideCommand());
+        manager.registerCommand(new SearchCommand());
         manager.registerCommand(new DisguiseCommand());
         manager.registerCommand(new UndisguiseCommand());
         manager.registerCommand(new com.magmaguy.freeminecraftmodels.commands.DisguiseListCommand());
@@ -311,7 +331,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
         VaultEconomyHook.initialize();
         if (ShopConfig.isEnabled() && VaultEconomyHook.isEnabled()) {
             manager.registerCommand(new ShopCommand());
-            ShopMenu.registerEvents(this);
         }
 
         NightbreakPluginBootstrap.registerStandardCommands(this,
@@ -336,20 +355,12 @@ public final class FreeMinecraftModels extends JavaPlugin {
         // Scan existing props AFTER script manager is initialized so scripts bind correctly
         PropEntity.onStartup();
 
-        initializationContext.step("Prop Recipes");
-        try {
-            PropRecipeManager.activateCatalog(java.util.Objects.requireNonNull(pendingRecipes, "prepared recipes"));
-        } catch (RuntimeException failure) {
-            // The rollback restores the catalog that existed before, which is empty here.
-            PropRecipeManager.logRejectedCatalog(failure, STARTUP_RECIPES_REJECTED);
-        }
-        pendingRecipes = null;
-
         initializationContext.step("Pets");
         Bukkit.getPluginManager().registerEvents(new com.magmaguy.freeminecraftmodels.pets.PetListeners(), this);
-        Bukkit.getPluginManager().registerEvents(new com.magmaguy.freeminecraftmodels.pets.PetsMenu.Events(), this);
         Bukkit.getPluginManager().registerEvents(new com.magmaguy.freeminecraftmodels.pets.PetVariantMenu.Events(), this);
         com.magmaguy.freeminecraftmodels.pets.PetManager.start(this);
+        initializationContext.step("Prop Recipes");
+        activatePlayerContent();
 
         initializationContext.step("Mob Behaviors");
         com.magmaguy.freeminecraftmodels.mobbehaviors.MobBehaviors.start(this);
@@ -359,6 +370,29 @@ public final class FreeMinecraftModels extends JavaPlugin {
 
         initializationContext.step("Metrics");
         metrics = new Metrics(this, 19337);
+    }
+
+    private void activatePlayerContent() {
+        PlayerContent settings = pendingContent;
+        if (settings == null) {
+            pendingRecipes = null;
+            PlayerMenu.activate();
+            return;
+        }
+        pendingContent = null;
+        var models = PlayerModel.loaded();
+        MountRegistry.load(models, settings);
+        MountManager.initialize(settings);
+        PropRecipeManager.configure(settings, models);
+        try {
+            PropRecipeManager.activateCatalog(java.util.Objects.requireNonNull(pendingRecipes, "prepared recipes"));
+        } catch (RuntimeException failure) {
+            // Models may already have changed. Never sell from the previous generation.
+            PropRecipeManager.shutdown();
+            PropRecipeManager.logRejectedCatalog(failure, STARTUP_RECIPES_REJECTED);
+        }
+        pendingRecipes = null;
+        PlayerMenu.activate();
     }
 
     public void reloadImportedContent(CommandSender sender) {
@@ -377,9 +411,11 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         context.step("Validate Imported Content");
                         MagmaCore.initializeImporter(this);
                         BundledMagicContent.installDefaults(this);
+                        BundledWorkbenchContent.install(this);
                         com.magmaguy.freeminecraftmodels.seasonal.ChristmasHats.installDefault(this);
                         ItemScriptManager.ItemCatalog candidate = ItemScriptManager.prepareCatalog(ModelsFolder.resolveModelsFolder());
                         EnchantmentCatalog enchantments = MagicEnchantmentCatalog.prepare(this);
+                        var settings = PlayerContent.prepare(this);
                         var recipes = PropRecipeManager.prepareCatalog();
                         if (context.isShutdownRequested()) return;
                         Bukkit.getScheduler().callSyncMethod(this, () -> {
@@ -387,6 +423,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                             registriesCleared.set(true);
                             clearContentRegistries();
                             pendingEnchantmentCatalog = enchantments;
+                            pendingContent = settings;
                             pendingRecipes = recipes;
                             return null;
                         }).get();
@@ -411,14 +448,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     magicEnchantmentCatalog.reload(java.util.Objects.requireNonNull(
                             pendingEnchantmentCatalog, "prepared enchantment catalog"));
                     pendingEnchantmentCatalog = null;
-                    try {
-                        PropRecipeManager.activateCatalog(java.util.Objects.requireNonNull(pendingRecipes, "prepared recipes"));
-                    } catch (RuntimeException failure) {
-                        // Recipes are not cleared with the other registries, so the rollback keeps the
-                        // current catalog; a bad recipe must not disable FMM after models were rebuilt.
-                        PropRecipeManager.logRejectedCatalog(failure, "The previous prop recipes remain active.");
-                    }
-                    pendingRecipes = null;
                     ModelMenuHelper.initialize();
                     PropScriptManager.initialize();
                     if (magicWeaponRuntime != null) magicWeaponRuntime.resumeAfterContentReload();
@@ -426,6 +455,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     ModeledEntitiesClock.start();
                     OBBHitDetection.startProjectileDetection();
                     com.magmaguy.freeminecraftmodels.pets.PetManager.initialize();
+                    activatePlayerContent();
                     com.magmaguy.freeminecraftmodels.seasonal.HatWearers.start(this);
                 },
                 () -> {
@@ -436,6 +466,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 },
                 failure -> {
                     pendingEnchantmentCatalog = null;
+                    pendingContent = null;
                     pendingRecipes = null;
                     if (registriesCleared.get()) failImportedContentReload(sender, failure);
                     else rejectContentReload(sender, failure);
@@ -463,16 +494,19 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     MagmaCore.initializeImporter(this);
                     if (context.isShutdownRequested()) return;
                     BundledMagicContent.installDefaults(this);
+                    BundledWorkbenchContent.install(this);
                     com.magmaguy.freeminecraftmodels.seasonal.ChristmasHats.installDefault(this);
                     if (context.isShutdownRequested()) return;
                     var items = ItemScriptManager.prepareCatalog(ModelsFolder.resolveModelsFolder());
                     EnchantmentCatalog enchantments;
                     try { enchantments = MagicEnchantmentCatalog.prepare(this); }
                     catch (java.io.IOException failure) { throw new IllegalStateException("Invalid enchantment catalog", failure); }
+                    var settings = PlayerContent.prepare(this);
                     var recipes = PropRecipeManager.prepareCatalog();
                     if (context.isShutdownRequested()) return;
                     pendingItemCatalog = items;
                     pendingEnchantmentCatalog = enchantments;
+                    pendingContent = settings;
                     pendingRecipes = recipes;
                 }, context -> {},
                 () -> Bukkit.getScheduler().runTask(this, () -> {
@@ -481,6 +515,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 }),
                 failure -> {
                     pendingItemCatalog = null;
+                    pendingContent = null;
                     pendingEnchantmentCatalog = null;
                     pendingRecipes = null;
                     rejectContentReload(sender, failure);
@@ -505,13 +540,15 @@ public final class FreeMinecraftModels extends JavaPlugin {
     }
 
     private void clearContentRegistries() {
+        PlayerMenu.clear();
+        PropRecipeManager.suspend();
+        MountManager.shutdown();
         // Stop every task that can observe the live entity/model registries
         // before clearing them. In particular, the one-tick model clock is
         // asynchronous and otherwise races this teardown.
         if (magicWeaponRuntime != null) magicWeaponRuntime.pauseForContentReload();
         // Pets go before the models they wear; they come back once the new models are active.
         com.magmaguy.freeminecraftmodels.pets.PetManager.shutdown();
-        com.magmaguy.freeminecraftmodels.pets.PetsMenu.shutdown();
         com.magmaguy.freeminecraftmodels.pets.PetVariantMenu.shutdown();
         // Before the models reload, which fits the vanilla heads and writes the hat item anew.
         com.magmaguy.freeminecraftmodels.seasonal.HatWearers.shutdown();

@@ -41,9 +41,9 @@ public class FreeMinecraftModelsFirstTimeSetupWarner implements Listener {
                                 "/fmm admin"),
                         SpigotMessage.simpleMessage("&7 shows installed content, and "),
                         SpigotMessage.commandHoverMessage("&a/fmm",
-                                "&7Open the craftable items browser.",
+                                "&7Open the player menu.",
                                 "/fmm"),
-                        SpigotMessage.simpleMessage("&7 shows recipes players can craft."));
+                        SpigotMessage.simpleMessage("&7 shows furniture, pets, mounts and the shop."));
                 Logger.sendSimpleMessage(event.getPlayer(), "&8&m----------------------------------------------------");
             }
         }.runTaskLater(ownerPlugin, 20L * 10);

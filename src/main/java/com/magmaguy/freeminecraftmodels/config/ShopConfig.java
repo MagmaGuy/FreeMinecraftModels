@@ -53,7 +53,7 @@ public class ShopConfig extends ConfigurationFile {
 
         defaultPrice = ConfigurationEngine.setDouble(
                 List.of("Default price applied to recipes that do not explicitly set a shopPrice.",
-                        "Existing recipe files without shopPrice will have this value written into them on next load."),
+                        "FMM uses this for eligible sales without a price and leaves pack files alone."),
                 fileConfiguration, "defaultPrice", 100.0);
 
         menuTitle = ConfigurationEngine.setString(

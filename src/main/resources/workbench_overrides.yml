@@ -1,0 +1,10 @@
+# One override per model. Replace the whole cost, or edit just a single setting.
+# Use enabled: true for loose furniture or enabled: false to withdraw an entry.
+models: []
+# - model: bfp_chair
+#   permission: server.furniture.chair
+#   cost:
+#     "#minecraft:planks": 6
+#     WHITE_WOOL: 1
+#   shopEnabled: true
+#   shopPrice: 75.0

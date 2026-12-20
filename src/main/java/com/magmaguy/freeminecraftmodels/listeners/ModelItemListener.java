@@ -114,6 +114,12 @@ public class ModelItemListener implements Listener {
         // Load prop config to check for voxelize mode
         PropScriptConfigFields propConfig = loadPropConfig(modelID);
 
+        boolean bench = com.magmaguy.freeminecraftmodels.content.PlayerModel.BENCH.equals(modelID);
+        if (bench && (!player.hasPermission(com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe.USE)
+                || !com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe.stationReady())) {
+            player.sendMessage(com.magmaguy.freeminecraftmodels.config.MenusConfig.text("unavailable"));
+            return;
+        }
         if (propConfig != null && propConfig.isVoxelize()) {
             // --- Voxelized grid-snapped placement ---
             Block adjacentBlock = targetBlock.getRelative(hitFace);
@@ -135,6 +141,10 @@ public class ModelItemListener implements Listener {
             Location placementLocation = calculateVoxelizedLocation(adjacentBlock, rotatedFootprint, player.getLocation());
 
             // Validate space
+            if (bench && !com.magmaguy.freeminecraftmodels.workbench.WorkbenchStations.free(placementLocation, rotatedFootprint)) {
+                player.sendMessage(com.magmaguy.freeminecraftmodels.config.MenusConfig.text("benchSpace"));
+                return;
+            }
             if (!hasSpaceForPlacement(placementLocation, rotatedFootprint)) {
                 Logger.sendMessage(player, ChatColorConverter.convert("&cNot enough space to place this model!"));
                 return;

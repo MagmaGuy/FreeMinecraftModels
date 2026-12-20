@@ -118,7 +118,8 @@ public class CraftifyListener implements Listener {
 
     private void handleSave(Player player, Inventory inv) {
         Session session = activeSessions.get(player.getUniqueId());
-        if (session == null || session.inventory() != inv) return;
+        if (session == null || session.inventory() != inv || !player.hasPermission("freeminecraftmodels.*")
+                || !PropRecipeManager.active() || !PropRecipeManager.shapesEnabled()) return;
         String modelId = session.modelId();
 
         // Read the 3x3 grid
@@ -127,6 +128,10 @@ public class CraftifyListener implements Listener {
         for (int i = 0; i < 9; i++) {
             grid[i] = inv.getItem(CraftifyCommand.GRID_SLOTS[i]);
             if (grid[i] != null && grid[i].getType() != Material.AIR) {
+                if (!com.magmaguy.freeminecraftmodels.workbench.MaterialCost.plain(grid[i])) {
+                    player.sendMessage(com.magmaguy.freeminecraftmodels.config.MenusConfig.text("plainOnly"));
+                    return;
+                }
                 hasAnyIngredient = true;
             }
         }

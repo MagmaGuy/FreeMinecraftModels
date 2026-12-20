@@ -4,7 +4,14 @@ import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.magmacore.config.ConfigurationEngine;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.file.FileConfiguration;
+import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
+import com.magmaguy.freeminecraftmodels.config.PlayerContent;
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog;
+import com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe;
+import org.bukkit.NamespacedKey;
+import java.util.List;
+import java.util.LinkedHashMap;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.Recipe;
 
@@ -16,11 +23,28 @@ public class PropRecipeManager {
 
     private static final Map<String, PropRecipeConfig> loadedRecipes = new HashMap<>();
 
-    public static void initialize() {
-        activateCatalog(prepareCatalog());
+    private static boolean active;
+    private static PlayerContent content;
+    private static List<PlayerModel> models = List.of();
+    private static Map<String, PropRecipeConfig> definitions = Map.of();
+
+    public static boolean active() { return active; }
+
+    public static void suspend() {
+        active = false;
+        FurnitureCatalog.publish(Map.of());
+        loadedRecipes.clear();
     }
 
-    public static Map<String, PropRecipeConfig> prepareCatalog() {
+    public static void configure(PlayerContent settings, List<PlayerModel> installed) {
+        content = settings;
+        models = installed;
+    }
+
+    public static Map<String, PropRecipeConfig> prepareCatalog() { return prepareCatalog(false); }
+    public static Map<String, PropRecipeConfig> prepareStartupCatalog() { return prepareCatalog(true); }
+
+    private static Map<String, PropRecipeConfig> prepareCatalog(boolean startup) {
         Map<String, PropRecipeConfig> candidate = new java.util.LinkedHashMap<>();
         File folder = getRecipesFolder();
         java.nio.file.Path current = folder.toPath();
@@ -32,14 +56,22 @@ public class PropRecipeManager {
                     current = path;
                     PropRecipeConfig config = new PropRecipeConfig(path.getFileName().toString(), true);
                     YamlConfiguration yaml = new YamlConfiguration();
-                    yaml.load(path.toFile());
-                    config.setFileConfiguration(yaml);
-                    config.setFile(path.toFile());
-                    config.processConfigFields();
-                    if (!config.isEnabled() || config.getModelId().isEmpty()) continue;
-                    PropRecipeConfig previous = candidate.putIfAbsent(config.getModelId(), config);
-                    if (previous != null) throw new IllegalArgumentException("Duplicate recipe model "
-                            + config.getModelId() + " in " + previous.getFile() + " and " + path);
+                    try {
+                        yaml.load(path.toFile());
+                        config.setFileConfiguration(yaml);
+                        config.setFile(path.toFile());
+                        config.processConfigFields();
+                        if (config.getModelId().isEmpty()) throw new IllegalArgumentException("Missing model_id");
+                        PropRecipeConfig previous = candidate.putIfAbsent(config.getModelId(), config);
+                        if (previous != null) {
+                            if (startup) previous.disable();
+                            throw new IllegalArgumentException("Duplicate recipe model "
+                                    + config.getModelId() + " in " + previous.getFile() + " and " + path);
+                        }
+                    } catch (Exception invalid) {
+                        if (!startup) throw invalid;
+                        Logger.warn("Skipping invalid recipe " + path + ": " + invalid.getMessage());
+                    }
                 }
             }
         } catch (Exception failure) {
@@ -63,63 +95,108 @@ public class PropRecipeManager {
             if (previous != null) throw new IllegalArgumentException("Duplicate recipe model "
                     + config.getModelId() + " in " + previous.getFile() + " and " + config.getFile());
         }
-        Map<org.bukkit.NamespacedKey, Recipe> previous = new java.util.LinkedHashMap<>();
-        for (PropRecipeConfig config : loadedRecipes.values()) previous.put(config.recipeKey(), Bukkit.getRecipe(config.recipeKey()));
-        for (PropRecipeConfig config : candidate.values()) previous.putIfAbsent(config.recipeKey(), Bukkit.getRecipe(config.recipeKey()));
+        var catalog = FurnitureCatalog.prepare(models, content, candidate);
+        Map<NamespacedKey, Recipe> desired = new LinkedHashMap<>();
         try {
-            for (PropRecipeConfig config : loadedRecipes.values()) config.unregisterRecipe();
-            for (PropRecipeConfig config : candidate.values()) {
-                try {
-                    config.registerRecipe();
-                } catch (RuntimeException failure) {
-                    throw new IllegalStateException("Recipe " + config.getFile() + " for model "
-                            + config.getModelId() + " was rejected: " + failure.getMessage(), failure);
-                }
+            var bench = WorkbenchRecipe.build(content.bench());
+            if (bench != null) desired.put(WorkbenchRecipe.KEY, bench);
+        } catch (IllegalArgumentException ex) {
+            Logger.warn("Workbench recipe disabled. Check workbench.yml: " + ex.getMessage());
+        }
+        if (DefaultConfig.upgradingRecipes && !candidate.isEmpty() && DefaultConfig.registerCraftingRecipes)
+            Logger.info("Furniture now uses the workbench. Set registerShapedFurnitureRecipes: true in config.yml to also register legacy shapes.");
+        if (shapesEnabled()) for (var entry : catalog.values()) {
+            PropRecipeConfig config = candidate.get(entry.id());
+            if (config == null || !config.isEnabled()) continue;
+            if (entry.legacyShape()) desired.put(config.recipeKey(), config.shapeRecipe());
+            else Logger.warn("No vanilla recipe for " + entry.id() + ": restricted access, invalid shape or replacement cost.");
+        }
+        replaceRecipes(desired, candidate);
+        definitions = Map.copyOf(candidate);
+        loadedRecipes.clear();
+        candidate.forEach((id, config) -> {
+            if (config.isEnabled() && catalog.containsKey(id)) loadedRecipes.put(id, config);
+        });
+        FurnitureCatalog.publish(catalog);
+        active = true;
+        Logger.info("Loaded " + catalog.size() + " furniture entries and " + desired.size() + " crafting recipes.");
+    }
+
+    private static void replaceRecipes(Map<NamespacedKey, Recipe> desired, Map<String, PropRecipeConfig> next) {
+        // Spigot 26.3 cannot convert every vanilla brewing recipe through recipeIterator().
+        // Include removed definitions as well as newly installed files and known legacy keys.
+        var keys = new java.util.LinkedHashSet<>(desired.keySet());
+        keys.add(WorkbenchRecipe.KEY);
+        for (var recipes : List.of(definitions, next)) {
+            for (String id : recipes.keySet()) {
+                var key = NamespacedKey.fromString("prop_recipe_" + id, MetadataHandler.PLUGIN);
+                if (key != null && WorkbenchRecipe.owned(key)) keys.add(key);
             }
+        }
+        Map<NamespacedKey, Recipe> previous = new LinkedHashMap<>();
+        for (NamespacedKey key : keys) {
+            var registered = Bukkit.getRecipe(key);
+            if (registered != null) previous.put(key, registered);
+        }
+        try {
+            for (NamespacedKey key : previous.keySet())
+                if (!Bukkit.removeRecipe(key)) throw new IllegalStateException("Cannot remove recipe " + key);
+            desired.forEach((key, recipe) -> {
+                if (!Bukkit.addRecipe(recipe)) throw new IllegalStateException("Cannot add recipe " + key);
+            });
         } catch (RuntimeException failure) {
+            for (NamespacedKey key : desired.keySet())
+                try { Bukkit.removeRecipe(key); }
+                catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             previous.forEach((key, recipe) -> {
                 try {
-                    if (Bukkit.getRecipe(key) != null && !Bukkit.removeRecipe(key))
-                        throw new IllegalStateException("Cannot remove failed recipe " + key);
-                    if (recipe != null && !Bukkit.addRecipe(recipe))
+                    if (Bukkit.getRecipe(key) == null && !Bukkit.addRecipe(recipe))
                         throw new IllegalStateException("Cannot restore recipe " + key);
-                } catch (RuntimeException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+                } catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             });
             throw failure;
         }
-        loadedRecipes.clear();
-        loadedRecipes.putAll(candidate);
-        if (!loadedRecipes.isEmpty()) Logger.info("Loaded " + loadedRecipes.size() + " prop recipe(s).");
+    }
+
+    public static boolean shapesEnabled() {
+        return DefaultConfig.registerCraftingRecipes && DefaultConfig.registerShapedFurnitureRecipes;
     }
 
     public static void shutdown() {
-        for (PropRecipeConfig config : loadedRecipes.values()) {
-            config.unregisterRecipe();
+        suspend();
+        if (content != null) {
+            try { replaceRecipes(Map.of(), Map.of()); }
+            catch (RuntimeException failure) { Logger.warn("Could not remove FMM recipes: " + failure.getMessage()); }
         }
-        loadedRecipes.clear();
+        content = null;
+        models = List.of();
+        definitions = Map.of();
     }
 
     public static boolean addRecipe(PropRecipeConfig config) {
-        Recipe previous = null;
-        boolean registered = false;
+        if (!active || !shapesEnabled() || content == null) return false;
+        config.resolveModelId();
+        String id = config.getModelId();
+        PropRecipeConfig old = definitions.get(id);
+        if (old != null && (!old.isEnabled() || !old.getFile().equals(config.getFile()))) return false;
+        Map<String, PropRecipeConfig> previous = definitions;
+        Map<String, PropRecipeConfig> next = new LinkedHashMap<>(previous);
+        next.put(id, config);
         try {
-            config.resolveModelId();
-            previous = Bukkit.getRecipe(config.recipeKey());
-            config.registerRecipe();
-            registered = true;
-            ConfigurationEngine.fileSaverCustomValues(config.getFileConfiguration(), config.getFile());
-            loadedRecipes.put(config.getModelId(), config);
-            return true;
-        } catch (Exception e) {
-            if (registered) {
-                try {
-                    config.restoreRecipe(previous);
-                } catch (RuntimeException restorationFailure) {
-                    e.addSuppressed(restorationFailure);
-                    Logger.warn("Could not restore recipe for " + config.getModelId() + ": " + restorationFailure.getMessage());
-                }
+            if (old != null) {
+                for (String key : List.of("shopPrice", "shopEnabled"))
+                    if (old.getFileConfiguration().contains(key, true))
+                        config.getFileConfiguration().set(key, old.getFileConfiguration().get(key));
+                config.processConfigFields();
             }
-            Logger.warn("Failed to save/register recipe for " + config.getModelId() + ": " + e.getMessage());
+            var entry = FurnitureCatalog.prepare(models, content, next).get(id);
+            if (entry == null || !entry.legacyShape()) return false;
+            activateCatalog(next);
+            ConfigurationEngine.fileSaverCustomValues(config.getFileConfiguration(), config.getFile());
+            return true;
+        } catch (RuntimeException failure) {
+            if (definitions != previous) activateCatalog(previous);
+            Logger.warn("Failed to save recipe for " + id + ": " + failure.getMessage());
             return false;
         }
     }

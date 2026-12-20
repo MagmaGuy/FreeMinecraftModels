@@ -419,7 +419,9 @@ public class PropEntity extends StaticEntity {
         setRightClickCallback((player, entity) -> {
             if (isWithinPostSpawnGrace()) return;
             if (!PropScriptManager.onPropRightClick(this, player)) {
-                if (getMountPointManager() != null && getMountPointManager().hasMountPoints()) {
+                if (com.magmaguy.freeminecraftmodels.content.PlayerModel.BENCH.equals(getEntityID())) {
+                    com.magmaguy.freeminecraftmodels.workbench.WorkbenchStations.open(player, this);
+                } else if (getMountPointManager() != null && getMountPointManager().hasMountPoints()) {
                     getMountPointManager().tryMount(player);
                 }
             }

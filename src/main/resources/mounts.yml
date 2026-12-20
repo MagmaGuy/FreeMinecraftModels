@@ -1,0 +1,18 @@
+# Owners can override a pack or explicitly declare a loose model.
+# A player needs freeminecraftmodels.mounts and freeminecraftmodels.mount.<model>.
+# Set permissionDefault to false to require a grant for that model.
+cooldownSeconds: 5
+disabledWorlds: []
+mounts: []
+# Example list entries under mounts
+# - model: christmas_mount_premium
+#   permissionDefault: false
+# - model: oak_sled
+#   enabled: true
+#   name: "&fOak Sled"
+#   icon: OAK_BOAT
+#   scale: 1.0
+#   riding:
+#     speed: 0.3
+#     jump: 0.7
+#     seatHeight: 10

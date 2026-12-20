@@ -2,18 +2,15 @@ package com.magmaguy.freeminecraftmodels.config.recipes;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.config.BowStateDetector;
-import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
 import com.magmaguy.freeminecraftmodels.config.ShopConfig;
 import com.magmaguy.freeminecraftmodels.utils.ModelItemFactory;
 import com.magmaguy.magmacore.config.CustomConfigFields;
-import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
 
 import java.io.File;
@@ -63,7 +60,9 @@ public class PropRecipeConfig extends CustomConfigFields {
     @Override
     public void processConfigFields() {
         this.isEnabled = processBoolean("isEnabled", isEnabled, true, true);
-        this.modelId = processString("model_id", modelId, "", true);
+        String rawId = processString("model_id", modelId, "", true);
+        this.modelId = rawId == null || rawId.isBlank() ? ""
+                : com.magmaguy.freeminecraftmodels.utils.StringToResourcePackFilename.convert(rawId);
         this.shape = processStringList("shape", shape, new ArrayList<>(), true);
 
         // Ingredients are a map section — process manually since CustomConfigFields
@@ -73,7 +72,7 @@ public class PropRecipeConfig extends CustomConfigFields {
             for (String key : fileConfiguration.getConfigurationSection("ingredients").getKeys(false)) {
                 String materialName = fileConfiguration.getString("ingredients." + key);
                 Material mat = Material.matchMaterial(materialName != null ? materialName : "");
-                if (mat != null && !key.isEmpty()) {
+                if (mat != null && key.length() == 1) {
                     parsedIngredients.put(key.charAt(0), mat);
                 }
             }
@@ -84,53 +83,26 @@ public class PropRecipeConfig extends CustomConfigFields {
         this.shopPrice = processDouble("shopPrice", defaultPrice, defaultPrice, true);
     }
 
+    void disable() { isEnabled = false; }
+
     void resolveModelId() {
         String baseModelId = BowStateDetector.stripStateSuffix(modelId);
         if (!baseModelId.equals(modelId) && DisplayModelRegistry.hasDisplayModel(baseModelId)) modelId = baseModelId;
     }
 
-    public ShapedRecipe registerRecipe() {
-        if (modelId == null || modelId.isEmpty()) throw new IllegalArgumentException("Recipe model ID is missing");
-        NamespacedKey recipeKey = recipeKey();
-
+    ShapedRecipe shapeRecipe() {
         ItemStack output = ModelItemFactory.createModelItem(modelId, Material.PAPER);
-
-        ShapedRecipe recipe = new ShapedRecipe(recipeKey, output);
-        recipe.shape(shape.toArray(new String[0]));
+        ShapedRecipe recipe = new ShapedRecipe(recipeKey(), output);
+        recipe.shape(shape.toArray(String[]::new));
         for (Map.Entry<Character, Material> entry : parsedIngredients.entrySet()) {
-            recipe.setIngredient(entry.getKey(), entry.getValue());
-        }
-
-        // Clear any previous registration even when crafting is disabled, including
-        // recipes persisted into world data. The recipe
-        // object is still built and returned either way, because the shop and
-        // recipe menus render from it — purchase-only servers keep the catalog.
-        Recipe previous = Bukkit.getRecipe(recipeKey);
-        if (previous != null && !Bukkit.removeRecipe(recipeKey))
-            throw new IllegalStateException("Could not remove the previous recipe " + recipeKey);
-        try {
-            if (DefaultConfig.registerCraftingRecipes && !Bukkit.addRecipe(recipe))
-                throw new IllegalStateException("Server rejected recipe " + recipeKey);
-        } catch (RuntimeException failure) {
-            try {
-                restoreRecipe(previous);
-            } catch (RuntimeException restorationFailure) {
-                failure.addSuppressed(restorationFailure);
-                Logger.warn("Could not restore recipe " + recipeKey + ": " + restorationFailure.getMessage());
-            }
-            throw failure;
+            if (shape.stream().anyMatch(row -> row.indexOf(entry.getKey()) >= 0))
+                recipe.setIngredient(entry.getKey(), entry.getValue());
         }
         return recipe;
     }
 
     NamespacedKey recipeKey() {
         return new NamespacedKey(MetadataHandler.PLUGIN, "prop_recipe_" + modelId);
-    }
-
-    void restoreRecipe(Recipe previous) {
-        Bukkit.removeRecipe(recipeKey());
-        if (previous != null && !Bukkit.addRecipe(previous))
-            throw new IllegalStateException("Server rejected restoration of recipe " + recipeKey());
     }
 
     public List<String> getShapeList() {

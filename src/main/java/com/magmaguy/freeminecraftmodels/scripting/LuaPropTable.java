@@ -118,6 +118,8 @@ public final class LuaPropTable {
             String modelId = prop.getEntityID();
             // Remove the prop entity on the main thread
             Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
+                // Multiple players can finish a pickup in the same tick.
+                if (prop.isRemoved()) return;
                 prop.permanentlyRemove();
                 // Drop a placement item via the centralized factory
                 if (propLoc != null && propLoc.getWorld() != null) {
