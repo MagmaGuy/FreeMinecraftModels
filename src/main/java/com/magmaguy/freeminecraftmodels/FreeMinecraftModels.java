@@ -287,6 +287,12 @@ public final class FreeMinecraftModels extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new MountDismountListener(), this);
         Bukkit.getPluginManager().registerEvents(new DisguiseListeners(), this);
         NightbreakSetup.contribute(DefaultConfig::isSetupDone, ignored -> DefaultConfig.toggleSetupDone(true));
+        NightbreakSetup.notice("Model pack missing",
+                "The generated resource pack is missing. Players may see ordinary items instead of models. Reload FreeMinecraftModels to rebuild it.",
+                "Open model setup", player -> player.hasPermission("freeminecraftmodels.*")
+                        && !FMMPackage.getFmmPackages().isEmpty()
+                        && !new java.io.File(getDataFolder(), "output/FreeMinecraftModels.zip").isFile(),
+                player -> player.performCommand("fmm setup"));
 
         initializationContext.step("Magic Weapons");
         magicWeaponRuntime = new MagicWeaponRuntime(this);
