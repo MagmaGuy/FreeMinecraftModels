@@ -508,6 +508,7 @@ public final class PlayerMenu {
         record Ingredient(String name, List<Material> materials) {}
         Map<Ingredient, Integer> totals = new LinkedHashMap<>();
         String[] rows = recipe.getShape();
+        int top = WorkbenchRecipe.KEY.equals(recipe.getKey()) ? PropRecipeManager.workbenchTopMargin(rows) : 0;
         var choices = recipe.getChoiceMap();
         for (int y = 0; y < rows.length; y++) for (int x = 0; x < rows[y].length(); x++) {
             var choice = choices.get(rows[y].charAt(x));
@@ -520,7 +521,7 @@ public final class PlayerMenu {
                     : text("alternatives", "$number", materials.size());
             String[] lore = materials.size() == 1 || planks ? new String[0]
                     : materials.stream().map(m -> ModelItemFactory.formatModelName(m.name())).toArray(String[]::new);
-            view.button(19 + 9 * y + x, icon(type, name, lore), null);
+            view.button(19 + 9 * (top + y) + x, icon(type, name, lore), null);
             totals.merge(new Ingredient(name, materials), 1, Integer::sum);
         }
         return totals.entrySet().stream().map(e -> text("benchIngredient",

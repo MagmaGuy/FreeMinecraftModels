@@ -30,6 +30,16 @@ public class PropRecipeManager {
 
     public static boolean active() { return active; }
 
+    /** Minecraft trims empty outer rows. Keep the configured top margin in the workbench guide. */
+    public static int workbenchTopMargin(String[] registered) {
+        if (content == null) return 0;
+        List<String> shape = content.bench().getStringList("recipe.shape");
+        if (shape.size() <= registered.length || shape.getFirst().length() != registered[0].length()) return 0;
+        int top = 0;
+        while (top + registered.length < shape.size() && shape.get(top).isBlank()) top++;
+        return top;
+    }
+
     public static void suspend() {
         active = false;
         FurnitureCatalog.publish(Map.of());

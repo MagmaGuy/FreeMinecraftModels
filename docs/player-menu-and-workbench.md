@@ -63,9 +63,15 @@ With legacy shapes enabled, a furniture permission or replacement cost suppresse
 the old grid. An owner who supplies stations directly can set `recipe.enabled` to
 `false` in `workbench.yml` while keeping material crafting enabled.
 
-Make the bench at a vanilla crafting table. Fill the top row with iron ingots.
-Put a crafting table in the centre and fill the remaining five slots with planks
-of any wood. Place it across three clear blocks. FMM installs missing files under
+Make the bench at a vanilla crafting table. Leave the top row empty. In the middle
+row, put a smithing table on the left, a crafting table in the centre and a
+cartography table on the right. Fill the bottom row with three planks. You can
+mix wood types. Minecraft also accepts the same pattern in the top two rows.
+
+FMM updates the original development copy of `workbench.yml` only if the
+entire file is unchanged.
+
+Place the workbench across three clear blocks. FMM installs missing files under
 `models/fmm_default_workbench/`. It also updates exact copies of the unmarked
 development model, its inventory icon and its item settings. Edited files stay in place.
 

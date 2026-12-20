@@ -2,11 +2,12 @@
 # config.yml registerCraftingRecipes controls all material crafting.
 recipe:
   enabled: true
-  shape: ["III", "PTP", "PPP"]
+  shape: ["   ", "SCT", "PPP"]
   ingredients:
-    I: IRON_INGOT
+    S: SMITHING_TABLE
+    C: CRAFTING_TABLE
+    T: CARTOGRAPHY_TABLE
     P: "#minecraft:planks"
-    T: CRAFTING_TABLE
 
 # The first matching volume in cubic blocks wins. Omit maxVolume in the final tier.
 # Model costs and old recipe files take precedence over these defaults.
