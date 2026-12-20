@@ -339,6 +339,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 NightbreakSetup::open,
                 () -> new java.util.ArrayList<>(FMMPackage.getFmmPackages().values()),
                 ReloadCommand::reloadPlugin);
+        NightbreakSetup.contentReload(this, this::reloadImportedContent);
 
         initializationContext.step("Runtime Tasks");
         ModeledEntitiesClock.start();
