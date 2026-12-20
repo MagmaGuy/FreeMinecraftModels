@@ -32,7 +32,7 @@ import com.magmaguy.freeminecraftmodels.listeners.ArmorStandListener;
 import com.magmaguy.freeminecraftmodels.listeners.EntityTeleportEvent;
 import com.magmaguy.freeminecraftmodels.listeners.CraftifyListener;
 import com.magmaguy.freeminecraftmodels.listeners.DisguiseListeners;
-import com.magmaguy.freeminecraftmodels.listeners.FreeMinecraftModelsFirstTimeSetupWarner;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup;
 import com.magmaguy.freeminecraftmodels.listeners.ModelItemListener;
 import com.magmaguy.freeminecraftmodels.listeners.MountDismountListener;
 import com.magmaguy.freeminecraftmodels.magic.BundledMagicContent;
@@ -41,7 +41,6 @@ import com.magmaguy.freeminecraftmodels.magic.MagicWeaponRuntime;
 import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.freeminecraftmodels.scripting.PropInventoryListener;
 import com.magmaguy.freeminecraftmodels.scripting.PropScriptManager;
-import com.magmaguy.freeminecraftmodels.menus.FreeMinecraftModelsFirstTimeSetupMenu;
 import com.magmaguy.freeminecraftmodels.menus.FreeMinecraftModelsSetupMenu;
 import com.magmaguy.freeminecraftmodels.utils.ConfigurationLocation;
 import com.magmaguy.magmacore.MagmaCore;
@@ -287,7 +286,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new WorkbenchRecipe(), this);
         Bukkit.getPluginManager().registerEvents(new MountDismountListener(), this);
         Bukkit.getPluginManager().registerEvents(new DisguiseListeners(), this);
-        Bukkit.getPluginManager().registerEvents(new FreeMinecraftModelsFirstTimeSetupWarner(this), this);
+        NightbreakSetup.contribute(DefaultConfig::isSetupDone, ignored -> DefaultConfig.toggleSetupDone(true));
 
         initializationContext.step("Magic Weapons");
         magicWeaponRuntime = new MagicWeaponRuntime(this);
@@ -337,7 +336,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 manager,
                 NIGHTBREAK_PLUGIN_SPEC,
                 FreeMinecraftModelsSetupMenu::createMenu,
-                FreeMinecraftModelsFirstTimeSetupMenu::createMenu,
+                NightbreakSetup::open,
                 () -> new java.util.ArrayList<>(FMMPackage.getFmmPackages().values()),
                 ReloadCommand::reloadPlugin);
 
