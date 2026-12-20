@@ -1,8 +1,10 @@
 isEnabled: true
 name: "&6Furniture Workbench"
 lore:
+  - "&e&lPLACEHOLDER"
   - "&7Place on three clear blocks."
-  - "&7Use to make furniture. Punch to pick up."
+  - "&7Right-click to craft furniture."
+  - "&7Punch to pick up."
 voxelize: true
 solidify: true
 scripts: [pickupable.lua]

@@ -1,10 +1,12 @@
 package com.magmaguy.freeminecraftmodels.menus.player;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
+import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
 import com.magmaguy.freeminecraftmodels.config.PetsConfig;
 import com.magmaguy.freeminecraftmodels.config.ShopConfig;
 import com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager;
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
 import com.magmaguy.freeminecraftmodels.mounts.MountManager;
 import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
 import com.magmaguy.freeminecraftmodels.pets.PetManager;
@@ -142,8 +144,16 @@ public final class PlayerMenu {
         return false;
     }
 
-    private boolean hasBenchRecipe() {
-        return section == Section.FURNITURE && player.hasPermission(WorkbenchRecipe.USE) && WorkbenchRecipe.current() != null;
+    private boolean canUseWorkbench() {
+        return DefaultConfig.registerCraftingRecipes && PropRecipeManager.active()
+                && player.hasPermission(WorkbenchRecipe.USE) && WorkbenchRecipe.stationReady();
+    }
+
+    private ItemStack guideIcon() {
+        boolean recipe = WorkbenchRecipe.current() != null;
+        return modelIcon(PlayerModel.BENCH, Material.CRAFTING_TABLE, text("station"),
+                List.of(text("benchPurpose"), text(recipe ? "benchIntro" : "benchProvided"),
+                        text(recipe ? "gridHint" : "benchGuide")));
     }
 
     public static ItemStack icon(Material type, String title, String... lore) {
@@ -217,6 +227,14 @@ public final class PlayerMenu {
         return result;
     }
 
+    private void navigate(Section target) {
+        if (target != section && !hub()) return;
+        section = target;
+        query = filter = "";
+        page = 0;
+        list();
+    }
+
     private PagedMenu.View frame(boolean detail) {
         String title = switch (section) {
             case HOME -> section.label();
@@ -224,36 +242,35 @@ public final class PlayerMenu {
             case SHOP -> ShopConfig.getMenuTitle();
             default -> text("title", "$section", section.label());
         };
+        return frame(detail, title);
+    }
+
+    private PagedMenu.View frame(boolean detail, String title) {
         var view = pages.create(player, title);
+        boolean home = section == Section.HOME && !detail;
         List<Runnable> homeActions = new ArrayList<>();
         List<ItemStack> homeIcons = new ArrayList<>();
+        if (home && canUseWorkbench()) {
+            homeIcons.add(guideIcon());
+            homeActions.add(() -> workbenchGuide(this::list));
+        }
         for (Section target : Section.values()) {
             if (!hub() && target != section || !allowed(target)) continue;
             int count = target == section ? 0 : count(target);
-            boolean instructions = target == Section.FURNITURE && player.hasPermission(WorkbenchRecipe.USE)
-                    && WorkbenchRecipe.current() != null;
+            boolean instructions = target == Section.FURNITURE && canUseWorkbench();
             if (target != Section.HOME && target != section && count == 0 && !instructions) continue;
             String hint = target == section ? text("active") : target == Section.HOME ? text("back") : text("count", "$number", count);
             var button = icon(target.icon, target.label(), hint);
-            Runnable go = () -> {
-                if (target != section && !hub()) return;
-                section = target;
-                query = filter = "";
-                page = 0;
-                list();
-            };
+            Runnable go = () -> navigate(target);
             view.button(target.ordinal(), button, go);
-            if (section == Section.HOME && target != Section.HOME) {
+            if (home && target != Section.HOME) {
                 String action = text(target.name().toLowerCase(Locale.ROOT) + "Hint");
-                var tile = target == Section.FURNITURE && WorkbenchRecipe.stationReady()
-                        ? modelIcon(com.magmaguy.freeminecraftmodels.content.PlayerModel.BENCH, target.icon,
-                                target.label(), List.of(hint, action))
-                        : icon(target.icon, target.label(), hint, action);
-                homeIcons.add(tile);
+                homeIcons.add(icon(target == Section.FURNITURE ? Material.OAK_STAIRS : target.icon,
+                        target.label(), hint, action));
                 homeActions.add(go);
             }
         }
-        if (section == Section.HOME) {
+        if (home) {
             if (homeIcons.isEmpty()) view.button(22, icon(Material.BARRIER, text("empty")), null);
             for (int i = 0; i < homeIcons.size(); i++)
                 view.button(23 - homeIcons.size() + 2 * i, homeIcons.get(i), homeActions.get(i));
@@ -304,7 +321,8 @@ public final class PlayerMenu {
             view.button(22, icon(Material.BARRIER, message), null);
         }
         navigation(view, page, count, next -> { page = next; list(); });
-        if (hasBenchRecipe()) view.button(47, icon(Material.CRAFTING_TABLE, text("how")), () -> grid(null));
+        if (section == Section.FURNITURE && canUseWorkbench())
+            view.button(47, guideIcon(), () -> workbenchGuide(this::list));
         if (section == Section.MOUNTS && MountManager.active(player))
             view.button(47, icon(Material.LEAD, text("dismiss")), () -> { MountManager.dismiss(player); list(); });
         view.show();
@@ -422,8 +440,11 @@ public final class PlayerMenu {
             }
             if (lines.size() > 18) navigation(view, costPage, (lines.size() + 17) / 18, n -> furniture(entry, n));
             if (bench == null) {
-                view.button(38, icon(Material.CRAFTING_TABLE, text("needBench")),
-                        hasBenchRecipe() ? () -> grid(null) : null);
+                if (canUseWorkbench())
+                    view.button(38, icon(Material.CRAFTING_TABLE, text("needBench"), text("benchPurpose"),
+                            text(WorkbenchRecipe.current() == null ? "benchGuide" : "gridHint")),
+                            () -> workbenchGuide(() -> furniture(entry, costPage)));
+                else view.button(38, icon(Material.BARRIER, text("craftDisabled")), null);
             } else if (quote.enough()) {
                 view.button(38, icon(Material.LIME_CONCRETE, text("craft")), () -> {
                     CraftAction.confirm(player, bench, entry, quote);
@@ -441,36 +462,68 @@ public final class PlayerMenu {
         view.show();
     }
 
-    private void grid(FurnitureCatalog.Entry entry) {
-        if (!check()) return;
-        ShapedRecipe recipe;
-        if (entry == null) {
-            if (!hasBenchRecipe()) return;
-            recipe = WorkbenchRecipe.current();
-        } else {
-            if (!entry.craftable(player) || PropRecipeManager.getCraftableRecipe(entry.id()) == null) return;
-            NamespacedKey key = new NamespacedKey(MetadataHandler.PLUGIN, "prop_recipe_" + entry.id());
-            if (!(Bukkit.getRecipe(key) instanceof ShapedRecipe registered)) return;
-            recipe = registered;
+    private void workbenchGuide(Runnable back) {
+        if (!check() || !canUseWorkbench()) return;
+        ShapedRecipe recipe = WorkbenchRecipe.current();
+        var view = frame(true, text("title", "$section", text("station")));
+        if (recipe != null) {
+            List<String> lore = new ArrayList<>();
+            lore.add(text("table"));
+            lore.addAll(drawRecipe(view, recipe));
+            view.button(24, icon(Material.CRAFTING_TABLE, text("benchMake"), lore.toArray(String[]::new)), null);
         }
-        if (recipe == null) return;
+        List<String> use = new ArrayList<>();
+        if (recipe == null) use.add(text("benchProvided"));
+        use.add(text("benchRoom"));
+        use.add(text("benchOpen"));
+        view.button(recipe == null ? 20 : 33, modelIcon(PlayerModel.BENCH, Material.CRAFTING_TABLE,
+                text(recipe == null ? "station" : "benchPlace"), use), null);
+        List<String> build = new ArrayList<>();
+        build.add(text("benchPurpose"));
+        build.add(text("benchChoose"));
+        build.add(text("benchConfirm", "$craft", text("craft")));
+        boolean browse = allowed(Section.FURNITURE);
+        if (browse) build.add(text("benchPreview"));
+        view.button(recipe == null ? 24 : 42, icon(Material.OAK_STAIRS,
+                text(recipe == null ? "furniture" : "benchBuild"), build.toArray(String[]::new)),
+                browse ? () -> navigate(Section.FURNITURE) : null);
+        view.button(48, icon(Material.OAK_DOOR, text("back")), back);
+        view.show();
+    }
+
+    private void grid(FurnitureCatalog.Entry entry) {
+        if (!check() || !entry.craftable(player) || PropRecipeManager.getCraftableRecipe(entry.id()) == null) return;
+        NamespacedKey key = new NamespacedKey(MetadataHandler.PLUGIN, "prop_recipe_" + entry.id());
+        if (!(Bukkit.getRecipe(key) instanceof ShapedRecipe recipe)) return;
         var view = frame(true);
+        drawRecipe(view, recipe);
+        view.button(33, recipe.getResult(), null);
+        view.button(24, icon(Material.CRAFTING_TABLE, text("table")), null);
+        view.button(48, icon(Material.OAK_DOOR, text("back")), () -> furniture(entry, 0));
+        view.show();
+    }
+
+    private static List<String> drawRecipe(PagedMenu.View view, ShapedRecipe recipe) {
+        // Different tags can share the same translated label. Count the choices in each cell.
+        record Ingredient(String name, List<Material> materials) {}
+        Map<Ingredient, Integer> totals = new LinkedHashMap<>();
         String[] rows = recipe.getShape();
         var choices = recipe.getChoiceMap();
         for (int y = 0; y < rows.length; y++) for (int x = 0; x < rows[y].length(); x++) {
             var choice = choices.get(rows[y].charAt(x));
             if (!(choice instanceof RecipeChoice.MaterialChoice options)) continue;
-            Material type = options.getChoices().getFirst();
-            String name = options.getChoices().size() == 1 ? ModelItemFactory.formatModelName(type.name())
-                    : options.getChoices().stream().allMatch(Tag.PLANKS::isTagged) ? text("planks")
-                    : text("alternatives", "$number", options.getChoices().size());
-            String[] lore = options.getChoices().size() == 1 || name.equals(text("planks")) ? new String[0]
-                    : options.getChoices().stream().map(m -> ModelItemFactory.formatModelName(m.name())).toArray(String[]::new);
+            var materials = options.getChoices();
+            boolean planks = materials.size() > 1 && Tag.PLANKS.getValues().equals(Set.copyOf(materials));
+            Material type = planks ? Material.OAK_PLANKS : materials.getFirst();
+            String name = materials.size() == 1 ? ModelItemFactory.formatModelName(type.name())
+                    : planks ? text("planks")
+                    : text("alternatives", "$number", materials.size());
+            String[] lore = materials.size() == 1 || planks ? new String[0]
+                    : materials.stream().map(m -> ModelItemFactory.formatModelName(m.name())).toArray(String[]::new);
             view.button(19 + 9 * y + x, icon(type, name, lore), null);
+            totals.merge(new Ingredient(name, materials), 1, Integer::sum);
         }
-        view.button(33, recipe.getResult(), null);
-        view.button(24, icon(Material.CRAFTING_TABLE, text("table")), null);
-        if (entry != null) view.button(48, icon(Material.OAK_DOOR, text("back")), () -> furniture(entry, 0));
-        view.show();
+        return totals.entrySet().stream().map(e -> text("benchIngredient",
+                "$name", e.getKey().name(), "$amount", e.getValue())).toList();
     }
 }

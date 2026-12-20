@@ -1,6 +1,15 @@
 # Player menu and workbench
 
-Open `/fmm` or `/fmm menu`. Choose a section, then an entry. Use Search and type
+Open `/fmm` or `/fmm menu`. Choose **Furniture workbench** to see your server's
+crafting grid and ingredient counts. If the server supplies the workbench, the
+guide skips the recipe. Place the bench across three clear blocks and right-click
+it to browse furniture. Choose a piece, gather the listed materials and select
+**Craft one**. You can make every craftable piece here without arranging another grid.
+
+The current model has a yellow **PLACEHOLDER** sign on both long sides. The
+workbench works while the artwork is in progress.
+
+Choose a section, then an entry. Use Search and type
 `/fmm search chair` within 30 seconds. Search applies to the section you just left.
 Use Clear filters to return to the whole list. These chest menus use a left click or tap.
 
@@ -56,8 +65,9 @@ the old grid. An owner who supplies stations directly can set `recipe.enabled` t
 
 Make the bench at a vanilla crafting table. Fill the top row with iron ingots.
 Put a crafting table in the centre and fill the remaining five slots with planks
-of any wood. Place it across three clear blocks. The station model and placement
-settings install under `models/fmm_default_workbench/` if missing.
+of any wood. Place it across three clear blocks. FMM installs missing files under
+`models/fmm_default_workbench/`. It also updates exact copies of the unmarked
+development model, its inventory icon and its item settings. Edited files stay in place.
 
 ### Furniture and costs
 
