@@ -332,6 +332,7 @@ public class SkeletonWatchers {
             if (visible) {
                 newPlayers.add(player.getUniqueId());
                 if (!viewing) displayTo(player);
+                else if (modeledEntity instanceof PropEntity prop) prop.getPropBlockComponent().checkSession(player);
             }
         }
 
@@ -702,7 +703,7 @@ public class SkeletonWatchers {
                 com.magmaguy.freeminecraftmodels.thirdparty.BedrockDebugLog.log(
                         "SkeletonWatchers.scheduleBedrockInitialResync: FIRING hide+show now for "
                                 + p.getName());
-            hideFrom(uuid);
+            hideFrom(uuid, false);
             displayTo(p, false);
         }, 10L);
     }
@@ -726,6 +727,9 @@ public class SkeletonWatchers {
         if (modeledEntity != null) modeledEntity.getParticleComponent().hideFrom(uuid);
         skeleton.getBones().forEach(bone -> bone.hideFrom(uuid));
         if (releaseBody) releaseTrackedBody(uuid);
+        // A bone resync keeps the viewer and their collision. Never send air between hide and redisplay.
+        if (releaseBody && modeledEntity instanceof PropEntity propEntity)
+            propEntity.getPropBlockComponent().hide(uuid);
         // Hide the packet interaction entity (uses UUID, works even if player is offline)
         if (modeledEntity != null)
             modeledEntity.getHitboxComponent().hidePacketInteractionEntityFrom(uuid);
@@ -740,8 +744,6 @@ public class SkeletonWatchers {
                     player.hideEntity(MetadataHandler.PLUGIN, modeledEntity.getUnderlyingEntity())
             );
         }
-        if (modeledEntity instanceof PropEntity propEntity)
-            propEntity.showRealBlocksToPlayer(player);
     }
 
     public void sendPackets(Bone bone, AbstractPacketBundle abstractPacketBundle) {

@@ -4,7 +4,10 @@ Open `/fmm` or `/fmm menu`. Choose **Furniture workbench** to see your server's
 crafting grid and ingredient counts. If the server supplies the workbench, the
 guide skips the recipe. Place the bench across three clear blocks and right-click
 it to browse furniture. Choose a piece, gather the listed materials and select
-**Craft one**. You can make every craftable piece here without arranging another grid.
+**Craft one**. The spindle turns slowly while the bench is idle. After a successful
+craft the menu closes so you can watch the lathe speed up and the press descend.
+Right-click again to make another piece. If your materials changed or there is no
+room for the item, the menu stays open.
 
 The current model has a yellow **PLACEHOLDER** sign on both long sides. The
 workbench works while the artwork is in progress.
@@ -71,9 +74,14 @@ mix wood types. Minecraft also accepts the same pattern in the top two rows.
 FMM updates the original development copy of `workbench.yml` only if the
 entire file is unchanged.
 
-Place the workbench across three clear blocks. FMM installs missing files under
+The placed workbench uses three client-side barriers. FMM keeps them in place
+through block updates and chunk resends while the bench is visible, and restores
+the underlying blocks when it disappears. The world itself stays unchanged.
+
+FMM installs missing files under
 `models/fmm_default_workbench/`. It also updates exact copies of the unmarked
-development model, its inventory icon and its item settings. Edited files stay in place.
+development model, its inventory icon and its item settings, and the original
+lathe without an idle animation. Edited files stay in place.
 
 ### Furniture and costs
 

@@ -19,10 +19,11 @@ public final class BundledWorkbenchContent {
     private BundledWorkbenchContent() {}
 
     public static void install(JavaPlugin plugin) {
-        // Upgrade only untouched prototypes (424f4ed4 and 671d4a77). Match each file independently.
+        // Upgrade only untouched development models. Match each file independently.
         install(plugin, MODEL + ".bbmodel", Map.of(
                 68_998L, "d3145f9267edc22f806f003cc0c667158f1258cf13586597d0d7a30b35774b11",
-                69_869L, "b914041a7b609eb40afbac45d91b889ec0ab72a36d065442b16df7219ffbbd23"));
+                69_869L, "b914041a7b609eb40afbac45d91b889ec0ab72a36d065442b16df7219ffbbd23",
+                90_993L, "e922a039176ccbb9a81c0ae9f5e711af8f0ab327a628028072444c042a9fca28"));
         install(plugin, MODEL + ".json", Map.of(
                 34_899L, "ad6d8f292e33c3bae59da0df70bb83d4f7d5f7808d49adb27bc65acf960ddf54",
                 35_695L, "8c6c87ce746ec8912312be9a1cb775219ffe9e053765c163d6729fd2286312c3"));

@@ -1,6 +1,7 @@
 package com.magmaguy.freeminecraftmodels.customentity;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
+import com.magmaguy.easyminecraftgoals.internal.PacketBarriers;
 import com.magmaguy.freeminecraftmodels.api.ModeledEntityInteractEvent;
 import com.magmaguy.freeminecraftmodels.config.props.PropBlocks;
 import com.magmaguy.freeminecraftmodels.customentity.core.components.PropBlockComponent;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.world.EntitiesUnloadEvent;
@@ -436,9 +438,10 @@ public class PropEntity extends StaticEntity {
     }
 
     private void resendFakeBlocks(org.bukkit.entity.Player player) {
-        if (propBlockComponent.getPropBlocks().isEmpty()) return;
+        // The outbound packet hook keeps solidified barriers in place through the click itself.
+        if (solidify || propBlockComponent.getPropBlocks().isEmpty()) return;
         Bukkit.getScheduler().runTaskLater(MetadataHandler.PLUGIN, () -> {
-            if (isRemoved()) return;
+            if (isRemoved() || !getViewers().contains(player.getUniqueId())) return;
             propBlockComponent.showFakePropBlocksToPlayer(player);
         }, 1L);
     }
@@ -494,12 +497,12 @@ public class PropEntity extends StaticEntity {
         remove(false);
     }
 
-    public synchronized void remove(boolean showRealBlocks) {
+    public synchronized void remove(boolean notifyScripts) {
         if (isRemoved()) return;
         UUID underlyingUuid = underlyingEntity != null ? underlyingEntity.getUniqueId() : null;
         boolean removePersistentBackingEntity = persistent && isDying() && underlyingUuid != null;
 
-        if (showRealBlocks) PropScriptManager.onPropRemove(this);
+        if (notifyScripts) PropScriptManager.onPropRemove(this);
         else {
             if (underlyingEntity instanceof ArmorStand stand)
                 com.magmaguy.freeminecraftmodels.scripting.PropInventoryListener.closeAndUntrackAll(stand);
@@ -507,7 +510,8 @@ public class PropEntity extends StaticEntity {
         }
         LuaPropTable.invalidate(this);
         super.remove();
-        if (showRealBlocks) showRealBlocksToAllPlayers();
+        // Release collision on unload, reload and shutdown too, including a footprint across a chunk edge.
+        showRealBlocksToAllPlayers();
         if (underlyingUuid != null) propEntities.remove(underlyingUuid, this);
         // Non-persistent props: ModeledEntity.remove() already despawns the underlying
         // entity (thread-safely, via the primary thread when needed) — no duplicate
@@ -581,6 +585,11 @@ public class PropEntity extends StaticEntity {
     }
 
     public static class PropEntityEvents implements Listener {
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onWorldChange(PlayerChangedWorldEvent event) {
+            PacketBarriers.clearViewer(event.getPlayer().getUniqueId());
+        }
+
         @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onArmorStandInteract(PlayerInteractEntityEvent event) {
             // Older supported Bukkit versions give INTERACT_AT a separate

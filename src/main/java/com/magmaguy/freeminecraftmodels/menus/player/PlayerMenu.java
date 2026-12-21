@@ -447,8 +447,12 @@ public final class PlayerMenu {
                 else view.button(38, icon(Material.BARRIER, text("craftDisabled")), null);
             } else if (quote.enough()) {
                 view.button(38, icon(Material.LIME_CONCRETE, text("craft")), () -> {
-                    CraftAction.confirm(player, bench, entry, quote);
-                    if (view.current()) furniture(entry, costPage);
+                    boolean crafted = CraftAction.confirm(player, bench, entry, quote);
+                    if (crafted && bench.station().hasAnimation("craft")) {
+                        view.dismiss();
+                        // Layer the extra turns over the spinning lathe so the wheel never snaps back to zero.
+                        bench.station().playAnimation("craft", true, false);
+                    } else if (view.current()) furniture(entry, costPage);
                 });
             } else view.button(38, icon(Material.BARRIER, text("missing")), () -> furniture(entry, costPage));
             if (PropRecipeManager.getCraftableRecipe(entry.id()) != null)

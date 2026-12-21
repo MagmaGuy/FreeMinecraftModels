@@ -170,6 +170,10 @@ public class ModelItemListener implements Listener {
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     item.setAmount(item.getAmount() - 1);
                 }
+                // Establish collision before vanilla answers the placement click. The regular viewer
+                // pass can be four ticks away, long enough for the placing player to walk inside.
+                if (staticEntity.isSolidify() && !staticEntity.isRemoved())
+                    staticEntity.getSkeleton().getSkeletonWatchers().tickPrimaryThread();
             } else {
                 Logger.sendMessage(player, ChatColorConverter.convert("&cA prop of that model already exists on this block."));
             }

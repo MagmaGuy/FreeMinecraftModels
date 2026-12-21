@@ -14,25 +14,25 @@ public final class CraftAction {
     private static final Set<UUID> busy = new HashSet<>();
     private CraftAction() {}
 
-    public static void confirm(Player player, WorkbenchStations bench, FurnitureCatalog.Entry entry, MaterialCost.Quote quote) {
-        if (!busy.add(player.getUniqueId())) return;
+    public static boolean confirm(Player player, WorkbenchStations bench, FurnitureCatalog.Entry entry, MaterialCost.Quote quote) {
+        if (!busy.add(player.getUniqueId())) return false;
         try {
             if (bench == null || !bench.confirm(player) || !entry.craftable(player)) {
                 player.sendMessage(text("unavailable"));
-                return;
+                return false;
             }
             var inventory = player.getInventory();
             ItemStack[] before = snapshot(inventory.getStorageContents());
             var actual = entry.cost().quote(before);
             if (!actual.enough() || !actual.equals(quote)) {
                 player.sendMessage(text("changed"));
-                return;
+                return false;
             }
             var output = ModelItemFactory.createModelItem(entry.id(), Material.PAPER);
             ItemStack[] after = MaterialCost.delivery(before, actual, output);
             if (after == null) {
                 player.sendMessage(text("needSpace"));
-                return;
+                return false;
             }
             try {
                 inventory.setStorageContents(snapshot(after));
@@ -49,10 +49,10 @@ public final class CraftAction {
                     player.closeInventory();
                 }
                 player.sendMessage(text("craftError"));
-                return;
+                return false;
             }
             player.sendMessage(text("crafted", "$name", entry.name()));
-            if (bench.station().hasAnimation("craft")) bench.station().playAnimation("craft", false, false);
+            return true;
         } finally {
             busy.remove(player.getUniqueId());
         }
