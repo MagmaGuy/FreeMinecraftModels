@@ -226,7 +226,16 @@ public final class MountManager implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void teleport(PlayerTeleportEvent event) { dismiss(event.getPlayer()); }
+    public void teleport(PlayerTeleportEvent event) {
+        Ride ride = rides.get(event.getPlayer().getUniqueId());
+        if (ride == null) return;
+        // Spigot can report a rotation correction as a teleport inside addPassenger, particularly with Geyser.
+        Location from = event.getFrom(), to = event.getTo();
+        if (ride.boarding && ride.rider.getVehicle() == ride.horse
+                && event.getCause() == PlayerTeleportEvent.TeleportCause.UNKNOWN
+                && to != null && from.getWorld() == to.getWorld() && from.distanceSquared(to) == 0) return;
+        ride.end();
+    }
     @EventHandler public void quit(PlayerQuitEvent event) { dismiss(event.getPlayer()); }
     @EventHandler public void world(PlayerChangedWorldEvent event) { dismiss(event.getPlayer()); }
     @EventHandler public void death(PlayerDeathEvent event) { dismiss(event.getEntity()); }
