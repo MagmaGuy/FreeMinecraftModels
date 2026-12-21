@@ -754,10 +754,10 @@ public final class PlayerMenu {
         ShapedRecipe recipe = WorkbenchRecipe.current();
         if (recipe == null) { benchUse(back); return; }
         var panel = new PlayerPanel(this, Board.RECIPE, text("guide"));
-        panel.canvas.label(51, 0, 68, text("recipe"), ChatColor.GOLD)
+        panel.canvas.label(60, 0, 68, text("recipe"), ChatColor.GOLD)
                 .label(132, 0, 86, text("workbench"), ChatColor.GOLD)
                 .sprite(108, PlayerPanel.RESULT)
-                .label(51, 4, 68, text("atTable")).label(132, 4, 86, text("benchWidth"));
+                .label(60, 4, 68, text("atTable")).label(132, 4, 86, text("benchWidth"));
         panel.back(back);
         panel.action(4, 5, 5, 1, text("howToUse"), Material.BOOK, () -> benchUse(() -> workbenchGuide(back)));
         var view = panel.build();
