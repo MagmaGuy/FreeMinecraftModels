@@ -70,6 +70,14 @@ class FurniturePreviewsTest {
 
     @Test void dedicatedHomePicturesAreIsolatedFromInstalledModels() throws IOException {
         FurniturePreviews.installHomeArt(root);
+        // The serialized bytes, including nested key order, contribute to the client pack hash.
+        assertEquals("{\"oversized_in_gui\":true,\"model\":{\"type\":\"minecraft:model\","
+                        + "\"model\":\"freeminecraftmodels:preview/home/kiosk\"}}",
+                Files.readString(root.resolve("items/preview/home/kiosk.json")));
+        assertEquals("{\"parent\":\"minecraft:item/generated\",\"gui_light\":\"front\","
+                        + "\"textures\":{\"layer0\":\"freeminecraftmodels:item/preview/home/sleigh\"},"
+                        + "\"display\":{\"gui\":{\"scale\":[3,3,3],\"translation\":[9,0,0]}}}",
+                Files.readString(root.resolve("models/preview_pair/home/sleigh.json")));
         for (String name : List.of("kiosk", "sleigh")) {
             String id = "home/" + name;
             var image = ImageIO.read(root.resolve("textures/item/preview/" + id + ".png").toFile());

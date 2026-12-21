@@ -155,18 +155,29 @@ public final class FurniturePreviews {
     }
 
     private static void writeItem(Path root, String id, Size size) throws IOException {
-        String item = JSON.toJson(Map.of("oversized_in_gui", true,
-                "model", Map.of("type", "minecraft:model", "model", size.key(id))));
-        String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
-                "textures", Map.of("layer0", NAMESPACE + "item/preview/" + id), "display", Map.of("gui", Map.of(
-                        "scale", List.of(size.scale, size.scale, size.scale), "translation", List.of(size.x, size.y, 0)))));
+        // Map.of iteration order varies between JVMs. Keep identical packs byte-stable on restart.
+        var target = new JsonObject();
+        target.addProperty("type", "minecraft:model");
+        target.addProperty("model", size.key(id));
+        var item = new JsonObject();
+        item.addProperty("oversized_in_gui", true);
+        item.add("model", target);
+
+        var gui = new JsonObject();
+        gui.add("scale", JSON.toJsonTree(List.of(size.scale, size.scale, size.scale)));
+        gui.add("translation", JSON.toJsonTree(List.of(size.x, size.y, 0)));
+        var model = new JsonObject();
+        model.addProperty("parent", "minecraft:item/generated");
+        model.addProperty("gui_light", "front");
+        model.add("textures", JSON.toJsonTree(Map.of("layer0", NAMESPACE + "item/preview/" + id)));
+        model.add("display", JSON.toJsonTree(Map.of("gui", gui)));
         Path path = Path.of(size.folder, id + ".json");
         Path modelFile = root.resolve("models").resolve(path);
         Path itemFile = root.resolve("items").resolve(path);
         Files.createDirectories(modelFile.getParent());
         Files.createDirectories(itemFile.getParent());
-        Files.writeString(modelFile, model);
-        Files.writeString(itemFile, item);
+        Files.writeString(modelFile, JSON.toJson(model));
+        Files.writeString(itemFile, JSON.toJson(item));
     }
 
     private static Map<String, BufferedImage> textures(Path root, JsonObject refs) throws IOException {
