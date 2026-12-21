@@ -26,7 +26,17 @@ public final class FurnitureCatalog {
     public static void publish(Map<String, Entry> entries) { live = Map.copyOf(entries); }
 
     public record Entry(String id, String name, String pack, String category, String permission,
-                        MaterialCost cost, String source, boolean legacyShape, boolean sale, double price) {
+                        MaterialCost cost, String source, boolean legacyShape, double craftPrice, boolean sale, double price) {
+        public Entry {
+            if (!Double.isFinite(craftPrice) || craftPrice < 0) throw new IllegalArgumentException("Invalid craftPrice");
+            // Vanilla crafting and shift-clicks cannot settle a Vault payment.
+            if (craftPrice > 0) legacyShape = false;
+        }
+
+        public boolean requiresDetails() {
+            return craftPrice > 0 || cost != null && cost.lines().size() > 3;
+        }
+
         public boolean allowed(Player player) {
             return live.get(id) == this && (permission.isEmpty() || player.hasPermission(permission));
         }
@@ -50,7 +60,7 @@ public final class FurnitureCatalog {
             String id = model.id();
             if (MountRegistry.declared(id)) continue;
             try {
-                Entry entry = resolve(model, content.furniture().get(id), recipes.get(id), defaults);
+                Entry entry = resolve(model, content.furniture().get(id), recipes.get(id), defaults, content.bench());
                 if (entry != null) result.put(id, entry);
             } catch (IllegalArgumentException invalid) {
                 Logger.warn("Skipping furniture " + id + " at " + model.model().getSourceFile() + ": " + invalid.getMessage());
@@ -60,7 +70,7 @@ public final class FurnitureCatalog {
     }
 
     private static Entry resolve(PlayerModel model, ConfigurationSection owner, PropRecipeConfig legacy,
-                                 DefaultCosts defaults) {
+                                 DefaultCosts defaults, ConfigurationSection bench) {
         var yaml = model.settings() == null ? null : model.settings().getFileConfiguration();
         var fields = yaml == null ? null : yaml.getConfigurationSection("workbench");
         if (yaml != null && yaml.contains("workbench") && fields == null)
@@ -81,10 +91,14 @@ public final class FurnitureCatalog {
             permission = value.trim();
         }
 
+        var old = legacy == null ? null : legacy.getFileConfiguration();
+        double craftPrice = 0;
         MaterialCost cost = null;
-        String source = "workbench.yml";
+        String source = "craftPrice settings";
         boolean shape = false;
         try {
+            craftPrice = craftPrice(owner, fields, old, bench);
+            source = "workbench.yml";
             if (owner != null && owner.contains("cost")) {
                 source = "workbench_overrides.yml";
                 cost = MaterialCost.read(owner.get("cost"));
@@ -106,7 +120,6 @@ public final class FurnitureCatalog {
         boolean sale = false;
         double price = ShopConfig.defaultPrice;
         try {
-            var old = legacy == null ? null : legacy.getFileConfiguration();
             var flagSource = sourceFor("shopEnabled", owner, old, fields);
             var priceSource = sourceFor("shopPrice", owner, old, fields);
             if (priceSource != null) {
@@ -117,7 +130,18 @@ public final class FurnitureCatalog {
             sale = flag(flagSource, "shopEnabled", legacy != null && legacy.isEnabled());
             if (sale && price == 0) Logger.warn("Free furniture sale configured for " + id);
         } catch (IllegalArgumentException ex) { Logger.warn("Sale disabled for " + id + ": " + ex.getMessage()); }
-        return new Entry(id, ChatColorConverter.convert(name), model.packName(), category, permission, cost, source, shape, sale, price);
+        return new Entry(id, ChatColorConverter.convert(name), model.packName(), category, permission, cost, source, shape, craftPrice, sale, price);
+    }
+
+    // The fee and material list are independent. An explicit zero cancels an inherited fee.
+    static double craftPrice(ConfigurationSection owner, ConfigurationSection model,
+                             ConfigurationSection legacy, ConfigurationSection bench) {
+        var section = sourceFor("craftPrice", owner, model, legacy);
+        Object value = section != null ? section.get("craftPrice") : bench.get("defaultCraftPrice", 0);
+        if (!(value instanceof Number number) || !Double.isFinite(number.doubleValue()) || number.doubleValue() < 0)
+            throw new IllegalArgumentException("Expected a finite non-negative " +
+                    (section == null ? "defaultCraftPrice" : "craftPrice"));
+        return number.doubleValue();
     }
 
     private static ConfigurationSection sourceFor(String key, ConfigurationSection... sections) {

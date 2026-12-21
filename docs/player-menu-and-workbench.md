@@ -7,24 +7,26 @@ it to browse furniture. The placed bench displays 30 pieces at a time. Select a
 piece on the left to update the preview and material counts on the right. Red
 counts mean you need more of that ingredient. Hover over the ingredient to see
 your stock. Click the preview for full details, including any shop offer. A book
-in the action row opens a longer recipe before you can spend materials.
+in the action row opens a longer recipe. A gold ingot opens the bill for a paid
+recipe. Review the materials and Vault fee before selecting **Craft one**.
 
-The bottom row has furniture types, filters for pack or available materials,
-search and page controls. When a filter is active the first button clears it.
-Back from details keeps your place. The shop and the other player sections are
-available from `/fmm`.
+Use the bottom row to filter by furniture type or pack, search and change
+pages. When the catalog includes paid recipes, **Can craft now** checks both
+your materials and your Vault balance. If the economy is unavailable, the filter
+hides paid recipes. The first button clears an active filter. Going back from
+the details keeps your place.
 
-Select **Craft** to make one piece. The spindle turns slowly while the bench is idle. After a successful
-craft the menu closes so you can watch the lathe speed up and the press descend.
+The spindle turns slowly while the bench is idle. After a successful craft,
+the menu closes so you can watch the lathe speed up and the press descend.
 Right-click again to make another piece. If your materials changed or there is no
 room for the item, the menu stays open.
 
 The current model has a yellow **PLACEHOLDER** sign on both long sides. The
 workbench works while the artwork is in progress.
 
-Choose a section, then an entry. Use Search and type
-`/fmm search chair` within 30 seconds. Search applies to the section you just left.
-Use Clear filters to return to the whole list. These chest menus use a left click or tap.
+Choose a section and select **Search**. Enter a term such as `chair` in the
+dialog. If you see a chat prompt instead, use `/fmm search chair` within
+30 seconds. Select **Clear filters** to return to the whole list.
 
 - **Furniture** shows materials you have and what you still need. You can preview from
   anywhere. To spend materials, open the furniture workbench you placed in the world.
@@ -34,7 +36,7 @@ Use Clear filters to return to the whole list. These chest menus use a left clic
 - **Mounts** lets you ride a model your server has made available. Sneak to dismount.
   The mount disappears. Wait five seconds between successful summons by default.
 - **Shop** appears when the server offers furniture for sale through Vault. Buy spends
-  money. Craft one spends the materials shown in the preview.
+  money. Craft one spends the listed materials and any configured crafting fee.
 
 ## Server settings
 
@@ -72,9 +74,10 @@ modified stacks, armour and the offhand alone.
 | `true` | `true` | Also register eligible legacy shapes and allow the admin `/fmm craftify` editor. Saving consumes the grid. |
 | `false` | Either | Disable material crafting. The shop can still sell furniture. |
 
-With legacy shapes enabled, a furniture permission or replacement cost suppresses
-the old grid. An owner who supplies stations directly can set `recipe.enabled` to
-`false` in `workbench.yml` while keeping material crafting enabled.
+With legacy shapes enabled, a furniture permission, a positive crafting fee or a
+replacement cost suppresses the old grid. An owner who supplies stations
+directly can set `recipe.enabled` to `false` in `workbench.yml` while keeping
+material crafting enabled.
 
 Make the bench at a vanilla crafting table. Leave the top row empty. In the middle
 row, put a smithing table on the left, a crafting table in the centre and a
@@ -122,6 +125,7 @@ workbench:
   cost:
     "#minecraft:planks": 4
     WHITE_WOOL: 2
+  craftPrice: 12.5
   shopEnabled: true
   shopPrice: 75.0
 ```
@@ -145,6 +149,34 @@ models:
   - model: bfp_closet
     enabled: false
 ```
+
+### Vault crafting fees
+
+To charge 12.50 for each chair while keeping its usual ingredients, merge the
+following entry into the `models` list in `workbench_overrides.yml` and reload FMM.
+
+```yaml
+models:
+  - model: bfp_chair
+    craftPrice: 12.5
+```
+
+The fee is independent of `shopPrice` and works with the shop disabled. FMM
+checks these settings in order and uses the first one present.
+
+1. `craftPrice` on the owner override in `workbench_overrides.yml`.
+2. `workbench.craftPrice` in the YAML beside the model.
+3. Top-level `craftPrice` in the legacy `recipes/<model>.yml`.
+4. Top-level `defaultCraftPrice` in `workbench.yml`, which defaults to zero.
+
+Use a finite, non-negative number. Set `craftPrice: 0` to waive an inherited
+fee. An invalid fee disables crafting for that entry. A positive fee requires
+Vault and a registered economy provider. If either is unavailable, the player
+cannot craft that piece. Material-only recipes still work.
+
+Paid furniture is crafted at a placed workbench. FMM leaves its vanilla shape
+unregistered to prevent free crafting. The fee applies to each finished piece
+and leaves the recipe for building the station unchanged.
 
 ### Mounts
 

@@ -7,11 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.RegisteredServiceProvider;
 
-/**
- * Optional Vault integration for the furniture shop. The hook is initialized
- * once during plugin sync init; if anything required is missing the hook
- * silently disables itself and the rest of the shop refuses to register.
- */
+/** Optional Vault integration shared by the shop and independently priced workbench recipes. */
 public final class VaultEconomyHook {
 
     private static Economy economy = null;
@@ -28,23 +24,21 @@ public final class VaultEconomyHook {
         enabled = false;
         economy = null;
 
-        if (!ShopConfig.isEnabled()) return;
-
         if (!Bukkit.getPluginManager().isPluginEnabled("Vault")) {
-            Logger.warn("[FMM Shop] Shop is enabled but Vault is not installed; shop disabled.");
+            if (ShopConfig.isEnabled()) Logger.warn("[FMM Shop] Vault is not installed. Shop disabled.");
             return;
         }
 
         RegisteredServiceProvider<Economy> rsp =
                 Bukkit.getServicesManager().getRegistration(Economy.class);
         if (rsp == null) {
-            Logger.warn("[FMM Shop] Shop is enabled but no economy provider is registered with Vault; shop disabled.");
+            if (ShopConfig.isEnabled()) Logger.warn("[FMM Shop] No Vault economy provider is registered. Shop disabled.");
             return;
         }
 
         economy = rsp.getProvider();
         enabled = true;
-        Logger.info("[FMM Shop] Initialized with economy provider: " + economy.getName());
+        Logger.info("[FMM] Initialized with Vault economy provider: " + economy.getName());
     }
 
     public static boolean isEnabled() {
@@ -61,12 +55,26 @@ public final class VaultEconomyHook {
         return economy.withdrawPlayer(player, amount).transactionSuccess();
     }
 
-    static boolean refund(Player player, double amount) {
+    /** A missing or malfunctioning provider is distinct from a zero balance. */
+    public static double craftBalance(Player player) {
+        if (!enabled) return Double.NaN;
+        try {
+            if (!economy.isEnabled() || Bukkit.getServicesManager().load(Economy.class) != economy)
+                return Double.NaN;
+            double balance = economy.getBalance(player);
+            return Double.isFinite(balance) ? balance : Double.NaN;
+        } catch (RuntimeException failure) {
+            Logger.warn("[FMM] Unable to check crafting balance: " + failure.getMessage());
+            return Double.NaN;
+        }
+    }
+
+    public static boolean refund(Player player, double amount) {
         if (!enabled) return false;
         try {
             if (economy.depositPlayer(player, amount).transactionSuccess()) return true;
         } catch (RuntimeException failure) {
-            Logger.warn("[FMM Shop] Refund provider failed: " + failure.getMessage());
+            Logger.warn("[FMM] Refund provider failed: " + failure.getMessage());
         }
         // Do not permit further charges after a failed compensation. Reload rebinds
         // the provider once the administrator has reconciled the reported payment.
@@ -74,15 +82,22 @@ public final class VaultEconomyHook {
         return false;
     }
 
-    static void disableUnresolvedPurchase(Player player, double chargedAmount, String detail) {
+    public static void disableUnresolvedPurchase(Player player, double chargedAmount, String detail) {
         enabled = false;
-        Logger.warn("[FMM Shop] Disabled after unresolved purchase. Player " + player.getUniqueId()
+        Logger.warn("[FMM] Payments suspended after unresolved transaction. Player " + player.getUniqueId()
                 + ", amount requiring review: " + chargedAmount + ". " + detail
                 + ". Reconcile this before reloading.");
     }
 
     public static String formatAmount(double amount) {
-        if (!enabled) return String.valueOf(amount);
-        return economy.format(amount);
+        if (enabled) {
+            try {
+                String formatted = economy.format(amount);
+                if (formatted != null && !formatted.isBlank()) return formatted;
+            } catch (RuntimeException ignored) {
+                // A formatting error must not hide a cost or interrupt a completed transfer.
+            }
+        }
+        return String.valueOf(amount);
     }
 }

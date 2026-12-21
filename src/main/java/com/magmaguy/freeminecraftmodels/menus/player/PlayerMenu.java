@@ -211,7 +211,7 @@ public final class PlayerMenu extends MenuHost {
         };
     }
 
-    private List<Choice> choices(Section target, MaterialCost.Stock stock) {
+    private List<Choice> choices(Section target, CraftStock stock) {
         List<Choice> result = new ArrayList<>();
         if (!allowed(target)) return result;
         switch (target) {
@@ -388,7 +388,7 @@ public final class PlayerMenu extends MenuHost {
         }
         if (section == Section.HOME) { home(); return; }
         var stock = section == Section.FURNITURE
-                ? new MaterialCost.Stock(player.getInventory().getStorageContents()) : null;
+                ? new CraftStock(player) : null;
         List<Choice> entries = choices(section, stock);
         var filters = new LinkedHashMap<String, String>();
         filters.put("", text("all"));
@@ -396,7 +396,10 @@ public final class PlayerMenu extends MenuHost {
             filters.put("withYou", text("withYou"));
             filters.put("rideable", text("rideable"));
         }
-        if (section == Section.FURNITURE) filters.put("affordable", text("affordable"));
+        if (section == Section.FURNITURE) {
+            boolean fees = entries.stream().anyMatch(c -> FurnitureCatalog.get(c.id).craftPrice() > 0);
+            filters.put("affordable", text(fees ? "craftReady" : "affordable"));
+        }
         entries.stream().map(Choice::pack).filter(pack -> !pack.isBlank()).distinct().sorted()
                 .forEach(pack -> filters.put("pack:" + pack, groupName("packFilter", pack)));
         boolean shelf = section == Section.SHOP || section == Section.FURNITURE;
@@ -459,7 +462,7 @@ public final class PlayerMenu extends MenuHost {
                 : icon(section.icon, message, lore), message, hint);
     }
 
-    private void chooseFilter(Map<String, String> labels, List<Choice> entries, MaterialCost.Stock stock) {
+    private void chooseFilter(Map<String, String> labels, List<Choice> entries, CraftStock stock) {
         if (!check()) return;
         var counts = new HashMap<String, Integer>();
         var art = new HashMap<String, Supplier<ItemStack>>();
@@ -513,7 +516,7 @@ public final class PlayerMenu extends MenuHost {
         return panel;
     }
 
-    private PlayerPanel shelf(List<Choice> visible, MaterialCost.Stock stock) {
+    private PlayerPanel shelf(List<Choice> visible, CraftStock stock) {
         var entries = visible.stream().map(choice -> FurnitureCatalog.get(choice.id)).toList();
         return ShopPanel.shelf(this, entries, stock, selection, !filter.isEmpty() || !query.isEmpty(), id -> {
             selection = id;
@@ -533,7 +536,7 @@ public final class PlayerMenu extends MenuHost {
         });
     }
 
-    private boolean matches(Choice choice, MaterialCost.Stock stock, String filter) {
+    private boolean matches(Choice choice, CraftStock stock, String filter) {
         if (filter.startsWith("type:")) return choice.keywords.equals(filter.substring(5));
         if (filter.startsWith("pack:")) return choice.pack.equals(filter.substring(5));
         if (filter.equals("rideable") || filter.equals("withYou")) {
@@ -543,7 +546,7 @@ public final class PlayerMenu extends MenuHost {
         }
         if (filter.equals("affordable")) {
             var entry = FurnitureCatalog.get(choice.id);
-            return entry != null && entry.craftable(player) && entry.cost().quote(stock).enough();
+            return entry != null && entry.craftable(player) && stock.ready(entry);
         }
         return true;
     }
@@ -661,13 +664,14 @@ public final class PlayerMenu extends MenuHost {
                 + text("line", "$name", ingredient(line), "$have", have, "$need", line.amount());
     }
 
-    ItemStack furnitureIcon(FurnitureCatalog.Entry entry, MaterialCost.Stock stock) {
+    ItemStack furnitureIcon(FurnitureCatalog.Entry entry, CraftStock stock) {
         List<String> lore = new ArrayList<>();
         if (!entry.pack().isBlank()) lore.add(entry.pack());
         if (entry.craftable(player)) {
-            var quote = entry.cost().quote(stock);
+            var quote = stock.quote(entry);
             var lines = entry.cost().lines();
             for (int i = 0; i < Math.min(5, lines.size()); i++) lore.add(progress(lines.get(i), quote.have().get(i)));
+            if (entry.craftPrice() > 0) lore.add(CraftStock.fee(entry));
             if (player.hasPermission("freeminecraftmodels.admin")) lore.add(text("source", "$source", entry.source()));
         }
         if (entry.buyable(player)) lore.add(ShopConfig.getPriceLoreFormat().replace("{price}", VaultEconomyHook.formatAmount(entry.price())));
@@ -693,13 +697,17 @@ public final class PlayerMenu extends MenuHost {
             confirmPurchase(entry, this::list);
             return;
         }
-        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var stock = new CraftStock(player);
         var panel = new PlayerPanel(this, Board.MATERIALS, WorkbenchTitle.shortName(entry));
         panel.button(10, panel.art(furnitureIcon(entry, stock), entry.id(), Size.STANDARD), null);
-        panel.canvas.caption(42, 51, WorkbenchTitle.shortName(entry))
-                .label(123, 0, 100, text("materials"), ChatColor.GOLD);
+        panel.canvas.caption(42, 51, WorkbenchTitle.shortName(entry));
+        boolean paid = entry.craftPrice() > 0;
+        String fee = paid ? CraftStock.fee(entry) : "";
+        boolean priceShown = !paid || panel.skin && panel.canvas.tryCaption(123, 0, 104, fee, ChatColor.GOLD);
+        if (!paid) panel.canvas.label(123, 0, 100, text("materials"), ChatColor.GOLD);
+        else if (!priceShown) panel.button(5, icon(Material.GOLD_INGOT, fee), null);
         panel.nav(45, MenuNavigationIcon.BACK, text("back"), this::list);
-        var quote = entry.cost().quote(stock);
+        var quote = stock.quote(entry);
         var lines = entry.cost().lines();
         int start = 18 * costPage;
         for (int i = start; i < Math.min(lines.size(), start + 18); i++) {
@@ -737,14 +745,14 @@ public final class PlayerMenu extends MenuHost {
                     () -> workbenchGuide(() -> furniture(entry, costPage)));
         else if (bench == null)
             panel.button(38, icon(Material.CRAFTING_TABLE, text("craftDisabled")), null);
-        else if (!quote.enough())
-            panel.action(0, 4, 4, 1, text("missingShort"), Material.RED_CONCRETE, () -> furniture(entry, costPage));
-        else panel.canvas.label(51, 4, 69, text("craft"), ChatColor.GREEN);
+        else if (!quote.enough() || !stock.canPay(entry))
+            panel.action(0, 4, 4, 1, stock.state(entry, quote), Material.RED_CONCRETE, () -> furniture(entry, costPage));
+        else if (priceShown) panel.canvas.label(51, 4, 69, text("craft"), ChatColor.GREEN);
         if (PropRecipeManager.getCraftableRecipe(entry.id()) != null)
             panel.button(40, icon(Material.KNOWLEDGE_BOOK, text("shape")), () -> grid(entry, costPage));
         if (!sale && bench == null) {
-            panel.canvas.label(141, 4, 68, text(quote.enough() ? "readyNow" : "missingShort"),
-                    quote.enough() ? ChatColor.GREEN : ChatColor.RED);
+            panel.canvas.label(141, 4, 68, stock.state(entry, quote),
+                    quote.enough() && stock.canPay(entry) ? ChatColor.GREEN : ChatColor.RED);
         }
         if (sale) {
             String price = VaultEconomyHook.formatAmount(entry.price());
@@ -754,9 +762,11 @@ public final class PlayerMenu extends MenuHost {
             panel.region(5, 4, 4, 1, 42, offer, () -> confirmPurchase(entry, () -> furniture(entry, costPage)));
         }
         var view = panel.build();
-        if (bench != null && quote.enough())
-            view.region(0, 4, 4, 1, 38, panel.skin ? null : icon(Material.LIME_CONCRETE, text("craft")),
-                    () -> craft(view, entry, quote, () -> furniture(entry, costPage)));
+        if (bench != null && quote.enough() && stock.canPay(entry)) {
+            Runnable craft = () -> craft(view, entry, quote, () -> furniture(entry, costPage));
+            if (!priceShown) view.button(38, icon(Material.LIME_CONCRETE, text("craft"), fee), craft);
+            else view.region(0, 4, 4, 1, 38, panel.skin ? null : icon(Material.LIME_CONCRETE, text("craft")), craft);
+        }
         show(view);
     }
 

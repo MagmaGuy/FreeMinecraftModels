@@ -9,6 +9,11 @@ recipe:
     T: CARTOGRAPHY_TABLE
     P: "#minecraft:planks"
 
+# Optional Vault fee per furniture craft, in addition to materials.
+# Set craftPrice on a model, legacy recipe or owner override to customize it.
+# Positive fees require the furniture workbench, even when legacy shapes are enabled.
+defaultCraftPrice: 0
+
 # The first matching volume in cubic blocks wins. Omit maxVolume in the final tier.
 # Model costs and old recipe files take precedence over these defaults.
 defaultCosts:

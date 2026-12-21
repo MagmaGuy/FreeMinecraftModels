@@ -1,10 +1,13 @@
 # One override per model. Replace the whole cost, or edit just a single setting.
 # Use enabled: true for loose furniture or enabled: false to withdraw an entry.
+# craftPrice charges Vault per workbench craft in addition to the materials.
+# Omit to inherit, or set to 0 for materials only. Shop prices are independent.
 models: []
 # - model: bfp_chair
 #   permission: server.furniture.chair
 #   cost:
 #     "#minecraft:planks": 6
 #     WHITE_WOOL: 1
+#   craftPrice: 12.5
 #   shopEnabled: true
 #   shopPrice: 75.0

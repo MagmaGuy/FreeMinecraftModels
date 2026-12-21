@@ -179,6 +179,8 @@ public final class ModelMenuHelper {
             if (furniture.cost() != null && DefaultConfig.registerCraftingRecipes) {
                 for (var line : furniture.cost().lines())
                     lore.add(text("split", "$amount", line.amount(), "$name", line.name()));
+                if (furniture.craftPrice() > 0) lore.add(text("craftFee", "$price",
+                        com.magmaguy.freeminecraftmodels.shop.VaultEconomyHook.formatAmount(furniture.craftPrice())));
                 lore.add(text("source", "$source", furniture.source()));
                 if (!furniture.permission().isBlank()) lore.add("&8" + furniture.permission());
             } else lore.add(text("craftDisabled"));

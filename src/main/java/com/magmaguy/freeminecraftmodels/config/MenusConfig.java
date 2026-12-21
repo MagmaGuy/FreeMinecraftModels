@@ -155,6 +155,16 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "changed", "&eYour materials changed. Check the cost again.");
         label(loaded, "needSpace", "&cMake space in your inventory first.");
         label(loaded, "crafted", "&aCrafted $name.");
+        label(loaded, "craftFee", "&6Fee  $price");
+        label(loaded, "craftPaid", "&aCrafted $name for $price.");
+        label(loaded, "craftFunds", "&cYou need $price to craft this piece.");
+        label(loaded, "craftEconomy", "&cCrafting payments are unavailable.");
+        label(loaded, "craftRejected", "&cPayment declined. Nothing was crafted.");
+        label(loaded, "craftRefund", "&eCrafting cancelled. Your $price was refunded.");
+        label(loaded, "craftReview", "&cPayment needs review. Please contact an administrator.");
+        label(loaded, "needFunds", "Need funds");
+        label(loaded, "noEconomy", "No economy");
+        label(loaded, "craftReady", "Can craft now");
         label(loaded, "craftError", "&cCrafting failed. Please contact an administrator.");
         label(loaded, "benchSpace", "&cThis workbench needs three clear, loaded blocks.");
         label(loaded, "refunded", "&cDelivery failed. The undelivered amount was refunded.");
@@ -178,7 +188,7 @@ public final class MenusConfig extends ConfigurationFile {
                 "all", "rideable", "affordable", "filters", "typeFilter", "packFilter", "resultsEmpty", "tryAgain", "tryFilters",
                 "emptyPets", "emptyMounts", "emptyFurniture", "emptyShop", "emptyHome", "emptyAdmin", "nothingYet",
                 "openGuide", "inspect", "materials", "buyOnly", "readyNow", "missingShort", "adminModels", "adminItems",
-                "adminPacks", "adminFolders", "adminOther").stream()
+                "adminPacks", "adminFolders", "adminOther", "craftFee", "craftReady", "needFunds", "noEconomy").stream()
                 .allMatch(key -> MenuCanvas.fits(text(key), Integer.MAX_VALUE));
     }
 

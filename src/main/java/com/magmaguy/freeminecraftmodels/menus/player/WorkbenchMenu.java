@@ -50,19 +50,19 @@ final class WorkbenchMenu {
         useModels = packAllowed && NightbreakSetupIcons.hasUsableResourcePack();
         boolean skin = useModels && !BedrockChecker.isBedrock(player)
                 && !VersionChecker.serverVersionOlderThan(21, 6);
-        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var stock = new CraftStock(player);
         var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player)).sorted(ORDER).toList();
         var results = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
                 .filter(e -> pack.isEmpty() || pack.equals(e.pack()))
                 .filter(e -> matchesQuery(e, query))
-                .filter(e -> !readyOnly || e.cost().quote(stock).enough()).toList();
+                .filter(e -> !readyOnly || stock.ready(e)).toList();
         int pages = Math.max(1, (results.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         page = Math.min(page, pages - 1);
         var shelf = results.subList(page * PAGE_SIZE, Math.min(results.size(), (page + 1) * PAGE_SIZE));
         Entry selected = shelf.stream().filter(e -> e.id().equals(selectedId)).findFirst()
                 .orElse(shelf.isEmpty() ? null : shelf.getFirst());
         selectedId = selected == null ? null : selected.id();
-        var quote = selected == null ? null : selected.cost().quote(stock);
+        var quote = selected == null ? null : stock.quote(selected);
         String title = skin ? WorkbenchTitle.build(selected, selected == null ? -1 : shelf.indexOf(selected), quote, page, pages)
                 : text("title", "$section", text("furniture"));
 
@@ -75,7 +75,8 @@ final class WorkbenchMenu {
         } else view = owner.create(title, 6);
         for (int i = 0; i < shelf.size(); i++) {
             var entry = shelf.get(i);
-            ItemStack item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), List.of(text("preview")));
+            List<String> lore = entry.craftPrice() > 0 ? List.of(CraftStock.fee(entry), text("preview")) : List.of(text("preview"));
+            ItemStack item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), lore);
             view.button(i / COLUMNS * 9 + i % COLUMNS, item, () -> {
                 selectedId = entry.id();
                 owner.list();
@@ -91,7 +92,7 @@ final class WorkbenchMenu {
             owner.clearStationSearch();
         });
         else if (!available.isEmpty()) view.button(45, MenuNavigationIcon.TYPES.item(text("types")), () -> types(available));
-        String active = readyOnly ? text("affordable") : !pack.isEmpty() ? pack : !type.isEmpty() ? type : text("all");
+        String active = readyOnly ? readyLabel(available) : !pack.isEmpty() ? pack : !type.isEmpty() ? type : text("all");
         view.button(46, MenuNavigationIcon.FILTER.item(text("filter", "$filter", active)), () -> filters(available));
         view.button(47, MenuNavigationIcon.SEARCH.item(text("search"),
                 query.isEmpty() ? text("searchHint") : text("query", "$query", query)), owner::prompt);
@@ -117,7 +118,7 @@ final class WorkbenchMenu {
     }
 
     private void detail(PagedMenu.View view, Entry entry, MaterialCost.Quote quote,
-                        MaterialCost.Stock stock, boolean skin) {
+                        CraftStock stock, boolean skin) {
         Runnable inspect = () -> owner.furniture(entry, 0);
         var preview = owner.furnitureIcon(entry, stock);
         if (skin && DisplayModelRegistry.hasPreview(entry.id())) {
@@ -138,10 +139,12 @@ final class WorkbenchMenu {
             view.button(slot, ingredient, inspect);
             view.button(slot - 9, null, inspect);
         }
-        // Never debit ingredients that don't fit on this screen without showing the full bill.
-        if (lines.size() > 3) {
-            for (int slot = 51; slot <= 53; slot++)
-                view.button(slot, slot == 52 ? icon(Material.BOOK, text("moreMaterials", "$number", lines.size())) : null, inspect);
+        // A paid craft must show the full bill before a click can withdraw money.
+        if (entry.requiresDetails()) {
+            var details = entry.craftPrice() > 0
+                    ? icon(Material.GOLD_INGOT, CraftStock.fee(entry), text("details"))
+                    : icon(Material.BOOK, text("moreMaterials", "$number", lines.size()));
+            view.region(6, 5, 3, 1, 52, details, inspect);
             return;
         }
         Runnable action = quote.enough() ? () -> owner.craft(view, entry, quote, owner::list) : owner::list;
@@ -171,8 +174,12 @@ final class WorkbenchMenu {
         MenuPanel.picker(owner, text("types"), options, MenuHost.navigation(), owner::list);
     }
 
+    private static String readyLabel(List<Entry> entries) {
+        return text(entries.stream().anyMatch(entry -> entry.craftPrice() > 0) ? "craftReady" : "affordable");
+    }
+
     private void filters(List<Entry> available) {
-        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var stock = new CraftStock(player);
         var options = new ArrayList<MenuPanel.Option>();
         var candidates = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
                 .filter(e -> matchesQuery(e, lastQuery)).toList();
@@ -182,9 +189,9 @@ final class WorkbenchMenu {
             readyOnly = false;
             refresh();
         }));
-        int ready = (int) candidates.stream().filter(e -> e.cost().quote(stock).enough()).count();
-        options.add(new MenuPanel.Option(text("affordable"), ready, readyOnly,
-                () -> icon(Material.CRAFTING_TABLE, text("affordable")), () -> {
+        int ready = (int) candidates.stream().filter(e -> stock.ready(e)).count();
+        options.add(new MenuPanel.Option(readyLabel(available), ready, readyOnly,
+                () -> icon(Material.CRAFTING_TABLE, readyLabel(available)), () -> {
             readyOnly = true;
             pack = "";
             refresh();

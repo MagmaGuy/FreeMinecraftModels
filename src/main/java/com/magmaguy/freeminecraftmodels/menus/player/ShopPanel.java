@@ -3,7 +3,6 @@ package com.magmaguy.freeminecraftmodels.menus.player;
 import com.magmaguy.freeminecraftmodels.config.ShopConfig;
 import com.magmaguy.freeminecraftmodels.shop.VaultEconomyHook;
 import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog.Entry;
-import com.magmaguy.freeminecraftmodels.workbench.MaterialCost;
 import com.magmaguy.freeminecraftmodels.workbench.FurniturePreviews.Size;
 import com.magmaguy.magmacore.menus.MenuCanvas;
 import org.bukkit.ChatColor;
@@ -21,7 +20,7 @@ import static com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu.modelIcon
 final class ShopPanel {
     private ShopPanel() {}
 
-    static PlayerPanel shelf(PlayerMenu owner, List<Entry> visible, MaterialCost.Stock stock,
+    static PlayerPanel shelf(PlayerMenu owner, List<Entry> visible, CraftStock stock,
                              String selection, boolean filtered,
                              Consumer<String> select, Consumer<Entry> inspect) {
         boolean catalog = stock != null;
@@ -42,8 +41,9 @@ final class ShopPanel {
         ItemStack item;
         if (catalog) {
             item = owner.furnitureIcon(entry, stock);
-            String state = !entry.craftable(owner.player) ? "buyOnly" : entry.cost().quote(stock).enough() ? "readyNow" : "missingShort";
-            panel.canvas.label(center, 4, limit, text(state), ChatColor.GOLD);
+            String state = entry.craftable(owner.player) ? stock.state(entry, stock.quote(entry)) : text("buyOnly");
+            if (!panel.canvas.tryCaption(center, 4, limit, state, ChatColor.GOLD))
+                panel.canvas.label(center, 4, limit, state, ChatColor.GOLD);
         } else {
             String price = VaultEconomyHook.formatAmount(entry.price());
             if (!panel.canvas.tryCaption(center, 4, limit, price, ChatColor.GOLD))

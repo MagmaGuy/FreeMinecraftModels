@@ -16,7 +16,7 @@ final class WorkbenchTitle {
         var t = new WorkbenchTitle();
         t.stamp(0, '\uec10', 192);
         if (selected >= 0) t.stamp(15 + 18 * (selected % 6), (char) (0xec13 + selected / 6), 18);
-        if (quote == null || entry.cost().lines().size() > 3) t.stamp(123, '\uec12', 54);
+        if (quote == null || entry.requiresDetails()) t.stamp(123, '\uec12', 54);
         else if (!quote.enough()) t.stamp(123, '\uec11', 54);
         if (quote != null) {
             var lines = entry.cost().lines();

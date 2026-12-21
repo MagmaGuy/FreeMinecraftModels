@@ -119,6 +119,7 @@ public class PropRecipeManager {
             PropRecipeConfig config = candidate.get(entry.id());
             if (config == null || !config.isEnabled()) continue;
             if (entry.legacyShape()) desired.put(config.recipeKey(), config.shapeRecipe());
+            else if (entry.craftPrice() > 0) Logger.info("Paid recipe " + entry.id() + " requires a furniture workbench.");
             else Logger.warn("No vanilla recipe for " + entry.id() + ": restricted access, invalid shape or replacement cost.");
         }
         replaceRecipes(desired, candidate);
@@ -194,7 +195,7 @@ public class PropRecipeManager {
         next.put(id, config);
         try {
             if (old != null) {
-                for (String key : List.of("shopPrice", "shopEnabled"))
+                for (String key : List.of("shopPrice", "shopEnabled", "craftPrice"))
                     if (old.getFileConfiguration().contains(key, true))
                         config.getFileConfiguration().set(key, old.getFileConfiguration().get(key));
                 config.processConfigFields();
