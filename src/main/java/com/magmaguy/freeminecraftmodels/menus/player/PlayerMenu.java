@@ -15,6 +15,7 @@ import com.magmaguy.freeminecraftmodels.shop.ShopMenu;
 import com.magmaguy.freeminecraftmodels.shop.VaultEconomyHook;
 import com.magmaguy.freeminecraftmodels.utils.ModelItemFactory;
 import com.magmaguy.freeminecraftmodels.workbench.*;
+import com.magmaguy.magmacore.menus.MenuNavigationIcon;
 import com.magmaguy.magmacore.menus.PagedMenu;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -275,9 +276,9 @@ public final class PlayerMenu {
             for (int i = 0; i < homeIcons.size(); i++)
                 view.button(23 - homeIcons.size() + 2 * i, homeIcons.get(i), homeActions.get(i));
         }
-        if (detail) view.button(48, icon(Material.OAK_DOOR, text("back")), this::list);
+        if (detail) view.button(48, MenuNavigationIcon.BACK.item(text("back")), this::list);
         else if (section != Section.HOME && hub())
-            view.button(48, icon(Material.OAK_DOOR, text("back")), () -> open(player, Section.HOME));
+            view.button(48, MenuNavigationIcon.BACK.item(text("back")), () -> open(player, Section.HOME));
         if (bench != null) atBench.put(player.getUniqueId(), new Viewer(this, view));
         return view;
     }
@@ -299,16 +300,16 @@ public final class PlayerMenu {
         if (!filters.contains(filter)) filter = "";
         if (filters.size() > 1) {
             String label = filter.startsWith("pack:") ? filter.substring(5) : text(filter.isEmpty() ? "all" : filter);
-            view.button(7, icon(Material.HOPPER, text("filter", "$filter", label)), () -> {
+            view.button(7, MenuNavigationIcon.FILTER.item(text("filter", "$filter", label)), () -> {
                 filter = filters.get((filters.indexOf(filter) + 1) % filters.size());
                 page = 0;
                 list();
             });
         }
-        view.button(8, icon(Material.SPYGLASS, text("search"),
+        view.button(8, MenuNavigationIcon.SEARCH.item(text("search"),
                 query.isEmpty() ? text("searchHint") : text("query", "$query", query)), this::prompt);
         if (!query.isEmpty() || !filter.isEmpty())
-            view.button(50, icon(Material.MILK_BUCKET, text("clear")), () -> { query = filter = ""; page = 0; list(); });
+            view.button(50, MenuNavigationIcon.CLEAR.item(text("clear")), () -> { query = filter = ""; page = 0; list(); });
         entries.removeIf(choice -> !matches(choice, stock));
         entries.sort(Comparator.comparing((Choice c) -> normalize(c.pack())).thenComparing(c -> normalize(c.label()))
                 .thenComparing(Choice::id));
@@ -345,9 +346,9 @@ public final class PlayerMenu {
     }
 
     private static void navigation(PagedMenu.View view, int index, int count, java.util.function.IntConsumer change) {
-        if (index > 0) view.button(45, icon(Material.ARROW, text("prev")), () -> change.accept(index - 1));
+        if (index > 0) view.button(45, MenuNavigationIcon.PREVIOUS.item(text("prev")), () -> change.accept(index - 1));
         view.button(49, icon(Material.PAPER, text("page", "$pages", count, "$page", index + 1)), null);
-        if (index + 1 < count) view.button(53, icon(Material.ARROW, text("next")), () -> change.accept(index + 1));
+        if (index + 1 < count) view.button(53, MenuNavigationIcon.NEXT.item(text("next")), () -> change.accept(index + 1));
     }
 
     private void prompt() {
@@ -491,7 +492,7 @@ public final class PlayerMenu {
         view.button(recipe == null ? 24 : 42, icon(Material.OAK_STAIRS,
                 text(recipe == null ? "furniture" : "benchBuild"), build.toArray(String[]::new)),
                 browse ? () -> navigate(Section.FURNITURE) : null);
-        view.button(48, icon(Material.OAK_DOOR, text("back")), back);
+        view.button(48, MenuNavigationIcon.BACK.item(text("back")), back);
         view.show();
     }
 
@@ -503,7 +504,7 @@ public final class PlayerMenu {
         drawRecipe(view, recipe);
         view.button(33, recipe.getResult(), null);
         view.button(24, icon(Material.CRAFTING_TABLE, text("table")), null);
-        view.button(48, icon(Material.OAK_DOOR, text("back")), () -> furniture(entry, 0));
+        view.button(48, MenuNavigationIcon.BACK.item(text("back")), () -> furniture(entry, 0));
         view.show();
     }
 
