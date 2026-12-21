@@ -43,6 +43,9 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "prompt", "&eSearch within 30 seconds with /fmm search <words>");
         label(loaded, "expired", "&cOpen Search again and use up to 64 characters.");
         label(loaded, "filter", "&bFilter   &f$filter");
+        label(loaded, "types", "&eFurniture types");
+        label(loaded, "preview", "&eSelect to preview");
+        label(loaded, "moreMaterials", "&eShow all $number materials");
         label(loaded, "all", "All");
         label(loaded, "rideable", "Rideable");
         label(loaded, "affordable", "Materials ready");

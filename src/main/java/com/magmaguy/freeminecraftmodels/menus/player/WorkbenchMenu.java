@@ -1,0 +1,209 @@
+package com.magmaguy.freeminecraftmodels.menus.player;
+
+import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
+import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
+import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog;
+import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog.Entry;
+import com.magmaguy.freeminecraftmodels.workbench.FurniturePreviews;
+import com.magmaguy.freeminecraftmodels.workbench.MaterialCost;
+import com.magmaguy.magmacore.menus.MenuNavigationIcon;
+import com.magmaguy.magmacore.menus.NightbreakSetupIcons;
+import com.magmaguy.magmacore.menus.PagedMenu;
+import com.magmaguy.magmacore.util.VersionChecker;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+
+import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
+import static com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu.*;
+
+/** Session for a placed lathe. The shelf, bill and confirmation all belong to one inventory. */
+final class WorkbenchMenu {
+    private static final int COLUMNS = 6, PAGE_SIZE = COLUMNS * 5;
+    private static final Comparator<Entry> ORDER = Comparator.comparing((Entry e) -> normalize(e.pack()))
+            .thenComparing(e -> normalize(e.name())).thenComparing(Entry::id);
+
+    private final PlayerMenu owner;
+    private final Player player;
+    private String selectedId, type = "", pack = "", lastQuery = "";
+    private boolean readyOnly;
+    private boolean useModels;
+    private int page;
+
+    WorkbenchMenu(PlayerMenu owner, Player player) {
+        this.owner = owner;
+        this.player = player;
+    }
+
+    void draw(String query, boolean packAllowed) {
+        if (!query.equals(lastQuery)) {
+            lastQuery = query;
+            resetPage();
+        }
+        useModels = packAllowed && NightbreakSetupIcons.hasUsableResourcePack();
+        boolean skin = useModels && !BedrockChecker.isBedrock(player)
+                && !VersionChecker.serverVersionOlderThan(21, 6);
+        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player)).sorted(ORDER).toList();
+        var results = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
+                .filter(e -> pack.isEmpty() || pack.equals(e.pack()))
+                .filter(e -> query.isEmpty() || normalize(e.id() + " " + e.name() + " " + e.pack() + " "
+                        + e.category()).contains(query))
+                .filter(e -> !readyOnly || e.cost().quote(stock).enough()).toList();
+        int pages = Math.max(1, (results.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        page = Math.min(page, pages - 1);
+        var shelf = results.subList(page * PAGE_SIZE, Math.min(results.size(), (page + 1) * PAGE_SIZE));
+        Entry selected = shelf.stream().filter(e -> e.id().equals(selectedId)).findFirst()
+                .orElse(shelf.isEmpty() ? null : shelf.getFirst());
+        selectedId = selected == null ? null : selected.id();
+        var quote = selected == null ? null : selected.cost().quote(stock);
+        String title = skin ? WorkbenchTitle.build(selected, selected == null ? -1 : shelf.indexOf(selected), quote, page, pages)
+                : text("title", "$section", text("furniture"));
+        var view = owner.stationView(title);
+        boolean filtered = readyOnly || !pack.isEmpty() || !type.isEmpty() || !query.isEmpty();
+        for (int i = 0; i < shelf.size(); i++) {
+            var entry = shelf.get(i);
+            ItemStack item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), List.of(text("preview")));
+            view.button(i / COLUMNS * 9 + i % COLUMNS, item, () -> {
+                selectedId = entry.id();
+                owner.list();
+            });
+        }
+        if (selected == null) view.button(20, icon(Material.BARRIER, text(filtered ? "noMatches" : "empty")), null);
+        else detail(view, selected, quote, stock, skin);
+
+        if (filtered) view.button(45, MenuNavigationIcon.CLEAR.item(text("clear")), () -> {
+            type = pack = "";
+            readyOnly = false;
+            resetPage();
+            owner.clearStationSearch();
+        });
+        else view.button(45, MenuNavigationIcon.TYPES.item(text("types")), () -> types(available));
+        String active = readyOnly ? text("affordable") : !pack.isEmpty() ? pack : !type.isEmpty() ? type : text("all");
+        view.button(46, MenuNavigationIcon.FILTER.item(text("filter", "$filter", active)), () -> filters(available));
+        view.button(47, MenuNavigationIcon.SEARCH.item(text("search"),
+                query.isEmpty() ? text("searchHint") : text("query", "$query", query)), owner::prompt);
+        if (page > 0) view.button(48, MenuNavigationIcon.PREVIOUS.item(text("prev")), () -> turn(-1));
+        if (!skin)
+            view.button(49, icon(Material.PAPER, text("page", "$pages", pages, "$page", page + 1)), null);
+        if (page + 1 < pages) view.button(50, MenuNavigationIcon.NEXT.item(text("next")), () -> turn(1));
+        show(view);
+    }
+
+    private void show(PagedMenu.View view) {
+        // A declined pack must leave usable vanilla buttons, including in the picker screens.
+        if (!useModels && !VersionChecker.serverVersionOlderThan(21, 4)) {
+            for (ItemStack item : view.getInventory().getContents()) {
+                if (item == null || !item.hasItemMeta()) continue;
+                var meta = item.getItemMeta();
+                if (!meta.hasItemModel()) continue;
+                meta.setItemModel(null);
+                item.setItemMeta(meta);
+            }
+        }
+        view.show();
+    }
+
+    private void detail(PagedMenu.View view, Entry entry, MaterialCost.Quote quote,
+                        MaterialCost.Stock stock, boolean skin) {
+        Runnable inspect = () -> owner.furniture(entry, 0);
+        var preview = owner.furnitureIcon(entry, stock);
+        if (skin && DisplayModelRegistry.hasPreview(entry.id())) {
+            var meta = preview.getItemMeta();
+            meta.setItemModel(NamespacedKey.fromString(FurniturePreviews.key(entry.id())));
+            preview.setItemMeta(meta);
+        }
+        for (int row = 0; row < 3; row++) for (int col = 6; col < 9; col++) {
+            int slot = row * 9 + col;
+            view.button(slot, slot == 16 ? preview : null, inspect);
+        }
+        var lines = entry.cost().lines();
+        for (int i = 0; i < Math.min(3, lines.size()); i++) {
+            int slot = WorkbenchTitle.materialSlot(i, lines.size());
+            var line = lines.get(i);
+            var ingredient = icon(line.icon(), progress(line, quote.have().get(i)), text("details"));
+            if (!skin) ingredient.setAmount(Math.min(64, line.amount()));
+            view.button(slot, ingredient, inspect);
+            view.button(slot - 9, null, inspect);
+        }
+        // Never debit ingredients that don't fit on this screen without showing the full bill.
+        if (lines.size() > 3) {
+            for (int slot = 51; slot <= 53; slot++)
+                view.button(slot, slot == 52 ? icon(Material.BOOK, text("moreMaterials", "$number", lines.size())) : null, inspect);
+            return;
+        }
+        Runnable action = quote.enough() ? () -> owner.craft(view, entry, quote, owner::list) : owner::list;
+        ItemStack button = icon(quote.enough() ? Material.LIME_CONCRETE : Material.BARRIER,
+                text(quote.enough() ? "craft" : "missing"));
+        if (skin && quote.enough()) NightbreakSetupIcons.applyItemModel(button, NightbreakSetupIcons.MODEL_CHECKMARK);
+        for (int slot = 51; slot <= 53; slot++) {
+            boolean show = skin ? slot == 51 && quote.enough() : slot == 52;
+            view.button(slot, show ? button : null, action);
+        }
+    }
+
+    // Loose models and older packs may have no category. Keep them accessible by name.
+    private static String category(Entry entry) {
+        return entry.category().isBlank() ? entry.name() : entry.category();
+    }
+
+    private record Option(ItemStack icon, Runnable select) {}
+
+    private void types(List<Entry> available) {
+        var options = new ArrayList<Option>();
+        var seen = new HashSet<String>();
+        for (var entry : available) {
+            String name = category(entry);
+            if (!seen.add(name)) continue;
+            options.add(new Option(modelIcon(entry.id(), Material.OAK_STAIRS, name, List.of()), () -> type = name));
+        }
+        chooser(text("types"), options, 0);
+    }
+
+    private void filters(List<Entry> available) {
+        var options = new ArrayList<Option>();
+        options.add(new Option(MenuNavigationIcon.CLEAR.item(text("all")), () -> {
+            pack = type = "";
+            readyOnly = false;
+        }));
+        options.add(new Option(icon(Material.CRAFTING_TABLE, text("affordable")), () -> {
+            readyOnly = true;
+            pack = "";
+        }));
+        available.stream().map(Entry::pack).filter(name -> !name.isBlank()).distinct().forEach(name ->
+                options.add(new Option(icon(Material.CHEST, name), () -> {
+                    pack = name;
+                    readyOnly = false;
+                })));
+        chooser(text("filter", "$filter", ""), options, 0);
+    }
+
+    private void chooser(String title, List<Option> options, int index) {
+        var view = owner.stationView(title);
+        view.entries(options, index, (slot, option) -> view.button(slot, option.icon(), () -> {
+            option.select().run();
+            resetPage();
+            owner.list();
+        }));
+        navigation(view, index, PagedMenu.pages(options.size()), next -> chooser(title, options, next));
+        view.button(48, MenuNavigationIcon.BACK.item(text("back")), owner::list);
+        show(view);
+    }
+
+    private void resetPage() {
+        page = 0;
+        selectedId = null;
+    }
+
+    private void turn(int by) {
+        page += by;
+        selectedId = null;
+        owner.list();
+    }
+}

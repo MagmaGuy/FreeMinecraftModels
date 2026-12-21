@@ -1,0 +1,107 @@
+package com.magmaguy.freeminecraftmodels.workbench;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.magmaguy.freeminecraftmodels.MetadataHandler;
+import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
+import com.magmaguy.freeminecraftmodels.config.PlayerContent;
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.magmacore.util.Logger;
+import org.bukkit.configuration.ConfigurationSection;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Preview assets belong only to the generated pack. Never alter the held or placed model. */
+public final class FurniturePreviews {
+    private static final Gson JSON = new Gson();
+    private static final String NAMESPACE = "freeminecraftmodels:";
+
+    private FurniturePreviews() {}
+
+    public static String key(String id) { return NAMESPACE + "preview/" + id; }
+
+    public static void generate(PlayerContent settings, Set<String> recipes) {
+        if (settings == null) return;
+        Path root = MetadataHandler.PLUGIN.getDataFolder().toPath().resolve("output/FreeMinecraftModels/assets/freeminecraftmodels");
+        for (var model : PlayerModel.candidates()) {
+            String id = model.id();
+            var owner = settings.furniture().get(id);
+            var fields = model.settings() == null ? null : model.settings().getFileConfiguration().getConfigurationSection("workbench");
+            boolean included = recipes.contains(id) || model.pack() != null && model.pack().isWorkbench();
+            if (fields != null) included = fields.getBoolean("enabled", included);
+            if (!(owner == null ? included : owner.getBoolean("enabled", included))) continue;
+            try {
+                Path source = model.model().getSourceFile().toPath();
+                String file = source.getFileName().toString();
+                Path custom = source.resolveSibling(file.substring(0, file.lastIndexOf('.')) + ".preview.png");
+                if (!Files.isRegularFile(custom) && !DisplayModelRegistry.hasDisplayModel(id)) continue;
+                write(root, id, custom, angle(owner, fields, "yaw"), angle(owner, fields, "pitch"));
+                DisplayModelRegistry.registerPreview(id);
+            } catch (IOException | RuntimeException error) {
+                Logger.warn("Using the regular furniture icon for " + id + ": " + error.getMessage());
+            }
+        }
+    }
+
+    private static Double angle(ConfigurationSection owner, ConfigurationSection fields, String axis) {
+        String key = "preview." + axis;
+        var section = owner != null && owner.contains(key) ? owner : fields;
+        if (section == null || !section.contains(key)) return null;
+        if (!(section.get(key) instanceof Number value) || !Double.isFinite(value.doubleValue()))
+            throw new IllegalArgumentException("Invalid " + key);
+        return value.doubleValue();
+    }
+
+    static void write(Path root, String id, Path custom, Double yaw, Double pitch) throws IOException {
+        if (!id.matches("[a-z0-9._-]+")) throw new IOException("Invalid preview id");
+        BufferedImage image;
+        if (Files.isRegularFile(custom)) {
+            image = ImageIO.read(custom.toFile());
+            if (image == null || image.getWidth() != FurnitureRenderer.SIZE || image.getHeight() != FurnitureRenderer.SIZE)
+                throw new IOException("Expected a 128x128 preview PNG");
+        } else {
+            Path display = root.resolve("models/display/" + id + ".json");
+            var model = JsonParser.parseString(Files.readString(display)).getAsJsonObject();
+            if (!model.has("elements") || !model.has("textures")) throw new IOException("No cuboid display model");
+            image = FurnitureRenderer.render(model, textures(root, model.getAsJsonObject("textures")), yaw, pitch);
+        }
+        // A 16-pixel item at 3x scale leaves three GUI pixels around it inside three 18-pixel cells.
+        String texture = NAMESPACE + "item/preview/" + id;
+        String item = JSON.toJson(Map.of("oversized_in_gui", true,
+                "model", Map.of("type", "minecraft:model", "model", key(id))));
+        String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
+                "textures", Map.of("layer0", texture), "display", Map.of("gui", Map.of("scale", List.of(3, 3, 3)))));
+        Path png = Files.createDirectories(root.resolve("textures/item/preview")).resolve(id + ".png");
+        if (!ImageIO.write(image, "png", png.toFile())) throw new IOException("No PNG writer");
+        Files.writeString(Files.createDirectories(root.resolve("models/preview")).resolve(id + ".json"), model);
+        Files.writeString(Files.createDirectories(root.resolve("items/preview")).resolve(id + ".json"), item);
+    }
+
+    private static Map<String, BufferedImage> textures(Path root, JsonObject refs) throws IOException {
+        var images = new HashMap<String, BufferedImage>();
+        var loaded = new HashMap<String, BufferedImage>();
+        Path textures = root.resolve("textures/entity");
+        for (String key : refs.keySet()) {
+            String ref = refs.get(key).getAsString();
+            var seen = new HashSet<String>();
+            while (ref.startsWith("#") && seen.add(ref) && refs.has(ref.substring(1)))
+                ref = refs.get(ref.substring(1)).getAsString();
+            if (!ref.startsWith(NAMESPACE + "entity/")) continue;
+            Path path = textures.resolve(ref.substring((NAMESPACE + "entity/").length()) + ".png").normalize();
+            if (!path.startsWith(textures) || !Files.isRegularFile(path)) continue;
+            if (!loaded.containsKey(ref)) loaded.put(ref, ImageIO.read(path.toFile()));
+            images.put("#" + key, loaded.get(ref));
+        }
+        return images;
+    }
+}

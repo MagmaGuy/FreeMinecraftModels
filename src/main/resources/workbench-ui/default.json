@@ -1,0 +1,115 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uec00": 1,
+        "\uec08": -1,
+        "\uec01": 2,
+        "\uec09": -2,
+        "\uec02": 4,
+        "\uec0a": -4,
+        "\uec03": 8,
+        "\uec0b": -8,
+        "\uec04": 16,
+        "\uec0c": -16,
+        "\uec05": 32,
+        "\uec0d": -32,
+        "\uec06": 64,
+        "\uec0e": -64,
+        "\uec07": 128,
+        "\uec0f": -128
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/frame.png",
+      "height": 153,
+      "ascent": 27,
+      "chars": [
+        "\uec10"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/missing.png",
+      "height": 18,
+      "ascent": -94,
+      "chars": [
+        "\uec11"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/empty.png",
+      "height": 18,
+      "ascent": -94,
+      "chars": [
+        "\uec12"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/selected.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        "\uec13"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/selected.png",
+      "height": 18,
+      "ascent": -22,
+      "chars": [
+        "\uec14"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/selected.png",
+      "height": 18,
+      "ascent": -40,
+      "chars": [
+        "\uec15"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/selected.png",
+      "height": 18,
+      "ascent": -58,
+      "chars": [
+        "\uec16"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/selected.png",
+      "height": 18,
+      "ascent": -76,
+      "chars": [
+        "\uec17"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/digits.png",
+      "height": 5,
+      "ascent": -70,
+      "chars": [
+        "\uec20\uec21\uec22\uec23\uec24\uec25\uec26\uec27\uec28\uec29\uec2a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "freeminecraftmodels:gui/workbench/digits.png",
+      "height": 5,
+      "ascent": -101,
+      "chars": [
+        "\uec30\uec31\uec32\uec33\uec34\uec35\uec36\uec37\uec38\uec39\uec3a"
+      ]
+    }
+  ]
+}

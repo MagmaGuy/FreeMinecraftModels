@@ -37,6 +37,11 @@ public class OutputFolder {
         generateFileFromResources("pack.mcmeta", baseDirectory + File.separatorChar + "FreeMinecraftModels" + File.separatorChar + "pack.mcmeta");
         generateFileFromResources("pack.png", baseDirectory + File.separatorChar + "FreeMinecraftModels" + File.separatorChar + "pack.png");
         generateFileFromResources("blocks.json", baseDirectory + File.separatorChar + "FreeMinecraftModels" + File.separatorChar + "assets" + File.separatorChar + "minecraft" + File.separatorChar + "atlases" + File.separatorChar + "blocks.json");
+        var assets = mainFolder.toPath().resolve("FreeMinecraftModels/assets");
+        generateFileFromResources("workbench-ui/default.json", assets.resolve("minecraft/font/default.json").toString());
+        for (String name : java.util.List.of("frame", "selected", "missing", "empty", "digits"))
+            generateFileFromResources("workbench-ui/" + name + ".png",
+                    assets.resolve("freeminecraftmodels/textures/gui/workbench/" + name + ".png").toString());
     }
 
     public static void zipResourcePack() {

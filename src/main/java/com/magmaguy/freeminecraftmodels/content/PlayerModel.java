@@ -21,16 +21,6 @@ public record PlayerModel(String id, FileModelConverter model, ContentPackageCon
     public static final String BENCH = "fmm_workbench";
 
     public static List<PlayerModel> loaded() {
-        File root = canonical(ModelsFolder.resolveModelsFolder());
-        Map<Path, ContentPackageConfigFields> owners = new HashMap<>();
-        Set<Path> ambiguous = new HashSet<>();
-        for (var pack : FMMPackage.getFmmPackages().values()) {
-            var fields = pack.getContentPackageConfigFields();
-            for (File file : NightbreakFileUtils.collectRootEntries(root, fields.getFolderName(), fields.getContentFilePrefixes())) {
-                Path path = file.toPath().normalize();
-                if (owners.putIfAbsent(path, fields) != null) ambiguous.add(path);
-            }
-        }
         Set<String> petModels = new HashSet<>();
         var manager = PetManager.get();
         if (manager != null) for (var pet : manager.species()) {
@@ -41,11 +31,26 @@ public record PlayerModel(String id, FileModelConverter model, ContentPackageCon
                 petModels.add(variant.babyModel());
             }
         }
+        return candidates().stream().filter(model -> !petModels.contains(model.id())).toList();
+    }
+
+    /** Available during pack generation, before the live pet and mount registries are installed. */
+    public static List<PlayerModel> candidates() {
+        File root = canonical(ModelsFolder.resolveModelsFolder());
+        Map<Path, ContentPackageConfigFields> owners = new HashMap<>();
+        Set<Path> ambiguous = new HashSet<>();
+        for (var pack : FMMPackage.getFmmPackages().values()) {
+            var fields = pack.getContentPackageConfigFields();
+            for (File file : NightbreakFileUtils.collectRootEntries(root, fields.getFolderName(), fields.getContentFilePrefixes())) {
+                Path path = file.toPath().normalize();
+                if (owners.putIfAbsent(path, fields) != null) ambiguous.add(path);
+            }
+        }
         List<PlayerModel> models = new ArrayList<>();
         for (var model : FileModelConverter.liveModels()) {
             if (!model.isRegisteredModel() || !ModelMenuHelper.isMenuModel(model)) continue;
             String id = ModelMenuHelper.getMenuModelId(model);
-            if (id.equals(BENCH) || petModels.contains(id)) continue;
+            if (id.equals(BENCH)) continue;
             File sibling = PropScriptManager.resolveSiblingYml(model);
             if (sibling == null) continue;
             var settings = ItemScriptManager.getPropDefinition(sibling);

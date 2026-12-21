@@ -3,8 +3,18 @@
 Open `/fmm` or `/fmm menu`. Choose **Furniture workbench** to see your server's
 crafting grid and ingredient counts. If the server supplies the workbench, the
 guide skips the recipe. Place the bench across three clear blocks and right-click
-it to browse furniture. Choose a piece, gather the listed materials and select
-**Craft one**. The spindle turns slowly while the bench is idle. After a successful
+it to browse furniture. The placed bench displays 30 pieces at a time. Select a
+piece on the left to update the preview and material counts on the right. Red
+counts mean you need more of that ingredient. Hover over the ingredient to see
+your stock. Click the preview for full details, including any shop offer. A book
+in the action row opens a longer recipe before you can spend materials.
+
+The bottom row has furniture types, filters for pack or available materials,
+search and page controls. When a filter is active the first button clears it.
+Back from details keeps your place. The shop and the other player sections are
+available from `/fmm`.
+
+Select **Craft** to make one piece. The spindle turns slowly while the bench is idle. After a successful
 craft the menu closes so you can watch the lathe speed up and the press descend.
 Right-click again to make another piece. If your materials changed or there is no
 room for the item, the menu stays open.
@@ -85,6 +95,19 @@ lathe without an idle animation. Edited files stay in place.
 
 ### Furniture and costs
 
+The 3×3 preview uses the generated Java pack on Minecraft 1.21.6 and later.
+FMM renders transparent 128×128 images from the cuboids in each furniture
+model's sibling display JSON during pack generation. By default it keeps the
+display model's GUI rotation and fits the piece to the square. A model without
+a usable preview keeps its regular icon. The placement item is unchanged.
+
+To reframe a piece, set `preview.yaw` and `preview.pitch` in degrees under
+`workbench` beside the model, or under its entry in `workbench_overrides.yml`.
+The owner override takes precedence for each angle. For an exact shot, place
+a transparent `<model>.preview.png` next to `<model>.bbmodel`. It must be
+128×128 and takes precedence over automatic rendering. Reload FMM and use the
+updated resource pack to see the result.
+
 Add a `workbench` section to the YAML beside a placeable model. A dedicated
 furniture package can opt in all its eligible pieces with `workbench: true` in
 its `content_packages` file. In a mixed package, mark each piece individually.
@@ -93,6 +116,9 @@ its `content_packages` file. In a mixed package, mark each piece individually.
 workbench:
   enabled: true
   category: seating
+  preview:
+    yaw: 138
+    pitch: 20.5
   cost:
     "#minecraft:planks": 4
     WHITE_WOOL: 2

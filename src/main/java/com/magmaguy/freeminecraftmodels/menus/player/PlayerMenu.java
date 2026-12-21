@@ -52,6 +52,7 @@ public final class PlayerMenu {
     private record Viewer(PlayerMenu menu, PagedMenu.View view) {}
     private static final Map<UUID, Search> searches = new HashMap<>();
     private static final Map<UUID, Viewer> atBench = new HashMap<>();
+    private static final Set<UUID> packFailed = new HashSet<>();
     private static PagedMenu pages;
     private static boolean ready;
 
@@ -62,6 +63,7 @@ public final class PlayerMenu {
     private int page;
     private String query = "";
     private String filter = "";
+    private WorkbenchMenu workbench;
 
     private PlayerMenu(Player player, Section section, WorkbenchStations bench) {
         this.player = player;
@@ -82,10 +84,19 @@ public final class PlayerMenu {
                 if (viewer != null) viewer.view.dismiss();
             }
 
+            @EventHandler public void pack(org.bukkit.event.player.PlayerResourcePackStatusEvent event) {
+                var id = event.getPlayer().getUniqueId();
+                switch (event.getStatus().name()) {
+                    case "SUCCESSFULLY_LOADED" -> packFailed.remove(id);
+                    case "FAILED_DOWNLOAD", "FAILED_RELOAD", "INVALID_URL", "DECLINED", "DISCARDED" -> packFailed.add(id);
+                }
+            }
+
             @EventHandler public void quit(PlayerQuitEvent event) {
                 UUID id = event.getPlayer().getUniqueId();
                 searches.remove(id);
                 atBench.remove(id);
+                packFailed.remove(id);
             }
         }, MetadataHandler.PLUGIN);
         Bukkit.getScheduler().runTaskTimer(MetadataHandler.PLUGIN, () -> {
@@ -117,6 +128,7 @@ public final class PlayerMenu {
 
     public static void shutdown() {
         clear();
+        packFailed.clear();
         if (pages != null) pages.close();
         pages = null;
     }
@@ -169,7 +181,7 @@ public final class PlayerMenu {
         return item;
     }
 
-    private static ItemStack modelIcon(String id, Material type, String title, List<String> lore) {
+    static ItemStack modelIcon(String id, Material type, String title, List<String> lore) {
         ItemStack item = icon(type, title, lore.toArray(String[]::new));
         if (DisplayModelRegistry.hasDisplayModel(id)) {
             var meta = item.getItemMeta();
@@ -179,7 +191,7 @@ public final class PlayerMenu {
         return item;
     }
 
-    private static String normalize(String value) {
+    static String normalize(String value) {
         return ChatColor.stripColor(ChatColorConverter.convert(value)).toLowerCase(Locale.ROOT);
     }
 
@@ -292,9 +304,25 @@ public final class PlayerMenu {
         return view;
     }
 
-    private void list() {
+    PagedMenu.View stationView(String title) {
+        var view = pages.create(player, title);
+        atBench.put(player.getUniqueId(), new Viewer(this, view));
+        return view;
+    }
+
+    void clearStationSearch() {
+        query = "";
+        list();
+    }
+
+    void list() {
         if (!check()) return;
         searches.remove(player.getUniqueId());
+        if (bench != null && section == Section.FURNITURE) {
+            if (workbench == null) workbench = new WorkbenchMenu(this, player);
+            workbench.draw(query, !packFailed.contains(player.getUniqueId()));
+            return;
+        }
         var view = frame(false);
         if (section == Section.HOME) { view.show(); return; }
         var stock = section == Section.FURNITURE || section == Section.SHOP
@@ -354,13 +382,13 @@ public final class PlayerMenu {
         return true;
     }
 
-    private static void navigation(PagedMenu.View view, int index, int count, java.util.function.IntConsumer change) {
+    static void navigation(PagedMenu.View view, int index, int count, java.util.function.IntConsumer change) {
         if (index > 0) view.button(45, MenuNavigationIcon.PREVIOUS.item(text("prev")), () -> change.accept(index - 1));
         view.button(49, icon(Material.PAPER, text("page", "$pages", count, "$page", index + 1)), null);
         if (index + 1 < count) view.button(53, MenuNavigationIcon.NEXT.item(text("next")), () -> change.accept(index + 1));
     }
 
-    private void prompt() {
+    void prompt() {
         if (!check()) return;
         searches.put(player.getUniqueId(), new Search(this, System.nanoTime() + 30_000_000_000L));
         player.closeInventory();
@@ -408,12 +436,12 @@ public final class PlayerMenu {
         return line.tag() ? line.name() : ModelItemFactory.formatModelName(line.name());
     }
 
-    private static String progress(MaterialCost.Line line, int have) {
+    static String progress(MaterialCost.Line line, int have) {
         return (have >= line.amount() ? ChatColor.GREEN : ChatColor.RED)
                 + text("line", "$name", ingredient(line), "$have", have, "$need", line.amount());
     }
 
-    private ItemStack furnitureIcon(FurnitureCatalog.Entry entry, MaterialCost.Stock stock) {
+    ItemStack furnitureIcon(FurnitureCatalog.Entry entry, MaterialCost.Stock stock) {
         List<String> lore = new ArrayList<>();
         if (!entry.pack().isBlank()) lore.add(entry.pack());
         if (entry.craftable(player)) {
@@ -427,7 +455,16 @@ public final class PlayerMenu {
         return modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), lore);
     }
 
-    private void furniture(FurnitureCatalog.Entry entry, int costPage) {
+    void craft(PagedMenu.View view, FurnitureCatalog.Entry entry, MaterialCost.Quote quote, Runnable refresh) {
+        boolean crafted = CraftAction.confirm(player, bench, entry, quote);
+        if (crafted && bench.station().hasAnimation("craft")) {
+            view.dismiss();
+            // Layer the extra turns over the spinning lathe so the wheel never snaps back to zero.
+            bench.station().playAnimation("craft", true, false);
+        } else if (view.current()) refresh.run();
+    }
+
+    void furniture(FurnitureCatalog.Entry entry, int costPage) {
         if (!check()) return;
         boolean craftable = entry.craftable(player);
         boolean sale = entry.buyable(player);
@@ -456,14 +493,8 @@ public final class PlayerMenu {
                             () -> workbenchGuide(() -> furniture(entry, costPage)));
                 else view.button(38, icon(Material.BARRIER, text("craftDisabled")), null);
             } else if (quote.enough()) {
-                view.button(38, icon(Material.LIME_CONCRETE, text("craft")), () -> {
-                    boolean crafted = CraftAction.confirm(player, bench, entry, quote);
-                    if (crafted && bench.station().hasAnimation("craft")) {
-                        view.dismiss();
-                        // Layer the extra turns over the spinning lathe so the wheel never snaps back to zero.
-                        bench.station().playAnimation("craft", true, false);
-                    } else if (view.current()) furniture(entry, costPage);
-                });
+                view.button(38, icon(Material.LIME_CONCRETE, text("craft")),
+                        () -> craft(view, entry, quote, () -> furniture(entry, costPage)));
             } else view.button(38, icon(Material.BARRIER, text("missing")), () -> furniture(entry, costPage));
             if (PropRecipeManager.getCraftableRecipe(entry.id()) != null)
                 view.button(40, icon(Material.KNOWLEDGE_BOOK, text("shape")), () -> grid(entry));

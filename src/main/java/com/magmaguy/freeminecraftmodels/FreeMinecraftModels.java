@@ -13,6 +13,7 @@ import com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager;
 import com.magmaguy.freeminecraftmodels.config.MenusConfig;
 import com.magmaguy.freeminecraftmodels.config.PlayerContent;
 import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.workbench.FurniturePreviews;
 import com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu;
 import com.magmaguy.freeminecraftmodels.mounts.MountManager;
 import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
@@ -255,6 +256,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         initializationContext.step("Content Packages");
         new ContentPackageConfig();
         initializationContext.step("Resource Pack Zip");
+        FurniturePreviews.generate(pendingContent, pendingRecipes.keySet());
         OutputFolder.zipResourcePack();
     }
 
@@ -441,6 +443,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         new ContentPackageConfig();
                         FMMPackageRefresher.reset();
                         context.step("Resource Pack Zip");
+                        FurniturePreviews.generate(settings, recipes.keySet());
                         OutputFolder.zipResourcePack();
                     } catch (InterruptedException interrupted) {
                         Thread.currentThread().interrupt();
