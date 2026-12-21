@@ -50,6 +50,10 @@ public final class PlayerPanel extends MenuPanel {
     }
 
     ItemStack art(ItemStack item, String id, FurniturePreviews.Size size) {
+        return art(item, id, size, skin);
+    }
+
+    static ItemStack art(ItemStack item, String id, FurniturePreviews.Size size, boolean skin) {
         if (skin && id != null && DisplayModelRegistry.hasPreview(id)) {
             var meta = item.getItemMeta();
             meta.setItemModel(NamespacedKey.fromString(size.key(id)));

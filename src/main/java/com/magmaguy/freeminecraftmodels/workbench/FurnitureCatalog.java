@@ -53,9 +53,7 @@ public final class FurnitureCatalog {
     public static Map<String, Entry> prepare(List<PlayerModel> models, PlayerContent content,
                                               Map<String, PropRecipeConfig> recipes) {
         Map<String, Entry> result = new LinkedHashMap<>();
-        DefaultCosts defaults = null;
-        try { defaults = new DefaultCosts(content.bench()); }
-        catch (IllegalArgumentException ex) { Logger.warn("Invalid workbench.yml defaults: " + ex.getMessage()); }
+        DefaultCosts defaults = defaults(content);
         for (PlayerModel model : models) {
             String id = model.id();
             if (MountRegistry.declared(id)) continue;
@@ -67,6 +65,18 @@ public final class FurnitureCatalog {
             }
         }
         return result;
+    }
+
+    public static Entry resolveOne(PlayerModel model, PlayerContent settings, PropRecipeConfig legacy) {
+        return resolve(model, settings.furniture().get(model.id()), legacy, defaults(settings), settings.bench());
+    }
+
+    static DefaultCosts defaults(PlayerContent content) {
+        try { return new DefaultCosts(content.bench()); }
+        catch (IllegalArgumentException ex) {
+            Logger.warn("Invalid workbench.yml defaults: " + ex.getMessage());
+            return null;
+        }
     }
 
     static Entry resolve(PlayerModel model, ConfigurationSection owner, PropRecipeConfig legacy,

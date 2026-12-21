@@ -4,6 +4,7 @@ import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.listeners.CraftifyListener;
 import com.magmaguy.freeminecraftmodels.menus.ModelMenuHelper;
+import com.magmaguy.freeminecraftmodels.menus.player.RecipeEditor;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
 import com.magmaguy.magmacore.command.SenderType;
@@ -18,11 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class CraftifyCommand extends AdvancedCommand {
 
@@ -39,10 +36,11 @@ public class CraftifyCommand extends AdvancedCommand {
 
     public CraftifyCommand() {
         super(List.of("craftify"));
-        addArgument("model", new com.magmaguy.freeminecraftmodels.commands.arguments.LiveModelIDsArgument("<model>", true));
+        addOptionalArgument("model", new com.magmaguy.freeminecraftmodels.commands.arguments.LiveModelIDsArgument("[model]", true));
+        addOptionalArgument("format", new ListStringCommandArgument(List.of("legacy"), "[legacy]"));
         setDescription("Opens an interactive recipe builder for a model prop");
         setPermission("freeminecraftmodels.*");
-        setUsage("/fmm craftify <model>");
+        setUsage("/fmm craftify [model] [legacy]");
         setSenderType(SenderType.PLAYER);
     }
 
@@ -51,6 +49,10 @@ public class CraftifyCommand extends AdvancedCommand {
         Player player = commandData.getPlayerSender();
         String modelID = commandData.getStringArgument("model");
 
+        if (commandData.getStringArgument("format") == null) {
+            RecipeEditor.open(player, modelID, null);
+            return;
+        }
         if (!com.magmaguy.freeminecraftmodels.config.recipes.PropRecipeManager.shapesEnabled()) {
             player.sendMessage(com.magmaguy.freeminecraftmodels.config.MenusConfig.text("legacyEditor", "$name", modelID));
             var entry = com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog.get(modelID);

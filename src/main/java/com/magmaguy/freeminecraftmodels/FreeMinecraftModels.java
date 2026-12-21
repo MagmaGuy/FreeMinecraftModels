@@ -525,6 +525,11 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 });
     }
 
+    public boolean contentReloading() {
+        return importedContentReloadInProgress.get()
+                || MagmaCore.getInitializationState(getName()) == PluginInitializationState.INITIALIZING;
+    }
+
     private boolean beginContentReload(CommandSender sender) {
         if (!isEnabled() || MagmaCore.getInitializationState(getName()) == PluginInitializationState.INITIALIZING
                 || !importedContentReloadInProgress.compareAndSet(false, true)) {

@@ -1,22 +1,27 @@
 package com.magmaguy.freeminecraftmodels.config.recipes;
 
+import com.magmaguy.freeminecraftmodels.FreeMinecraftModels;
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
-import com.magmaguy.magmacore.config.ConfigurationEngine;
-import com.magmaguy.magmacore.util.Logger;
-import org.bukkit.Bukkit;
 import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.config.PlayerContent;
 import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
 import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog;
+import com.magmaguy.freeminecraftmodels.workbench.RecipeDraft;
 import com.magmaguy.freeminecraftmodels.workbench.WorkbenchRecipe;
+import com.magmaguy.magmacore.config.ConfigurationEngine;
+import com.magmaguy.magmacore.util.Logger;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
-import java.util.List;
-import java.util.LinkedHashMap;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.Recipe;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.ConcurrentModificationException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public class PropRecipeManager {
@@ -144,6 +149,10 @@ public class PropRecipeManager {
                 if (key != null && WorkbenchRecipe.owned(key)) keys.add(key);
             }
         }
+        replaceKeys(keys, desired);
+    }
+
+    private static void replaceKeys(java.util.Set<NamespacedKey> keys, Map<NamespacedKey, Recipe> desired) {
         Map<NamespacedKey, Recipe> previous = new LinkedHashMap<>();
         for (NamespacedKey key : keys) {
             var registered = Bukkit.getRecipe(key);
@@ -167,6 +176,60 @@ public class PropRecipeManager {
             });
             throw failure;
         }
+    }
+
+    public static boolean canEdit() {
+        return active && content != null && !((FreeMinecraftModels) MetadataHandler.PLUGIN).contentReloading();
+    }
+
+    public static List<PlayerModel> editableModels() {
+        return models.stream().filter(model -> !MountRegistry.declared(model.id())).toList();
+    }
+
+    /** Keep disabled recipes discoverable without filling the default picker with unrelated props. */
+    public static boolean listed(PlayerModel model) {
+        return content.furniture().containsKey(model.id()) || definitions.containsKey(model.id())
+                || model.pack() != null && model.pack().isWorkbench()
+                || model.settings() != null && model.settings().getFileConfiguration().contains("workbench");
+    }
+
+    public static RecipeDraft draft(String id) {
+        if (!canEdit()) throw new IllegalStateException("Catalog unavailable");
+        var model = editableModels().stream().filter(m -> m.id().equals(id)).findFirst().orElseThrow();
+        return new RecipeDraft(model, content, definitions.get(id));
+    }
+
+    /** Publish only this entry on the server thread. Other players' quotes stay valid. */
+    public static void save(RecipeDraft draft) throws IOException {
+        if (!Bukkit.isPrimaryThread() || !canEdit() || !draft.currentFor(content))
+            throw new ConcurrentModificationException("Catalog changed");
+        if (!draft.dirty()) return;
+        String id = draft.model().id();
+        var legacy = definitions.get(id);
+        var next = draft.prepare();
+        var entry = FurnitureCatalog.resolveOne(draft.model(), next, legacy);
+        draft.verify(entry);
+        var catalog = new HashMap<String, FurnitureCatalog.Entry>();
+        for (var existing : FurnitureCatalog.entries()) catalog.put(existing.id(), existing);
+        if (entry == null) catalog.remove(id);
+        else catalog.put(id, entry);
+        var path = MetadataHandler.PLUGIN.getDataFolder().toPath().resolve(PlayerContent.OVERRIDES);
+        content.replaceOverrides(path, next);
+        try {
+            if (shapesEnabled() && legacy != null) {
+                var key = legacy.recipeKey();
+                replaceKeys(java.util.Set.of(key), entry != null && entry.legacyShape()
+                        ? Map.of(key, legacy.shapeRecipe()) : Map.of());
+            }
+        } catch (RuntimeException failure) {
+            try { next.replaceOverrides(path, content); }
+            catch (Exception rollback) { failure.addSuppressed(rollback); }
+            throw failure;
+        }
+        if (legacy != null && legacy.isEnabled() && entry != null) loadedRecipes.put(id, legacy);
+        else loadedRecipes.remove(id);
+        content = next;
+        FurnitureCatalog.publish(catalog);
     }
 
     public static boolean shapesEnabled() {

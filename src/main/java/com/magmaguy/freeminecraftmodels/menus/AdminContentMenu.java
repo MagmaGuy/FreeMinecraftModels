@@ -4,6 +4,9 @@ import com.magmaguy.freeminecraftmodels.config.ModelsFolder;
 import com.magmaguy.freeminecraftmodels.content.FMMPackage;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
+import com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu;
+import com.magmaguy.freeminecraftmodels.menus.player.RecipeEditor;
+import com.magmaguy.magmacore.menus.MenuPanel;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import org.bukkit.ChatColor;
@@ -21,6 +24,12 @@ public final class AdminContentMenu extends AdminBrowser {
         super(player, text("adminTitle"), null);
         buildEntries();
         draw();
+    }
+
+    @Override void extraNavigation(MenuPanel panel) {
+        if (player.hasPermission("freeminecraftmodels.*"))
+            panel.button(53, PlayerMenu.icon(Material.CRAFTING_TABLE, text("editRecipe")),
+                    () -> RecipeEditor.open(player, null, this::draw));
     }
 
     // Bundled items can originate outside the models directory. They have no folder within it.

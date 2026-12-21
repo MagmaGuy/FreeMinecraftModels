@@ -74,7 +74,8 @@ public final class FurniturePreviews {
             boolean included = recipes.contains(id) || model.pack() != null && model.pack().isWorkbench();
             if (fields != null) included = fields.getBoolean("enabled", included);
             if (MountRegistry.candidate(model, settings)) subjects.add(id);
-            if (!(owner == null ? included : owner.getBoolean("enabled", included))) continue;
+            // A disabled listing still needs a portrait in the recipe editor.
+            if (!included && owner == null && fields == null) continue;
             try {
                 Path source = model.model().getSourceFile().toPath();
                 String file = source.getFileName().toString();

@@ -71,7 +71,7 @@ modified stacks, armour and the offhand alone.
 | `registerCraftingRecipes` in config.yml | `registerShapedFurnitureRecipes` | Result |
 | --- | --- | --- |
 | `true` | `false` (default) | Register only the workbench. Craft furniture there. |
-| `true` | `true` | Also register eligible legacy shapes and allow the admin `/fmm craftify` editor. Saving consumes the grid. |
+| `true` | `true` | Also register eligible legacy shapes and allow `/fmm craftify <model> legacy`. Only this legacy editor consumes the grid. |
 | `false` | Either | Disable material crafting. The shop can still sell furniture. |
 
 With legacy shapes enabled, a furniture permission, a positive crafting fee or a
@@ -149,6 +149,36 @@ models:
   - model: bfp_closet
     enabled: false
 ```
+
+### Editing furniture in game
+
+Admins with `freeminecraftmodels.*` can open **Recipe editor** from the admin
+content browser or run `/fmm craftify`. Use `/fmm craftify bfp_chair` to go
+straight to a model. The picker includes disabled furniture. Use its filter
+to include loose models. Mounts and pets have their own settings.
+
+1. Select an ingredient to edit its quantity or remove it. **+ Add** opens a
+   searchable list of Minecraft items. You keep everything in your inventory.
+   For a longer recipe, select the material count to see the full list.
+2. Select the row with the four squares to choose **Craft + Shop**, **Craft
+   only**, **Shop only** or **Disabled**. Removing the last ingredient asks
+   whether to move the piece to Shop. A craft needs at least one ingredient.
+3. The gold ingot sets the Vault fee charged alongside materials. The emerald
+   sets the direct purchase price. Select a number to replace the current
+   value, or adjust it with the plus and minus buttons. **Apply** updates the
+   draft. The global crafting and Shop switches still apply.
+4. **Save** updates `workbench_overrides.yml` and the live catalog immediately.
+   A changed file or catalog blocks a stale save. If someone edited the file
+   outside the game, reload FMM before editing again.
+
+**Reset** previews the pack settings. Confirm to put them in the draft, then
+save to clear the editor's overrides. Model permissions and preview angles
+stay in place. The back arrow offers to discard unsaved changes. Closing the
+inventory discards the draft. The original model and pack recipes stay intact.
+
+The optional legacy editor still uses physical ingredients. With shaped
+recipes enabled, run `/fmm craftify bfp_chair legacy` to edit the vanilla
+shape of an eligible piece.
 
 ### Vault crafting fees
 

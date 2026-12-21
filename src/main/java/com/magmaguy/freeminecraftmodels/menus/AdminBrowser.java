@@ -108,6 +108,7 @@ abstract class AdminBrowser extends MenuHost {
             } else panel.button(i - start, entry.icon.get(), select);
         }
         if (back != null) panel.nav(45, MenuNavigationIcon.BACK, text("back"), back);
+        extraNavigation(panel);
         if (counts.size() > 1)
             panel.nav(46, MenuNavigationIcon.FILTER, text("filter", "$filter", text(filter == null ? "all" : filter.key)),
                     () -> choose(counts));
@@ -127,6 +128,8 @@ abstract class AdminBrowser extends MenuHost {
         }
         panel.show();
     }
+
+    void extraNavigation(MenuPanel panel) {}
 
     private void choose(EnumMap<Kind, Integer> counts) {
         if (!allowed()) return;

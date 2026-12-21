@@ -10,6 +10,8 @@ public final class MenusConfig extends ConfigurationFile {
     private static volatile Map<String, String> messages = Map.of();
 
     private static boolean supportedCaptions;
+    private static boolean editorCaptions;
+    public static boolean editorCaptions() { return editorCaptions; }
 
     public static boolean supportedCaptions() { return supportedCaptions; }
 
@@ -178,7 +180,59 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "estimate", "workbench.yml (estimated volume)");
         label(loaded, "summonHint", "&7Sneak to dismount.");
         label(loaded, "gridHint", "&7Click for the workbench recipe.");
+        label(loaded, "editRecipe", "Recipe editor");
+        label(loaded, "editorModes", "Availability");
+        label(loaded, "editorBoth", "Craft + Shop");
+        label(loaded, "editorCraft", "Craft only");
+        label(loaded, "editorShop", "Shop only");
+        label(loaded, "editorDisabled", "Disabled");
+        label(loaded, "editorAll", "All $count items");
+        label(loaded, "editorAdd", "+ Add");
+        label(loaded, "editorAddMaterial", "+ Add material");
+        label(loaded, "editorPick", "Add material");
+        label(loaded, "editorChange", "&eChange quantity or remove");
+        label(loaded, "editorMaterial", "+ Material");
+        label(loaded, "editorNoCost", "No materials");
+        label(loaded, "editorHidden", "Hidden");
+        label(loaded, "editorNoAccess", "No player access");
+        label(loaded, "editorCraftLabel", "Craft");
+        label(loaded, "editorFee", "Craft fee");
+        label(loaded, "editorPrice", "Shop price");
+        label(loaded, "editorFree", "Free");
+        label(loaded, "editorOff", "Off");
+        label(loaded, "editorSave", "Save");
+        label(loaded, "editorReset", "Reset");
+        label(loaded, "editorRestore", "Restore defaults?");
+        label(loaded, "editorDiscard", "Discard");
+        label(loaded, "editorLeave", "Leave editor?");
+        label(loaded, "editorUnsaved", "Unsaved changes");
+        label(loaded, "editorRemove", "Remove");
+        label(loaded, "editorRemoving", "Remove material?");
+        label(loaded, "editorKeep", "Keep other materials");
+        label(loaded, "editorLast", "Move recipe to Shop?");
+        label(loaded, "editorApply", "Apply");
+        label(loaded, "editorClear", "Clear");
+        label(loaded, "editorDelete", "Del");
+        label(loaded, "editorAmount", "&cEnter a valid amount up to $max.");
+        label(loaded, "editorBadCost", "&cInvalid material cost. Check quantities and overlapping tags.");
+        label(loaded, "editorNoItems", "&cAdd a material or choose Shop only.");
+        label(loaded, "editorSaved", "&aSaved the recipe for $name.");
+        label(loaded, "editorStale", "&eSettings changed. Reopen the editor. Reload FMM if the file changed on disk.");
+        label(loaded, "editorFailed", "&cCould not save this recipe. Check the console.");
+        label(loaded, "editorShopOff", "&eThis listing requires Shop and a Vault economy to be enabled.");
+        label(loaded, "editorCraftOff", "&eCrafting is disabled by the server configuration.");
+        label(loaded, "editorVaultOff", "&ePaid recipes require an active Vault economy.");
+        label(loaded, "editorNoModel", "&cThat model is unavailable for furniture recipes.");
+        label(loaded, "editorAllModels", "&eShow loose models");
+        label(loaded, "editorFurnitureOnly", "&eShow furniture only");
+        label(loaded, "editorQty", "x$count");
+        label(loaded, "editorEdit", "&eEdit recipe");
+        label(loaded, "editorMax", "&7Maximum $max");
+        label(loaded, "editorResetDisabled", "Disabled by pack");
+        label(loaded, "editorSelect", "Choose availability");
         messages = Map.copyOf(loaded);
+        editorCaptions = loaded.entrySet().stream().filter(e -> e.getKey().startsWith("editor"))
+                .allMatch(e -> MenuCanvas.fits(e.getValue(), Integer.MAX_VALUE));
         // Keep translated controls readable with the client's native font when the atlas lacks a script.
         supportedCaptions = List.of("furniture", "pets", "mounts", "shop", "guide", "workbenchGuide", "workbench",
                 "guideShort", "back", "withYou", "atHome", "book", "fullBook", "bring", "sendHome", "release",

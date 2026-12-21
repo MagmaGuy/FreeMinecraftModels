@@ -654,7 +654,7 @@ public final class PlayerMenu extends MenuHost {
         panel.show();
     }
 
-    private static String ingredient(MaterialCost.Line line) {
+    static String ingredient(MaterialCost.Line line) {
         if (line.name().equals("#minecraft:planks")) return text("planks");
         return line.tag() ? line.name() : ModelItemFactory.formatModelName(line.name());
     }
