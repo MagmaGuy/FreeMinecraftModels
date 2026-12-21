@@ -14,7 +14,5 @@ public class DriftjellyColoursPack extends ContentPackageConfigFields {
                 "https://nightbreak.io/plugin/freeminecraftmodels/",
                 "fmm_driftjelly_colours");
         setNightbreakSlug("driftjelly-colours-pack");
-        // In final testing: /fmm setup lists it under Coming soon and nothing downloads it. Remove this line to release it.
-        setComingSoon(true);
     }
 }

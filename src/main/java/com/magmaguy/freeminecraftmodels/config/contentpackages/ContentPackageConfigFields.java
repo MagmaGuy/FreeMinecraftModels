@@ -28,11 +28,6 @@ public class ContentPackageConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private List<String> scriptFilePrefixes;
-    // Set by a premade that is not released yet; never read from or written to its file, so the release that drops
-    // the mark frees the package on every server.
-    @Getter
-    @Setter
-    private boolean comingSoon = false;
     // A renamed premade lists the name and the description it shipped under before. A file that still holds either
     // is an unedited default and takes the new text when it loads; text a server edited stays.
     @Setter
