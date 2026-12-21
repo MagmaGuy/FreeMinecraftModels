@@ -30,6 +30,10 @@ public final class FurniturePreviews {
     private static final Gson JSON = new Gson();
     private static final String NAMESPACE = "freeminecraftmodels:";
 
+    // A subfolder keeps these out of the flat namespace of player models.
+    public static final String KIOSK = "home/kiosk";
+    public static final String SLEIGH = "home/sleigh";
+
     private FurniturePreviews() {}
 
     /** The four item transforms reference one texture, including centered even-width buttons. */
@@ -56,6 +60,11 @@ public final class FurniturePreviews {
     public static void generate(PlayerContent settings, Set<String> recipes) {
         if (settings == null) return;
         Path root = MetadataHandler.PLUGIN.getDataFolder().toPath().resolve("output/FreeMinecraftModels/assets/freeminecraftmodels");
+        try {
+            installHomeArt(root);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Could not install Home artwork", failure);
+        }
         var pets = PetSpecies.previewModels(ModelsFolder.resolveModelsFolder().toPath());
         Set<String> subjects = new HashSet<>(pets.keySet());
         for (var model : PlayerModel.candidates()) {
@@ -123,19 +132,40 @@ public final class FurniturePreviews {
         save(root, id, image);
     }
 
+    static void installHomeArt(Path root) throws IOException {
+        for (String id : List.of(KIOSK, SLEIGH)) {
+            String name = id.substring(id.lastIndexOf('/') + 1);
+            try (var source = FurniturePreviews.class.getResourceAsStream("/menu-ui/" + name + ".png")) {
+                if (source == null) throw new IOException("Missing Home portrait " + name);
+                var folder = Files.createDirectories(root.resolve("textures/item/preview/home"));
+                Files.copy(source, folder.resolve(name + ".png"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            writeItem(root, id, Size.STANDARD);
+            writeItem(root, id, Size.PAIR);
+            if (id.equals(KIOSK)) writeItem(root, id, Size.BADGE);
+            DisplayModelRegistry.registerPreview(id);
+        }
+    }
+
     private static void save(Path root, String id, BufferedImage image) throws IOException {
-        String texture = NAMESPACE + "item/preview/" + id;
         Path png = Files.createDirectories(root.resolve("textures/item/preview")).resolve(id + ".png");
         if (!ImageIO.write(image, "png", png.toFile())) throw new IOException("No PNG writer");
-        for (Size size : Size.values()) {
-            String item = JSON.toJson(Map.of("oversized_in_gui", true,
-                    "model", Map.of("type", "minecraft:model", "model", size.key(id))));
-            String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
-                    "textures", Map.of("layer0", texture), "display", Map.of("gui", Map.of(
-                            "scale", List.of(size.scale, size.scale, size.scale), "translation", List.of(size.x, size.y, 0)))));
-            Files.writeString(Files.createDirectories(root.resolve("models/" + size.folder)).resolve(id + ".json"), model);
-            Files.writeString(Files.createDirectories(root.resolve("items/" + size.folder)).resolve(id + ".json"), item);
-        }
+        for (Size size : Size.values()) writeItem(root, id, size);
+    }
+
+    private static void writeItem(Path root, String id, Size size) throws IOException {
+        String item = JSON.toJson(Map.of("oversized_in_gui", true,
+                "model", Map.of("type", "minecraft:model", "model", size.key(id))));
+        String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
+                "textures", Map.of("layer0", NAMESPACE + "item/preview/" + id), "display", Map.of("gui", Map.of(
+                        "scale", List.of(size.scale, size.scale, size.scale), "translation", List.of(size.x, size.y, 0)))));
+        Path path = Path.of(size.folder, id + ".json");
+        Path modelFile = root.resolve("models").resolve(path);
+        Path itemFile = root.resolve("items").resolve(path);
+        Files.createDirectories(modelFile.getParent());
+        Files.createDirectories(itemFile.getParent());
+        Files.writeString(modelFile, model);
+        Files.writeString(itemFile, item);
     }
 
     private static Map<String, BufferedImage> textures(Path root, JsonObject refs) throws IOException {

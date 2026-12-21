@@ -326,18 +326,22 @@ public final class PlayerMenu {
 
     private record Destination(Section target, String label, String model, ItemStack icon, Runnable open) {}
 
-    /** Home needs only eligible model ids. Do not construct every listing or bill just to pick a picture. */
-    private List<String> featuredModels(Section target) {
+    /** Category art never changes which entries a player can browse or use. */
+    private String homePortrait(Section target) {
         return switch (target) {
-            case FURNITURE, SHOP -> FurnitureCatalog.entries().stream().filter(e -> eligible(e, target))
-                    .map(FurnitureCatalog.Entry::id).toList();
-            case MOUNTS -> MountRegistry.availableTo(player).stream().map(MountRegistry.Mount::id).toList();
+            case MOUNTS -> FurniturePreviews.SLEIGH;
+            case SHOP -> FurniturePreviews.KIOSK;
+            case FURNITURE -> FurnitureCatalog.entries().stream().filter(e -> eligible(e, target))
+                    .map(FurnitureCatalog.Entry::id).filter(DisplayModelRegistry::hasPreview)
+                    .min(String::compareTo).orElse(null);
             case PETS -> {
                 var manager = PetManager.get();
                 yield manager.collection(player).pets().stream()
-                        .map(pet -> PetsMenu.portraitModel(manager.species(pet.species), pet)).toList();
+                        .map(pet -> PetsMenu.portraitModel(manager.species(pet.species), pet))
+                        .filter(Objects::nonNull).filter(DisplayModelRegistry::hasPreview)
+                        .min(String::compareTo).orElse(null);
             }
-            case HOME -> List.of();
+            case HOME -> null;
         };
     }
 
@@ -345,18 +349,13 @@ public final class PlayerMenu {
         List<Destination> cards = new ArrayList<>(), links = new ArrayList<>();
         boolean guide = canUseWorkbench();
         if (guide) links.add(new Destination(null, text("guide"), null, guideIcon(), () -> workbenchGuide(this::list)));
-        Set<String> featured = new HashSet<>();
         for (Section target : List.of(Section.FURNITURE, Section.PETS, Section.MOUNTS, Section.SHOP)) {
             if (!allowed(target)) continue;
-            var options = featuredModels(target);
-            if (options.isEmpty() && !(target == Section.FURNITURE && guide)) continue;
-            String art = options.stream().filter(Objects::nonNull)
-                    .filter(DisplayModelRegistry::hasPreview)
-                    .min(Comparator.<String, Boolean>comparing(featured::contains).thenComparing(String::compareTo))
-                    .orElse(null);
-            if (art != null) featured.add(art);
+            int count = count(target);
+            if (count == 0 && !(target == Section.FURNITURE && guide)) continue;
+            String art = homePortrait(target);
             var button = icon(target == Section.FURNITURE ? Material.OAK_STAIRS : target.icon, target.label(),
-                    text("count", "$number", options.size()), text(target.name().toLowerCase(Locale.ROOT) + "Hint"));
+                    text("count", "$number", count), text(target.name().toLowerCase(Locale.ROOT) + "Hint"));
             (target == Section.SHOP ? links : cards).add(new Destination(target, target.label(), art, button, () -> navigate(target)));
         }
         if (cards.isEmpty()) {

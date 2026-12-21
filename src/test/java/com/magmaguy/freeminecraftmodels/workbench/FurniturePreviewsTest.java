@@ -11,6 +11,7 @@ import java.awt.image.IndexColorModel;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -65,6 +66,26 @@ class FurniturePreviewsTest {
         assertNotEquals(0, im.getRGB(7,64) & 0xff0000);
         assertNotEquals(0, im.getRGB(120,64) & 0xff0000);
         assertNotEquals(0, im.getRGB(64,64) & 0xff00);
+    }
+
+    @Test void dedicatedHomePicturesAreIsolatedFromInstalledModels() throws IOException {
+        FurniturePreviews.installHomeArt(root);
+        for (String name : List.of("kiosk", "sleigh")) {
+            String id = "home/" + name;
+            var image = ImageIO.read(root.resolve("textures/item/preview/" + id + ".png").toFile());
+            assertEquals(128, image.getWidth());
+            assertEquals(128, image.getHeight());
+            assertEquals(0, image.getRGB(0, 0) >>> 24);
+            assertFalse(Files.exists(root.resolve("items/preview/" + name + ".json")));
+            for (String folder : List.of("preview", "preview_pair", "preview_badge")) {
+                if (folder.equals("preview_badge") && name.equals("sleigh")) continue;
+                String key = folder + "/" + id;
+                assertEquals("freeminecraftmodels:" + key, json("items/" + key + ".json")
+                        .getAsJsonObject("model").get("model").getAsString());
+                assertEquals("freeminecraftmodels:item/preview/" + id, json("models/" + key + ".json")
+                        .getAsJsonObject("textures").get("layer0").getAsString());
+            }
+        }
     }
 
     @Test void everyPanelSizeReusesTheTextureAndOnlyChangesTheTransform() throws IOException {
