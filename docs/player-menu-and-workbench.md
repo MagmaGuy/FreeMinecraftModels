@@ -174,9 +174,32 @@ fee. An invalid fee disables crafting for that entry. A positive fee requires
 Vault and a registered economy provider. If either is unavailable, the player
 cannot craft that piece. Material-only recipes still work.
 
-Paid furniture is crafted at a placed workbench. FMM leaves its vanilla shape
-unregistered to prevent free crafting. The fee applies to each finished piece
-and leaves the recipe for building the station unchanged.
+Recipes with materials and a fee require a placed workbench. FMM leaves
+their vanilla shapes unregistered to prevent free crafting. The fee applies to
+each finished piece and leaves the recipe for building the station unchanged.
+
+### Selling furniture without a recipe
+
+Set `enabled: true` in `shop_config.yml` and install Vault with an economy
+provider. To sell a chair for 12.50 without any materials, merge this entry into
+`workbench_overrides.yml` and run `/fmm reload`.
+
+```yaml
+models:
+  - model: bfp_chair
+    cost: {}
+    shopPrice: 12.5
+```
+
+Omit `cost` to keep the usual ingredients. An explicit `cost: {}` removes them
+and keeps the piece off both the workbench and the vanilla crafting grid.
+Players can buy the piece in **Shop** or from its **Shop only** entry in
+**Furniture**. The same settings work in a model's `workbench` section.
+
+If there are no materials, FMM uses `shopPrice` or falls back to a positive
+`craftPrice`. It charges only once. This also applies to a legacy recipe with
+neither a shape nor ingredients. Setting `shopEnabled: false` still blocks the
+sale, and the player's shop and model permissions still apply.
 
 ### Mounts
 

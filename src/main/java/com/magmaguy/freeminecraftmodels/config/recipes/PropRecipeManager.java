@@ -117,7 +117,7 @@ public class PropRecipeManager {
             Logger.info("Furniture now uses the workbench. Set registerShapedFurnitureRecipes: true in config.yml to also register legacy shapes.");
         if (shapesEnabled()) for (var entry : catalog.values()) {
             PropRecipeConfig config = candidate.get(entry.id());
-            if (config == null || !config.isEnabled()) continue;
+            if (config == null || !config.isEnabled() || entry.cost() == null) continue;
             if (entry.legacyShape()) desired.put(config.recipeKey(), config.shapeRecipe());
             else if (entry.craftPrice() > 0) Logger.info("Paid recipe " + entry.id() + " requires a furniture workbench.");
             else Logger.warn("No vanilla recipe for " + entry.id() + ": restricted access, invalid shape or replacement cost.");

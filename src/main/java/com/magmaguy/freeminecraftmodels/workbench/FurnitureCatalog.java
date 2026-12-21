@@ -69,8 +69,8 @@ public final class FurnitureCatalog {
         return result;
     }
 
-    private static Entry resolve(PlayerModel model, ConfigurationSection owner, PropRecipeConfig legacy,
-                                 DefaultCosts defaults, ConfigurationSection bench) {
+    static Entry resolve(PlayerModel model, ConfigurationSection owner, PropRecipeConfig legacy,
+                         DefaultCosts defaults, ConfigurationSection bench) {
         var yaml = model.settings() == null ? null : model.settings().getFileConfiguration();
         var fields = yaml == null ? null : yaml.getConfigurationSection("workbench");
         if (yaml != null && yaml.contains("workbench") && fields == null)
@@ -92,19 +92,18 @@ public final class FurnitureCatalog {
         }
 
         var old = legacy == null ? null : legacy.getFileConfiguration();
+        var costSource = sourceFor("cost", owner, fields);
+        boolean shopOnly = noMaterials(costSource, old);
         double craftPrice = 0;
         MaterialCost cost = null;
-        String source = "craftPrice settings";
+        String source = shopOnly ? "Shop" : "craftPrice settings";
         boolean shape = false;
-        try {
+        if (!shopOnly) try {
             craftPrice = craftPrice(owner, fields, old, bench);
             source = "workbench.yml";
-            if (owner != null && owner.contains("cost")) {
-                source = "workbench_overrides.yml";
-                cost = MaterialCost.read(owner.get("cost"));
-            } else if (fields != null && fields.contains("cost")) {
-                source = model.settings().getFile().getName();
-                cost = MaterialCost.read(fields.get("cost"));
+            if (costSource != null) {
+                source = costSource == owner ? "workbench_overrides.yml" : model.settings().getFile().getName();
+                cost = MaterialCost.read(costSource.get("cost"));
             } else if (legacy != null) {
                 source = legacy.getFile().getName();
                 cost = MaterialCost.legacy(legacy);
@@ -122,15 +121,35 @@ public final class FurnitureCatalog {
         try {
             var flagSource = sourceFor("shopEnabled", owner, old, fields);
             var priceSource = sourceFor("shopPrice", owner, old, fields);
+            // Resolve a money-only price here so a malformed fee cannot fall back to the shop default.
+            double fallback = shopOnly && priceSource == null ? craftPrice(owner, fields, old, bench) : 0;
             if (priceSource != null) {
                 if (!(priceSource.get("shopPrice") instanceof Number number)) throw new IllegalArgumentException("Invalid shopPrice");
                 price = number.doubleValue();
-            }
+            } else if (fallback > 0) price = fallback;
             if (!Double.isFinite(price) || price < 0) throw new IllegalArgumentException("Invalid shopPrice");
-            sale = flag(flagSource, "shopEnabled", legacy != null && legacy.isEnabled());
+            boolean pricedListing = shopOnly && (priceSource != null || fallback > 0);
+            sale = flag(flagSource, "shopEnabled", pricedListing || legacy != null && legacy.isEnabled());
             if (sale && price == 0) Logger.warn("Free furniture sale configured for " + id);
         } catch (IllegalArgumentException ex) { Logger.warn("Sale disabled for " + id + ": " + ex.getMessage()); }
-        return new Entry(id, ChatColorConverter.convert(name), model.packName(), category, permission, cost, source, shape, craftPrice, sale, price);
+        return new Entry(id, ChatColorConverter.convert(name), model.packName(), category, permission,
+                cost, source, shape, craftPrice, sale, price);
+    }
+
+    // Missing cost inherits materials. Only an explicitly empty map or an ingredientless
+    // legacy recipe opts out. Never promote a malformed material bill into a shop listing.
+    static boolean noMaterials(ConfigurationSection costSource, ConfigurationSection legacy) {
+        if (costSource != null) return emptyMap(costSource.get("cost"));
+        if (legacy == null) return false;
+        Object shape = legacy.get("shape");
+        Object ingredients = legacy.get("ingredients");
+        return (shape == null || shape instanceof List<?> rows && rows.isEmpty())
+                && (ingredients == null || emptyMap(ingredients));
+    }
+
+    private static boolean emptyMap(Object value) {
+        return value instanceof ConfigurationSection section && section.getKeys(false).isEmpty()
+                || value instanceof Map<?, ?> map && map.isEmpty();
     }
 
     // The fee and material list are independent. An explicit zero cancels an inherited fee.

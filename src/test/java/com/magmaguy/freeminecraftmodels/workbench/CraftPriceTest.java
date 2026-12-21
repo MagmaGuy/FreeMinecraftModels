@@ -1,5 +1,6 @@
 package com.magmaguy.freeminecraftmodels.workbench;
 
+import com.magmaguy.freeminecraftmodels.content.PlayerModel;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -45,5 +46,42 @@ class CraftPriceTest {
         assertEquals(12.5, paid.craftPrice());
         var free = new FurnitureCatalog.Entry("chair", "Chair", "", "", "", null, "test", true, 0, true, 75);
         assertTrue(free.legacyShape());
+    }
+
+    private FurnitureCatalog.Entry listing(String yaml) throws Exception {
+        owner.loadFromString("enabled: true\ncost: {}\n" + yaml);
+        return FurnitureCatalog.resolve(new PlayerModel("chair", null, null, null), owner, null, null, bench);
+    }
+
+    @Test void moneyOnlyIsASingleShopPriceWithoutACraftingRoute() throws Exception {
+        var entry = listing("craftPrice: 12.5");
+        assertTrue(entry.sale());
+        assertEquals(12.5, entry.price());
+        assertEquals(0, entry.craftPrice());
+        assertNull(entry.cost());
+        assertFalse(entry.legacyShape());
+        var explicit = listing("shopPrice: 42");
+        assertTrue(explicit.sale());
+        assertEquals(42, explicit.price());
+        assertEquals(42, listing("shopPrice: 42\ncraftPrice: 12.5").price());
+        assertFalse(listing("shopEnabled: false\ncraftPrice: 12.5").sale());
+        assertFalse(listing("craftPrice: 0").sale());
+        bench.set("defaultCraftPrice", 7);
+        assertEquals(7, listing("").price());
+        assertFalse(listing("craftPrice: 0").sale());
+    }
+
+    @Test void missingOrInvalidCostsDoNotOptOutOfMaterials() throws Exception {
+        assertFalse(FurnitureCatalog.noMaterials(null, null));
+        legacy.loadFromString("shape: []\ningredients: {}");
+        assertTrue(FurnitureCatalog.noMaterials(null, legacy));
+        legacy.set("shape", java.util.List.of("A"));
+        assertFalse(FurnitureCatalog.noMaterials(null, legacy));
+        model.loadFromString("cost: {}");
+        assertTrue(FurnitureCatalog.noMaterials(model, legacy));
+        model.set("cost", "invalid");
+        assertFalse(FurnitureCatalog.noMaterials(model, legacy));
+        owner.set("cost.STONE", 0);
+        assertFalse(FurnitureCatalog.noMaterials(owner, null));
     }
 }

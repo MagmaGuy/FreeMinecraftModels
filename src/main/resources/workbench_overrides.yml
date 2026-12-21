@@ -2,6 +2,8 @@
 # Use enabled: true for loose furniture or enabled: false to withdraw an entry.
 # craftPrice charges Vault per workbench craft in addition to the materials.
 # Omit to inherit, or set to 0 for materials only. Shop prices are independent.
+# For a Shop listing without a recipe, set cost: {} and shopPrice on the model.
+# Without shopPrice, a positive craftPrice becomes its Shop price.
 models: []
 # - model: bfp_chair
 #   permission: server.furniture.chair
@@ -11,3 +13,6 @@ models: []
 #   craftPrice: 12.5
 #   shopEnabled: true
 #   shopPrice: 75.0
+# - model: bfp_table
+#   cost: {}
+#   shopPrice: 40.0
