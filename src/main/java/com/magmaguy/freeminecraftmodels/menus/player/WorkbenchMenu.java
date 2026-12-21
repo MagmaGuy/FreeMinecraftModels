@@ -1,6 +1,5 @@
 package com.magmaguy.freeminecraftmodels.menus.player;
 
-import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
 import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
 import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog;
 import com.magmaguy.freeminecraftmodels.workbench.FurnitureCatalog.Entry;
@@ -10,7 +9,6 @@ import com.magmaguy.magmacore.menus.MenuNavigationIcon;
 import com.magmaguy.magmacore.menus.NightbreakSetupIcons;
 import com.magmaguy.magmacore.menus.PagedMenu;
 import com.magmaguy.magmacore.menus.MenuPanel;
-import com.magmaguy.magmacore.util.VersionChecker;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -34,7 +32,6 @@ final class WorkbenchMenu {
     private final Player player;
     private String selectedId, type = "", pack = "", lastQuery = "";
     private boolean readyOnly;
-    private boolean useModels;
     private int page;
 
     WorkbenchMenu(PlayerMenu owner, Player player) {
@@ -42,14 +39,12 @@ final class WorkbenchMenu {
         this.player = player;
     }
 
-    void draw(String query, boolean packAllowed) {
+    void draw(String query) {
         if (!query.equals(lastQuery)) {
             lastQuery = query;
             resetPage();
         }
-        useModels = packAllowed && NightbreakSetupIcons.hasUsableResourcePack();
-        boolean skin = useModels && !BedrockChecker.isBedrock(player)
-                && !VersionChecker.serverVersionOlderThan(21, 6);
+        boolean skin = owner.skin();
         var stock = new CraftStock(player);
         var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player)).sorted(ORDER).toList();
         var results = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
@@ -69,8 +64,8 @@ final class WorkbenchMenu {
         boolean filtered = readyOnly || !pack.isEmpty() || !type.isEmpty() || !query.isEmpty();
         PagedMenu.View view;
         if (selected == null) {
-            String message = text(filtered ? "resultsEmpty" : "emptyFurniture");
-            String hint = text(filtered ? query.isEmpty() ? "tryFilters" : "tryAgain" : "nothingYet");
+            String message = text(filtered ? "resultsEmpty" : "noRecipes");
+            String hint = filtered ? text(query.isEmpty() ? "tryFilters" : "tryAgain") : owner.recipeHint();
             view = MenuPanel.empty(owner, text("workbench"), icon(Material.CRAFTING_TABLE, message, hint), message, hint).build();
         } else view = owner.create(title, 6);
         for (int i = 0; i < shelf.size(); i++) {
@@ -84,7 +79,7 @@ final class WorkbenchMenu {
         }
         if (selected != null) detail(view, selected, quote, stock, skin);
 
-        if (available.isEmpty() && !filtered) { show(view); return; }
+        if (available.isEmpty() && !filtered) { owner.show(view); return; }
         if (filtered) view.button(45, MenuNavigationIcon.CLEAR.item(text("clear")), () -> {
             type = pack = "";
             readyOnly = false;
@@ -100,21 +95,7 @@ final class WorkbenchMenu {
         if (!skin && selected != null)
             view.button(49, icon(Material.PAPER, text("page", "$pages", pages, "$page", page + 1)), null);
         if (page + 1 < pages) view.button(50, MenuNavigationIcon.NEXT.item(text("next")), () -> turn(1));
-        show(view);
-    }
-
-    private void show(PagedMenu.View view) {
-        // A declined pack must leave usable vanilla buttons, including in the picker screens.
-        if (!useModels && !VersionChecker.serverVersionOlderThan(21, 4)) {
-            for (ItemStack item : view.getInventory().getContents()) {
-                if (item == null || !item.hasItemMeta()) continue;
-                var meta = item.getItemMeta();
-                if (!meta.hasItemModel()) continue;
-                meta.setItemModel(null);
-                item.setItemMeta(meta);
-            }
-        }
-        view.show();
+        owner.show(view);
     }
 
     private void detail(PagedMenu.View view, Entry entry, MaterialCost.Quote quote,

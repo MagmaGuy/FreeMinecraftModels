@@ -23,7 +23,7 @@ public final class MountRegistry {
         public String permission() { return "freeminecraftmodels.mount." + id; }
         public boolean allowed(Player player) {
             return mounts.get(id) == this && player.hasPermission("freeminecraftmodels.mounts")
-                    && !disabledWorlds.contains(player.getWorld().getName()) && player.hasPermission(permission());
+                    && !disabledHere(player) && player.hasPermission(permission());
         }
     }
 
@@ -33,6 +33,9 @@ public final class MountRegistry {
     private static final Set<String> declared = new HashSet<>();
 
     public static boolean declared(String id) { return declared.contains(id); }
+
+    public static boolean disabledHere(Player player) { return disabledWorlds.contains(player.getWorld().getName()); }
+    public static boolean hasMounts() { return !mounts.isEmpty(); }
 
     public static List<Mount> availableTo(Player player) {
         return mounts.values().stream().filter(mount -> mount.allowed(player)).toList();

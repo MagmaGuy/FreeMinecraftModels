@@ -62,6 +62,39 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "emptyShop", "No items for sale");
         label(loaded, "emptyAdmin", "No content available");
         label(loaded, "emptyHome", "No collections available");
+        label(loaded, "welcome", "Welcome to FMM");
+        label(loaded, "setup", "Setup");
+        label(loaded, "addPacks", "Add a pack in setup");
+        label(loaded, "close", "Close");
+        label(loaded, "learnBench", "See how the workbench works");
+        label(loaded, "askStaff", "Ask staff about content packs");
+        label(loaded, "mountAccess", "Ask staff for mount access");
+        label(loaded, "mountWorld", "Riding is off in this world");
+        label(loaded, "otherWorld", "Try another world");
+        label(loaded, "petGrant", "Ask staff how to get a pet");
+        label(loaded, "petWorld", "Look for pets in other worlds");
+        label(loaded, "findPets", "Find pets");
+        label(loaded, "wildPets", "Wild pets");
+        label(loaded, "wildHint", "&7Learn where to look and what to feed them.");
+        label(loaded, "feedAdult", "Feed adults $food");
+        label(loaded, "feedEither", "Feed adults $first or $second");
+        label(loaded, "petHabitat", "Look in $biome");
+        label(loaded, "petLand", "Look on land");
+        label(loaded, "petWater", "Look underwater");
+        label(loaded, "petSurface", "Look at the water surface");
+        label(loaded, "petAir", "Look above the ground");
+        label(loaded, "petDay", "During the day");
+        label(loaded, "petNight", "At night");
+        label(loaded, "petFood", "&7Taming food  &f$food");
+        label(loaded, "petBiome", "&7Habitat  &f$biome");
+        label(loaded, "petTry", "&7You may need to feed it several times.");
+        label(loaded, "noRecipes", "No recipes available");
+        label(loaded, "askRecipes", "Ask staff about recipes");
+        label(loaded, "shopInstead", "Browse /fmm shop");
+        label(loaded, "stockHint", "Ask staff about shop offers");
+        label(loaded, "openFurniture", "Browse furniture recipes");
+        label(loaded, "viewRecipes", "Recipes");
+        label(loaded, "askMounts", "Ask staff about mounts");
         label(loaded, "nothingYet", "Check back later");
         label(loaded, "openGuide", "Open the bench guide");
         label(loaded, "inspect", "Details");
@@ -241,6 +274,12 @@ public final class MenusConfig extends ConfigurationFile {
                 "openBench", "homeShort", "generation", "cooldown", "benchProvided", "unavailablePet",
                 "all", "rideable", "affordable", "filters", "typeFilter", "packFilter", "resultsEmpty", "tryAgain", "tryFilters",
                 "emptyPets", "emptyMounts", "emptyFurniture", "emptyShop", "emptyHome", "emptyAdmin", "nothingYet",
+                "welcome", "setup", "addPacks", "close", "learnBench", "askStaff",
+                "mountAccess", "mountWorld", "otherWorld", "petGrant", "petWorld", "findPets",
+                "wildPets", "wildHint", "feedAdult", "feedEither", "petHabitat", "petLand", "petWater",
+                "petSurface", "petAir", "petDay", "petNight", "petFood", "petBiome",
+                "petTry", "noRecipes", "askRecipes", "shopInstead", "stockHint", "openFurniture",
+                "viewRecipes", "askMounts",
                 "openGuide", "inspect", "materials", "buyOnly", "readyNow", "missingShort", "adminModels", "adminItems",
                 "adminPacks", "adminFolders", "adminOther", "craftFee", "craftReady", "needFunds", "noEconomy").stream()
                 .allMatch(key -> MenuCanvas.fits(text(key), Integer.MAX_VALUE));

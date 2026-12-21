@@ -3,6 +3,7 @@ package com.magmaguy.freeminecraftmodels.config;
 import com.magmaguy.freeminecraftmodels.pets.migration.PetMigrations;
 import com.magmaguy.magmacore.config.ConfigurationEngine;
 import com.magmaguy.magmacore.config.ConfigurationFile;
+import com.magmaguy.magmacore.util.ChatColorConverter;
 
 import java.util.List;
 import java.util.Locale;
@@ -39,7 +40,14 @@ public class PetsConfig extends ConfigurationFile {
     public static String stayMessage;
     public static String followMessage;
     public static String menuTitle;
+    private static final String DEFAULT_NO_PETS = "&7You have no pets yet. Tame a wild creature by feeding it its favorite food.";
     public static String noPetsMessage;
+
+    public static boolean hasCustomNoPetsMessage() {
+        return noPetsMessage != null && !noPetsMessage.isBlank()
+                && !ChatColorConverter.convert(DEFAULT_NO_PETS).equals(noPetsMessage);
+    }
+
     public static String equippedMessage;
     public static String unequippedMessage;
     public static String maxEquippedMessage;
@@ -147,7 +155,7 @@ public class PetsConfig extends ConfigurationFile {
         followMessage = ConfigurationEngine.setString(fileConfiguration, "followMessage", "&7Your $pet &7follows you again.");
         menuTitle = ConfigurationEngine.setString(fileConfiguration, "menuTitle", "&2Your pets");
         noPetsMessage = ConfigurationEngine.setString(fileConfiguration, "noPetsMessage",
-                "&7You have no pets yet. Tame a wild creature by feeding it its favorite food.");
+                DEFAULT_NO_PETS);
         equippedMessage = ConfigurationEngine.setString(fileConfiguration, "equippedMessage", "&a$pet &ais with you.");
         unequippedMessage = ConfigurationEngine.setString(fileConfiguration, "unequippedMessage", "&7$pet &7went home.");
         maxEquippedMessage = ConfigurationEngine.setString(fileConfiguration, "maxEquippedMessage",

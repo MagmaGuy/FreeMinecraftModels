@@ -1,7 +1,12 @@
 # Player menu and workbench
 
-Open `/fmm` or `/fmm menu`. Choose **Furniture workbench** to see your server's
-crafting grid and ingredient counts. If the server supplies the workbench, the
+Open `/fmm` or `/fmm menu`. Home shows the collections you can use in this
+world. A single destination opens directly. For example, a server with only
+priced items and no recipes takes you to Shop. With no collections, Home
+offers the bench guide if the workbench is available. Server owners can
+open Setup to add content.
+
+Choose **Bench guide** to see your server's crafting grid and ingredient counts. If the server supplies the workbench, the
 guide skips the recipe. Place the bench across three clear blocks and right-click
 it to browse furniture. The placed bench displays 30 pieces at a time. Select a
 piece on the left to update the preview and material counts on the right. Red
@@ -30,13 +35,25 @@ dialog. If you see a chat prompt instead, use `/fmm search chair` within
 
 - **Furniture** shows materials you have and what you still need. You can preview from
   anywhere. To spend materials, open the furniture workbench you placed in the world.
-- **Pets** shows your collection. Select a pet to bring it along, send it home or open
+- **Find pets** shows a wild species you can tame here. Look in the suggested
+  habitat and feed an adult the pictured food. Check the portrait for other
+  foods, biomes and any time restriction. Use the arrows to see other species.
+  Cosmetic servers grant pets through their own rewards or staff.
+- **Pets** shows your collection. Use the book to reopen Find pets while
+  you have space for another pet. Select a pet to bring it along, send it home or open
   its passport. Release requires a second click within five seconds. Ride a saddled
   adult pet in the world as usual.
 - **Mounts** lets you ride a model your server has made available. Sneak to dismount.
   The mount disappears. Wait five seconds between successful summons by default.
+  If you have no mounts, `/fmm mounts` explains whether riding is disabled in
+  this world or you need server access.
 - **Shop** appears when the server offers furniture for sale through Vault. Buy spends
   money. Craft one spends the listed materials and any configured crafting fee.
+
+Bedrock players and players who decline the pack get ordinary inventory items
+with names and descriptions. The crafting table opens the bench guide, the
+book opens instructions, and the door goes back. Use the search command
+when prompted in chat.
 
 ## Server settings
 

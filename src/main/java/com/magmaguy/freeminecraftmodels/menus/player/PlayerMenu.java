@@ -301,29 +301,66 @@ public final class PlayerMenu extends MenuHost {
 
     private void home() {
         List<Destination> cards = new ArrayList<>(), links = new ArrayList<>();
-        boolean guide = canUseWorkbench();
-        if (guide) links.add(new Destination(null, text("guide"), null, guideIcon(), () -> workbenchGuide(this::list)));
+        boolean recipes = canUseWorkbench() && FurnitureCatalog.entries().stream().anyMatch(e -> e.craftable(player));
+        if (recipes) links.add(new Destination(null, text("guide"), null, guideIcon(), () -> workbenchGuide(this::list)));
         for (Section target : List.of(Section.FURNITURE, Section.PETS, Section.MOUNTS, Section.SHOP)) {
-            if (!allowed(target)) continue;
+            // A sale-only catalogue already has a destination in Shop.
+            if (!allowed(target) || target == Section.FURNITURE && !recipes) continue;
             int count = count(target);
-            if (count == 0 && !(target == Section.FURNITURE && guide)) continue;
+            if (count == 0) {
+                if (target == Section.PETS) {
+                    var guides = PetGuide.in(player.getWorld());
+                    if (!guides.isEmpty()) cards.add(new Destination(target, text("findPets"), guides.getFirst().example().model(),
+                            icon(Material.BOOK, text("findPets"), text("wildHint")), () -> navigate(target)));
+                }
+                continue;
+            }
             String art = homePortrait(target);
             var button = icon(target == Section.FURNITURE ? Material.OAK_STAIRS : target.icon, target.label(),
                     text("count", "$number", count), text(target.name().toLowerCase(Locale.ROOT) + "Hint"));
             (target == Section.SHOP ? links : cards).add(new Destination(target, target.label(), art, button, () -> navigate(target)));
         }
         if (cards.isEmpty()) {
-            var panel = empty(false);
-            if (parent != null) panel.nav(45, MenuNavigationIcon.BACK, text("back"), this::leave);
-            panel.show();
-            return;
+            cards.addAll(links);
+            links.clear();
         }
+        if (cards.isEmpty()) { welcome(); return; }
         if (cards.size() == 1 && links.isEmpty()) {
             skippedHome = true;
             cards.getFirst().open.run();
             return;
         }
         drawHome(cards, links);
+    }
+
+    private boolean setupAccess() { return player.hasPermission("freeminecraftmodels.*"); }
+
+    private void setup() {
+        if (!check() || !setupAccess()) return;
+        player.closeInventory();
+        player.performCommand("fmm setup");
+    }
+
+    private void welcome() {
+        boolean guide = canUseWorkbench(), setup = setupAccess();
+        if (!guide) {
+            var empty = empty(false);
+            if (parent != null) empty.nav(45, MenuNavigationIcon.BACK, text("back"), this::leave);
+            if (setup) empty.button(53, icon(Material.CHEST, text("setup")), this::setup);
+            empty.show();
+            return;
+        }
+        var panel = new PlayerPanel(this, Board.GUIDE, Section.HOME.label());
+        Runnable open = () -> workbenchGuide(this::list);
+        String hint = text(setup ? "addPacks" : "learnBench");
+        panel.canvas.sprite(72, PlayerPanel.TOP).label(96, 7, 152, text("welcome"), ChatColor.GOLD)
+                .label(96, 3, 152, text("emptyHome")).label(96, 4, 152, hint);
+        panel.region(3, 0, 3, 3, 13, panel.skin ? null : icon(Material.CRAFTING_TABLE, text("guide"),
+                text("emptyHome"), hint), open);
+        panel.action(0, 5, 3, 1, text(parent == null ? "close" : "back"), Material.OAK_DOOR, this::leave);
+        if (setup) panel.action(6, 5, 3, 1, text("setup"), Material.CHEST, this::setup);
+        else panel.action(6, 5, 3, 1, text("guideShort"), Material.BOOK, open);
+        panel.show();
     }
 
     private void drawHome(List<Destination> cards, List<Destination> links) {
@@ -383,13 +420,19 @@ public final class PlayerMenu extends MenuHost {
         if (!check()) return;
         if (bench != null && section == Section.FURNITURE) {
             if (workbench == null) workbench = new WorkbenchMenu(this, player);
-            workbench.draw(query, !packFailed.contains(player.getUniqueId()));
+            workbench.draw(query);
             return;
         }
         if (section == Section.HOME) { home(); return; }
         var stock = section == Section.FURNITURE
                 ? new CraftStock(player) : null;
         List<Choice> entries = choices(section, stock);
+        var guides = section == Section.PETS && !PetManager.get().atOwnedCap(player)
+                ? PetGuide.in(player.getWorld()) : List.<PetGuide>of();
+        if (!guides.isEmpty() && entries.isEmpty() && query.isEmpty() && filter.isEmpty()) {
+            guides.getFirst().show(this, 0, guides.size(), this::returnHome, this::discovery);
+            return;
+        }
         var filters = new LinkedHashMap<String, String>();
         filters.put("", text("all"));
         if (section == Section.PETS) {
@@ -427,7 +470,11 @@ public final class PlayerMenu extends MenuHost {
         if (filtered) panel.nav(shelf && !visible.isEmpty() ? 44 : 51, MenuNavigationIcon.CLEAR, text("clear"), clear);
         if (page > 0) panel.nav(48, MenuNavigationIcon.PREVIOUS, text("prev"), () -> { page--; list(); });
         if (page + 1 < count) panel.nav(50, MenuNavigationIcon.NEXT, text("next"), () -> { page++; list(); });
+        if (!guides.isEmpty())
+            panel.button(53, icon(Material.BOOK, text("findPets"), text("wildHint")), () -> discovery(0));
         if (visible.isEmpty()) {
+            if (!filtered && section == Section.SHOP && hub() && count(Section.FURNITURE) > 0)
+                panel.button(53, icon(Material.CRAFTING_TABLE, text("viewRecipes")), () -> navigate(Section.FURNITURE));
             if (section == Section.FURNITURE && canUseWorkbench())
                 panel.button(53, guideIcon(), () -> workbenchGuide(this::list));
             panel.show();
@@ -446,20 +493,46 @@ public final class PlayerMenu extends MenuHost {
         return MenuCanvas.fits(full, 109) ? full : name;
     }
 
+    private void discovery(int index) {
+        if (!check() || section != Section.PETS) return;
+        var guides = PetGuide.in(player.getWorld());
+        if (guides.isEmpty() || PetManager.get().atOwnedCap(player)) { list(); return; }
+        int current = Math.min(index, guides.size() - 1);
+        boolean empty = PetManager.get().collection(player).pets().isEmpty();
+        guides.get(current).show(this, current, guides.size(),
+                empty ? this::returnHome : this::list, this::discovery);
+    }
+
+    String recipeHint() {
+        if (allowed(Section.SHOP) && count(Section.SHOP) > 0) return text("shopInstead");
+        return text(setupAccess() ? "addPacks" : "askRecipes");
+    }
+
+    private String emptyHint() {
+        return switch (section) {
+            case HOME -> text(setupAccess() ? "addPacks" : "askStaff");
+            case FURNITURE -> canUseWorkbench() ? text("openGuide") : recipeHint();
+            case SHOP -> text(hub() && count(Section.FURNITURE) > 0 ? "openFurniture" : "stockHint");
+            case MOUNTS -> text(!MountRegistry.hasMounts() ? "askMounts"
+                    : MountRegistry.disabledHere(player) ? "otherWorld" : "mountAccess");
+            case PETS -> text(Bukkit.getWorlds().stream().anyMatch(world -> !PetGuide.in(world).isEmpty())
+                    ? "petWorld" : "petGrant");
+        };
+    }
+
     private MenuPanel empty(boolean filtered) {
-        boolean guide = section == Section.FURNITURE && canUseWorkbench();
         String message = text(filtered ? "resultsEmpty" : switch (section) {
             case FURNITURE -> "emptyFurniture";
-            case MOUNTS -> "emptyMounts";
+            case MOUNTS -> MountRegistry.hasMounts() && MountRegistry.disabledHere(player) ? "mountWorld" : "emptyMounts";
             case PETS -> "emptyPets";
             case SHOP -> "emptyShop";
             case HOME -> "emptyHome";
         });
-        String hint = filtered ? text(filter.isEmpty() ? "tryAgain" : "tryFilters")
-                : guide ? text("openGuide") : text("nothingYet");
-        String lore = !filtered && section == Section.PETS ? ChatColorConverter.convert(PetsConfig.noPetsMessage) : hint;
-        return MenuPanel.empty(this, section.label(), filtered ? MenuNavigationIcon.SEARCH.item(message, hint)
-                : icon(section.icon, message, lore), message, hint);
+        String hint = filtered ? text(filter.isEmpty() ? "tryAgain" : "tryFilters") : emptyHint();
+        ItemStack item = filtered ? MenuNavigationIcon.SEARCH.item(message, hint) : icon(section.icon, message, hint);
+        if (!filtered && section == Section.PETS && PetsConfig.hasCustomNoPetsMessage())
+            item = icon(section.icon, message, hint, PetsConfig.noPetsMessage);
+        return MenuPanel.empty(this, section.label(), item, message, hint);
     }
 
     private void chooseFilter(Map<String, String> labels, List<Choice> entries, CraftStock stock) {
