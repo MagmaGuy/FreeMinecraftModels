@@ -16,6 +16,7 @@ import com.magmaguy.freeminecraftmodels.shop.VaultEconomyHook;
 import com.magmaguy.freeminecraftmodels.utils.ModelItemFactory;
 import com.magmaguy.freeminecraftmodels.workbench.*;
 import com.magmaguy.magmacore.menus.MenuNavigationIcon;
+import com.magmaguy.magmacore.nightbreak.SetupNavigation;
 import com.magmaguy.magmacore.menus.PagedMenu;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -56,6 +57,7 @@ public final class PlayerMenu {
 
     private final Player player;
     private final WorkbenchStations bench;
+    private final SetupNavigation parent;
     private Section section;
     private int page;
     private String query = "";
@@ -65,6 +67,7 @@ public final class PlayerMenu {
         this.player = player;
         this.section = section;
         this.bench = bench;
+        this.parent = bench == null ? SetupNavigation.current(player) : null;
     }
 
     public static void initialize() {
@@ -278,7 +281,13 @@ public final class PlayerMenu {
         }
         if (detail) view.button(48, MenuNavigationIcon.BACK.item(text("back")), this::list);
         else if (section != Section.HOME && hub())
-            view.button(48, MenuNavigationIcon.BACK.item(text("back")), () -> open(player, Section.HOME));
+            view.button(48, MenuNavigationIcon.BACK.item(text("back")),
+                    parent == null ? () -> open(player, Section.HOME) : () -> navigate(Section.HOME));
+        else if (home && parent != null)
+            view.button(48, MenuNavigationIcon.BACK.item(text("back")), () -> {
+                view.dismiss();
+                parent.back().run();
+            });
         if (bench != null) atBench.put(player.getUniqueId(), new Viewer(this, view));
         return view;
     }
