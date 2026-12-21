@@ -367,12 +367,10 @@ never consumes materials or triggers the bench.
 
 ### Model and recipe
 
-Use the round-four joiner's bench as a private development fixture. Find the 1 by 3 lathe
-in the local crew models under `r04`. Check the receipt one directory above and confirm the
-two-second `craft` clip.
-Its static hitbox runs from `[-24, 0, -8]` to `[24, 16, 8]` in Blockbench units. Use a copy
-under the stable ID `fmm_workbench` in an authorized private fixture. Leave the original alone.
-Keep draft assets out of source control, public jars and shared builds.
+The round-four joiner's lathe with large PLACEHOLDER signs on both long sides is approved
+for the next release. Bundle the labeled copy and matching inventory model under the stable
+ID `fmm_workbench`. Keep the original draft private. Preserve the two-second `craft` clip
+and the static hitbox from `[-24, 0, -8]` to `[24, 16, 8]` in Blockbench units.
 
 For the final art, build a workshop around a recognizable vanilla crafting table. Leave its
 gridded top and tool-patterned side visible. Extend the oak and iron frame with a handsaw and
@@ -381,9 +379,9 @@ one deep, with a static one-block-high hitbox. Animate the tool and wood shaving
 in `craft` and return to the rest pose. Preserve the ID, footprint, origin and clip name so a
 model update leaves placed benches usable.
 
-Install approved art and `fmm_workbench.yml` under `src/main/resources/models/fmm_default_workbench/`
-using a missing-files-only installer like `BundledMagicContent.installDefaults`. Include an
-inventory display definition when available. Run it before model preparation on startup, full
+Install the art and `fmm_workbench.yml` under `src/main/resources/models/fmm_default_workbench/`.
+Install missing files and replace only exact copies of known prototypes by size and SHA-256.
+Run the installer before model preparation on startup, full
 reload and import. The placement item comes from `ModelItemFactory.createModelItem` with
 `Material.PAPER` and the model ID. Omit `material` from the sibling YAML. Set `voxelize: true`,
 `solidify: true` and `scripts: [pickupable.lua]`. Confirm a later asset replacement reaches
@@ -631,7 +629,7 @@ Add `workbench/BundledWorkbenchContent`, `WorkbenchStations`, `WorkbenchRecipe` 
 Retire redundant player recipe screens and listeners once both cost and optional grid views
 work. Only ship the new default with approved station art. If station loading fails at runtime, fail
 closed and explain how to restore service. Verify final art with the same checks as the
-private development fixture.
+labeled lathe.
 
 - `temp.fmm.workbench-upgrade`. Compare fresh startup, saved true, saved false and explicit
   shaped opt-in. Assert the exact FMM recipe keys, discovery, result metadata, legacy grids
@@ -688,6 +686,6 @@ Remove temporary fixtures. No release or DLC publication follows from these chec
 4. Apply the shaped opt-in to existing servers with the old switch on, while preserving
    purchase-only servers? Keep `craftify` as a legacy editor or also build a cost editor?
 5. Are translated chest menus enough for Bedrock, or should the first release include forms?
-6. Use the private prototype only for development and wait for approved final art to ship?
+6. Resolved on 21 December 2026. Ship the labeled lathe while the final art is in progress.
 7. Once the changed shipped defaults are known, should any prior versions be archived through
    `outdated-config-keys.yml`? The recommendation is to preserve current files and add keys.
