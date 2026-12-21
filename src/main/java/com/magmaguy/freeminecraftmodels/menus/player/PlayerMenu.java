@@ -1,9 +1,6 @@
 package com.magmaguy.freeminecraftmodels.menus.player;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
-import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
-import com.magmaguy.magmacore.menus.NightbreakSetupIcons;
-import com.magmaguy.magmacore.util.VersionChecker;
 import com.magmaguy.magmacore.menus.MenuCanvas;
 import com.magmaguy.magmacore.menus.MenuCanvas.Board;
 import com.magmaguy.freeminecraftmodels.workbench.FurniturePreviews.Size;
@@ -27,9 +24,9 @@ import com.magmaguy.freeminecraftmodels.workbench.*;
 import com.magmaguy.magmacore.menus.MenuNavigationIcon;
 import com.magmaguy.magmacore.nightbreak.SetupNavigation;
 import com.magmaguy.magmacore.menus.PagedMenu;
+import com.magmaguy.magmacore.menus.MenuSearch;
+import com.magmaguy.magmacore.menus.MenuPanel;
 import com.magmaguy.magmacore.util.ChatColorConverter;
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -46,7 +43,7 @@ import java.util.function.Supplier;
 import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
 
 /** One instance per browsing session. Page changes create new inventories, never repurpose live slots. */
-public final class PlayerMenu {
+public final class PlayerMenu extends MenuHost {
     public enum Section {
         HOME(Material.COMPASS), FURNITURE(Material.CRAFTING_TABLE), PETS(Material.BONE),
         MOUNTS(Material.SADDLE), SHOP(Material.EMERALD);
@@ -57,15 +54,10 @@ public final class PlayerMenu {
 
     private record Choice(String id, String label, String pack, String keywords, String model, String status,
                           Supplier<ItemStack> icon, Runnable select) {}
-    private record Search(PlayerMenu menu, long expiry) {}
     private record Viewer(PlayerMenu menu, PagedMenu.View view) {}
-    private static final Map<UUID, Search> searches = new HashMap<>();
     private static final Map<UUID, Viewer> atBench = new HashMap<>();
-    private static final Set<UUID> packFailed = new HashSet<>();
-    private static PagedMenu pages;
     private static boolean ready;
 
-    private final Player player;
     private final WorkbenchStations bench;
     private final SetupNavigation parent;
     private Section section;
@@ -73,11 +65,11 @@ public final class PlayerMenu {
     private String query = "";
     private String filter = "";
     private WorkbenchMenu workbench;
-    private String shopSelection;
+    private String selection;
     private boolean skippedHome;
 
     private PlayerMenu(Player player, Section section, WorkbenchStations bench) {
-        this.player = player;
+        super(player);
         this.section = section;
         this.bench = bench;
         this.parent = bench == null ? SetupNavigation.current(player) : null;
@@ -85,12 +77,12 @@ public final class PlayerMenu {
 
     public static void initialize() {
         pages = new PagedMenu(MetadataHandler.PLUGIN);
+        searches = new MenuSearch(MetadataHandler.PLUGIN);
         Bukkit.getPluginManager().registerEvents(new Listener() {
             @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
             public void teleport(PlayerTeleportEvent event) {
                 UUID id = event.getPlayer().getUniqueId();
-                Search search = searches.get(id);
-                if (search != null && search.menu.bench != null) searches.remove(id);
+                searches.dismiss(event.getPlayer());
                 Viewer viewer = atBench.remove(id);
                 if (viewer != null) viewer.view.dismiss();
             }
@@ -105,14 +97,12 @@ public final class PlayerMenu {
 
             @EventHandler public void quit(PlayerQuitEvent event) {
                 UUID id = event.getPlayer().getUniqueId();
-                searches.remove(id);
                 atBench.remove(id);
                 packFailed.remove(id);
             }
         }, MetadataHandler.PLUGIN);
         Bukkit.getScheduler().runTaskTimer(MetadataHandler.PLUGIN, () -> {
             MountManager.tick();
-            searches.values().removeIf(search -> search.expiry <= System.nanoTime());
             for (var entry : List.copyOf(atBench.entrySet())) {
                 Viewer viewer = entry.getValue();
                 if (viewer.view.current() && viewer.menu.bench.valid(viewer.menu.player)) continue;
@@ -132,7 +122,7 @@ public final class PlayerMenu {
 
     public static void clear() {
         ready = false;
-        searches.clear();
+        if (searches != null) searches.clear();
         atBench.clear();
         if (pages != null) pages.closeViews();
     }
@@ -141,6 +131,8 @@ public final class PlayerMenu {
         clear();
         packFailed.clear();
         if (pages != null) pages.close();
+        if (searches != null) searches.close();
+        searches = null;
         pages = null;
     }
 
@@ -260,38 +252,16 @@ public final class PlayerMenu {
         if (target != section && !hub()) return;
         if (target == Section.HOME) skippedHome = false;
         section = target;
-        shopSelection = null;
+        selection = null;
         query = filter = "";
         page = 0;
         list();
     }
 
-    boolean skin() {
-        return MenusConfig.supportedCaptions() && !packFailed.contains(player.getUniqueId())
-                && NightbreakSetupIcons.hasUsableResourcePack()
-                && !BedrockChecker.isBedrock(player) && !VersionChecker.serverVersionOlderThan(21, 6);
-    }
-
-    PagedMenu.View create(String title, int rows) {
-        var view = pages.create(player, title, rows);
+    @Override public PagedMenu.View create(String title, int rows) {
+        var view = super.create(title, rows);
         if (bench != null) atBench.put(player.getUniqueId(), new Viewer(this, view));
         return view;
-    }
-
-    void show(PagedMenu.View view) {
-        if (!skin() && !VersionChecker.serverVersionOlderThan(21, 4)) {
-            var inv = view.getInventory();
-            for (int i = 0; i < inv.getSize(); i++) {
-                ItemStack item = inv.getItem(i);
-                if (item == null || !item.hasItemMeta()) continue;
-                var meta = item.getItemMeta();
-                if (!meta.hasItemModel()) continue;
-                meta.setItemModel(null);
-                item.setItemMeta(meta);
-                inv.setItem(i, item);
-            }
-        }
-        view.show();
     }
 
     private void leave() {
@@ -306,22 +276,6 @@ public final class PlayerMenu {
 
     private boolean hasBack() {
         return parent != null || !skippedHome && hub();
-    }
-
-    /** Keep the existing furniture browser and detail navigation. */
-    private PagedMenu.View frame(boolean detail) {
-        var view = create(text("title", "$section", section.label()), 6);
-        for (Section target : Section.values()) {
-            if (!hub() && target != section || !allowed(target)) continue;
-            int count = target == section ? 0 : count(target);
-            boolean instructions = target == Section.FURNITURE && canUseWorkbench();
-            if (target != Section.HOME && target != section && count == 0 && !instructions) continue;
-            String hint = target == section ? text("active") : target == Section.HOME ? text("back") : text("count", "$number", count);
-            view.button(target.ordinal(), icon(target.icon, target.label(), hint), () -> navigate(target));
-        }
-        if (detail) view.button(48, MenuNavigationIcon.BACK.item(text("back")), this::list);
-        else if (hasBack()) view.button(48, MenuNavigationIcon.BACK.item(text("back")), this::returnHome);
-        return view;
     }
 
     private record Destination(Section target, String label, String model, ItemStack icon, Runnable open) {}
@@ -359,10 +313,9 @@ public final class PlayerMenu {
             (target == Section.SHOP ? links : cards).add(new Destination(target, target.label(), art, button, () -> navigate(target)));
         }
         if (cards.isEmpty()) {
-            var view = create(Section.HOME.label(), 6);
-            view.button(22, icon(Material.BARRIER, text("empty")), null);
-            if (parent != null) view.button(48, MenuNavigationIcon.BACK.item(text("back")), this::leave);
-            show(view);
+            var panel = empty(false);
+            if (parent != null) panel.nav(45, MenuNavigationIcon.BACK, text("back"), this::leave);
+            panel.show();
             return;
         }
         if (cards.size() == 1 && links.isEmpty()) {
@@ -421,12 +374,6 @@ public final class PlayerMenu {
         panel.show();
     }
 
-    PagedMenu.View stationView(String title) {
-        var view = pages.create(player, title);
-        atBench.put(player.getUniqueId(), new Viewer(this, view));
-        return view;
-    }
-
     void clearStationSearch() {
         query = "";
         list();
@@ -434,7 +381,6 @@ public final class PlayerMenu {
 
     void list() {
         if (!check()) return;
-        searches.remove(player.getUniqueId());
         if (bench != null && section == Section.FURNITURE) {
             if (workbench == null) workbench = new WorkbenchMenu(this, player);
             workbench.draw(query, !packFailed.contains(player.getUniqueId()));
@@ -444,63 +390,105 @@ public final class PlayerMenu {
         var stock = section == Section.FURNITURE
                 ? new MaterialCost.Stock(player.getInventory().getStorageContents()) : null;
         List<Choice> entries = choices(section, stock);
-        var filters = new ArrayList<String>();
-        filters.add("");
-        if (section == Section.PETS) filters.add("rideable");
-        if (section == Section.FURNITURE) filters.add("affordable");
-        entries.stream().map(Choice::pack).filter(pack -> !pack.isBlank()).distinct().sorted()
-                .forEach(pack -> filters.add("pack:" + pack));
-        if (!filters.contains(filter)) filter = "";
-        entries.removeIf(choice -> !matches(choice, stock));
-        entries.sort(Comparator.comparing((Choice c) -> normalize(c.pack())).thenComparing(c -> normalize(c.label())));
-        boolean filtered = !query.isEmpty() || !filter.isEmpty();
-        String message = filtered ? text("noMatches") : section == Section.PETS
-                ? ChatColorConverter.convert(PetsConfig.noPetsMessage) : text("empty");
-        String label = filter.startsWith("pack:") ? filter.substring(5) : text(filter.isEmpty() ? "all" : filter);
-        Runnable cycle = () -> {
-            filter = filters.get((filters.indexOf(filter) + 1) % filters.size());
-            page = 0;
-            list();
-        };
-        Runnable clear = () -> { query = filter = ""; page = 0; list(); };
-        if (section == Section.FURNITURE) {
-            var view = frame(false);
-            if (filters.size() > 1)
-                view.button(7, MenuNavigationIcon.FILTER.item(text("filter", "$filter", label)), cycle);
-            view.button(8, MenuNavigationIcon.SEARCH.item(text("search"),
-                    query.isEmpty() ? text("searchHint") : text("query", "$query", query)), this::prompt);
-            if (filtered) view.button(50, MenuNavigationIcon.CLEAR.item(text("clear")), clear);
-            int count = PagedMenu.pages(entries.size());
-            page = Math.min(page, count - 1);
-            view.entries(entries, page, (slot, choice) -> view.button(slot, choice.icon.get(), choice.select));
-            if (entries.isEmpty()) view.button(22, icon(Material.BARRIER, message), null);
-            navigation(view, page, count, next -> { page = next; list(); });
-            if (canUseWorkbench()) view.button(47, guideIcon(), () -> workbenchGuide(this::list));
-            show(view);
-            return;
+        var filters = new LinkedHashMap<String, String>();
+        filters.put("", text("all"));
+        if (section == Section.PETS) {
+            filters.put("withYou", text("withYou"));
+            filters.put("rideable", text("rideable"));
         }
-
-        boolean shop = section == Section.SHOP;
-        int size = shop ? 30 : 3;
-        int count = Math.max(1, (entries.size() + size - 1) / size);
+        if (section == Section.FURNITURE) filters.put("affordable", text("affordable"));
+        entries.stream().map(Choice::pack).filter(pack -> !pack.isBlank()).distinct().sorted()
+                .forEach(pack -> filters.put("pack:" + pack, groupName("packFilter", pack)));
+        boolean shelf = section == Section.SHOP || section == Section.FURNITURE;
+        if (shelf) entries.stream().map(Choice::keywords).filter(type -> !type.isBlank()).distinct().sorted()
+                .forEach(type -> filters.put("type:" + type, groupName("typeFilter", type)));
+        if (!filters.containsKey(filter)) filter = "";
+        entries.removeIf(choice -> !query.isEmpty() && !normalize(choice.id + " " + choice.label + " "
+                + choice.pack + " " + choice.keywords).contains(query));
+        var results = entries.stream().filter(choice -> matches(choice, stock, filter))
+                .sorted(Comparator.comparing((Choice c) -> normalize(c.pack())).thenComparing(c -> normalize(c.label())))
+                .toList();
+        boolean filtered = !query.isEmpty() || !filter.isEmpty();
+        Runnable clear = () -> { query = filter = ""; page = 0; list(); };
+        int size = shelf ? 30 : 3;
+        int count = Math.max(1, (results.size() + size - 1) / size);
         page = Math.min(page, count - 1);
-        var visible = entries.subList(page * size, Math.min((page + 1) * size, entries.size()));
-        var panel = shop ? shelf(visible) : gallery(visible);
-        if (visible.isEmpty()) panel.button(22, icon(Material.BARRIER, message), null);
+        var visible = results.subList(page * size, Math.min((page + 1) * size, results.size()));
+        MenuPanel panel = visible.isEmpty() ? empty(filtered) : shelf ? shelf(visible, stock) : gallery(visible);
         if (hasBack()) panel.nav(45, MenuNavigationIcon.BACK, text("back"), this::returnHome);
-        if (filters.size() > 1)
-            panel.nav(46, MenuNavigationIcon.FILTER, text("filter", "$filter", label), cycle);
-        panel.nav(47, MenuNavigationIcon.SEARCH, text("search"), this::prompt,
+        if (filters.size() > 1 && (filtered || !visible.isEmpty()))
+            panel.nav(46, MenuNavigationIcon.FILTER, text("filter", "$filter", filters.get(filter)),
+                    () -> chooseFilter(filters, entries, stock));
+        if (filtered || !visible.isEmpty()) panel.nav(47, MenuNavigationIcon.SEARCH, text("search"), this::prompt,
                 query.isEmpty() ? text("searchHint") : text("query", "$query", query));
-        if (filtered) panel.nav(shop ? 44 : 51, MenuNavigationIcon.CLEAR, text("clear"), clear);
+        if (filtered) panel.nav(shelf && !visible.isEmpty() ? 44 : 51, MenuNavigationIcon.CLEAR, text("clear"), clear);
         if (page > 0) panel.nav(48, MenuNavigationIcon.PREVIOUS, text("prev"), () -> { page--; list(); });
         if (page + 1 < count) panel.nav(50, MenuNavigationIcon.NEXT, text("next"), () -> { page++; list(); });
+        if (visible.isEmpty()) {
+            if (section == Section.FURNITURE && canUseWorkbench())
+                panel.button(53, guideIcon(), () -> workbenchGuide(this::list));
+            panel.show();
+            return;
+        }
         String number = (page + 1) + "/" + count;
         panel.canvas.label(96, 5, 20, MenuCanvas.fits(number, 20) ? number : Integer.toString(page + 1));
         if (!panel.skin) panel.button(49, icon(Material.PAPER, text("page", "$pages", count, "$page", page + 1)), null);
         if (section == Section.MOUNTS && MountManager.active(player))
             panel.button(53, icon(Material.LEAD, text("dismiss")), () -> { MountManager.dismiss(player); list(); });
         panel.show();
+    }
+
+    private static String groupName(String label, String name) {
+        String full = text(label, "$value", name);
+        return MenuCanvas.fits(full, 109) ? full : name;
+    }
+
+    private MenuPanel empty(boolean filtered) {
+        boolean guide = section == Section.FURNITURE && canUseWorkbench();
+        String message = text(filtered ? "resultsEmpty" : switch (section) {
+            case FURNITURE -> "emptyFurniture";
+            case MOUNTS -> "emptyMounts";
+            case PETS -> "emptyPets";
+            case SHOP -> "emptyShop";
+            case HOME -> "emptyHome";
+        });
+        String hint = filtered ? text(filter.isEmpty() ? "tryAgain" : "tryFilters")
+                : guide ? text("openGuide") : text("nothingYet");
+        String lore = !filtered && section == Section.PETS ? ChatColorConverter.convert(PetsConfig.noPetsMessage) : hint;
+        return MenuPanel.empty(this, section.label(), filtered ? MenuNavigationIcon.SEARCH.item(message, hint)
+                : icon(section.icon, message, lore), message, hint);
+    }
+
+    private void chooseFilter(Map<String, String> labels, List<Choice> entries, MaterialCost.Stock stock) {
+        if (!check()) return;
+        var counts = new HashMap<String, Integer>();
+        var art = new HashMap<String, Supplier<ItemStack>>();
+        for (var entry : entries) {
+            for (String key : List.of("pack:" + entry.pack, "type:" + entry.keywords)) {
+                if (!labels.containsKey(key)) continue;
+                counts.merge(key, 1, Integer::sum);
+                art.putIfAbsent(key, () -> modelIcon(entry.id, section.icon, labels.get(key), List.of()));
+            }
+        }
+        var options = new ArrayList<MenuPanel.Option>();
+        labels.forEach((key, name) -> {
+            boolean group = key.startsWith("pack:") || key.startsWith("type:");
+            int count = group ? counts.getOrDefault(key, 0)
+                    : (int) entries.stream().filter(c -> matches(c, stock, key)).count();
+            Supplier<ItemStack> fallback = () -> switch (key) {
+                case "" -> MenuNavigationIcon.CLEAR.item(name);
+                case "affordable" -> icon(Material.CRAFTING_TABLE, name);
+                case "rideable" -> icon(Material.SADDLE, name);
+                case "withYou" -> icon(Material.LEAD, name);
+                default -> icon(Material.CHEST, name);
+            };
+            options.add(new MenuPanel.Option(name, count, filter.equals(key), art.getOrDefault(key, fallback), () -> {
+                filter = key;
+                page = 0;
+                list();
+            }));
+        });
+        MenuPanel.picker(this, text("filters"), options, navigation(), this::list);
     }
 
     private PlayerPanel gallery(List<Choice> visible) {
@@ -525,29 +513,33 @@ public final class PlayerMenu {
         return panel;
     }
 
-    private PlayerPanel shelf(List<Choice> visible) {
+    private PlayerPanel shelf(List<Choice> visible, MaterialCost.Stock stock) {
         var entries = visible.stream().map(choice -> FurnitureCatalog.get(choice.id)).toList();
-        return ShopPanel.shelf(this, entries, shopSelection, !filter.isEmpty() || !query.isEmpty(), id -> {
-            shopSelection = id;
+        return ShopPanel.shelf(this, entries, stock, selection, !filter.isEmpty() || !query.isEmpty(), id -> {
+            selection = id;
             list();
         }, entry -> {
-            if (!check() || !entry.buyable(player)) { list(); return; }
-            ShopPanel.confirm(this, entry, this::list, () -> {
-                if (!check() || !entry.buyable(player)) return;
-                ShopMenu.buy(player, entry);
-                list();
-            });
+            if (section == Section.FURNITURE) { furniture(entry, 0); return; }
+            confirmPurchase(entry, this::list);
         });
     }
 
-    private boolean matches(Choice choice, MaterialCost.Stock stock) {
-        if (!query.isEmpty() && !normalize(choice.id + " " + choice.label + " " + choice.pack + " " + choice.keywords)
-                .contains(query)) return false;
+    private void confirmPurchase(FurnitureCatalog.Entry entry, Runnable back) {
+        if (!check() || !entry.buyable(player)) { list(); return; }
+        ShopPanel.confirm(this, entry, back, () -> {
+            if (!check() || !entry.buyable(player)) { list(); return; }
+            ShopMenu.buy(player, entry);
+            back.run();
+        });
+    }
+
+    private boolean matches(Choice choice, MaterialCost.Stock stock, String filter) {
+        if (filter.startsWith("type:")) return choice.keywords.equals(filter.substring(5));
         if (filter.startsWith("pack:")) return choice.pack.equals(filter.substring(5));
-        if (filter.equals("rideable")) {
+        if (filter.equals("rideable") || filter.equals("withYou")) {
             var manager = PetManager.get();
             var pet = manager.collection(player).find(UUID.fromString(choice.id));
-            return pet != null && PetsMenu.rideable(manager.species(pet.species), pet);
+            return pet != null && (filter.equals("withYou") ? pet.equipped : PetsMenu.rideable(manager.species(pet.species), pet));
         }
         if (filter.equals("affordable")) {
             var entry = FurnitureCatalog.get(choice.id);
@@ -556,31 +548,17 @@ public final class PlayerMenu {
         return true;
     }
 
-    static void navigation(PagedMenu.View view, int index, int count, java.util.function.IntConsumer change) {
-        if (index > 0) view.button(45, MenuNavigationIcon.PREVIOUS.item(text("prev")), () -> change.accept(index - 1));
-        view.button(49, icon(Material.PAPER, text("page", "$pages", count, "$page", index + 1)), null);
-        if (index + 1 < count) view.button(53, MenuNavigationIcon.NEXT.item(text("next")), () -> change.accept(index + 1));
-    }
-
     void prompt() {
         if (!check()) return;
-        searches.put(player.getUniqueId(), new Search(this, System.nanoTime() + 30_000_000_000L));
-        player.closeInventory();
-        TextComponent prompt = new TextComponent(text("prompt"));
-        prompt.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/fmm search "));
-        player.spigot().sendMessage(prompt);
+        searchPrompt(section.label(), query, words -> {
+            query = words.toLowerCase(Locale.ROOT);
+            page = 0;
+            list();
+        }, this::list);
     }
 
     public static void search(Player player, String words) {
-        Search search = searches.remove(player.getUniqueId());
-        if (search == null || search.expiry < System.nanoTime() || words == null || words.length() > 64
-                || search.menu.player != player) {
-            player.sendMessage(text("expired"));
-            return;
-        }
-        search.menu.query = words.trim().toLowerCase(Locale.ROOT);
-        search.menu.page = 0;
-        search.menu.list();
+        if (searches == null || !searches.submit(player, words)) player.sendMessage(text("expired"));
     }
 
     private PetRecord owned(UUID id) {
@@ -711,41 +689,74 @@ public final class PlayerMenu {
         boolean craftable = entry.craftable(player);
         boolean sale = entry.buyable(player);
         if (!sale && (!craftable || section == Section.SHOP)) { list(); return; }
-        var view = frame(true);
-        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
-        view.button(13, furnitureIcon(entry, stock), null);
-        if (craftable) {
-            var quote = entry.cost().quote(stock);
-            var lines = entry.cost().lines();
-            int start = 18 * costPage;
-            for (int i = start; i < Math.min(lines.size(), start + 18); i++) {
-                var line = lines.get(i);
-                List<String> lore = new ArrayList<>();
-                if (line.tag()) {
-                    quote.allocation().get(i).forEach((material, amount) ->
-                            lore.add(text("split", "$amount", amount, "$name", ModelItemFactory.formatModelName(material.name()))));
-                }
-                view.button(18 + i - start, icon(line.icon(), progress(line, quote.have().get(i)), lore.toArray(String[]::new)), null);
-            }
-            if (lines.size() > 18) navigation(view, costPage, (lines.size() + 17) / 18, n -> furniture(entry, n));
-            if (bench == null) {
-                if (canUseWorkbench())
-                    view.button(38, icon(Material.CRAFTING_TABLE, text("needBench"), text("benchPurpose"),
-                            text(WorkbenchRecipe.current() == null ? "benchGuide" : "gridHint")),
-                            () -> workbenchGuide(() -> furniture(entry, costPage)));
-                else view.button(38, icon(Material.BARRIER, text("craftDisabled")), null);
-            } else if (quote.enough()) {
-                view.button(38, icon(Material.LIME_CONCRETE, text("craft")),
-                        () -> craft(view, entry, quote, () -> furniture(entry, costPage)));
-            } else view.button(38, icon(Material.BARRIER, text("missing")), () -> furniture(entry, costPage));
-            if (PropRecipeManager.getCraftableRecipe(entry.id()) != null)
-                view.button(40, icon(Material.KNOWLEDGE_BOOK, text("shape")), () -> grid(entry));
+        if (!craftable) {
+            confirmPurchase(entry, this::list);
+            return;
         }
-        if (sale) view.button(42, icon(Material.EMERALD, text("buy", "$price", VaultEconomyHook.formatAmount(entry.price()))), () -> {
-            if (!check() || !entry.buyable(player)) return;
-            ShopMenu.buy(player, entry);
-            if (view.current()) furniture(entry, costPage);
-        });
+        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var panel = new PlayerPanel(this, Board.MATERIALS, WorkbenchTitle.shortName(entry));
+        panel.button(10, panel.art(furnitureIcon(entry, stock), entry.id(), Size.STANDARD), null);
+        panel.canvas.caption(42, 51, WorkbenchTitle.shortName(entry))
+                .label(123, 0, 100, text("materials"), ChatColor.GOLD);
+        panel.nav(45, MenuNavigationIcon.BACK, text("back"), this::list);
+        var quote = entry.cost().quote(stock);
+        var lines = entry.cost().lines();
+        int start = 18 * costPage;
+        for (int i = start; i < Math.min(lines.size(), start + 18); i++) {
+            var line = lines.get(i);
+            List<String> lore = new ArrayList<>();
+            if (line.tag()) {
+                quote.allocation().get(i).forEach((material, amount) ->
+                        lore.add(text("split", "$amount", amount, "$name", ModelItemFactory.formatModelName(material.name()))));
+            }
+            var item = icon(line.icon(), progress(line, quote.have().get(i)), lore.toArray(String[]::new));
+            int index = i - start;
+            if (panel.skin && lines.size() <= 3) {
+                int have = quote.have().get(i);
+                String count = have + "/" + line.amount();
+                int width = MenuCanvas.fits(count, 31) ? 31 : 54;
+                panel.canvas.label(87 + (88 - width) / 2, 1 + index, 87 - width, ingredient(line))
+                        .label(176 - width / 2, 1 + index, width, count,
+                                have >= line.amount() ? ChatColor.GREEN : ChatColor.RED);
+                panel.button(12 + index * 9, item, null);
+            } else {
+                if (line.amount() <= 64) item.setAmount(line.amount());
+                panel.button(12 + index / 6 * 9 + index % 6, item, null);
+            }
+        }
+        int pageCount = (lines.size() + 17) / 18;
+        if (costPage > 0) panel.nav(48, MenuNavigationIcon.PREVIOUS, text("prev"), () -> furniture(entry, costPage - 1));
+        if (costPage + 1 < pageCount)
+            panel.nav(50, MenuNavigationIcon.NEXT, text("next"), () -> furniture(entry, costPage + 1));
+        if (pageCount > 1) {
+            panel.canvas.label(96, 5, 28, (costPage + 1) + "/" + pageCount);
+            if (!panel.skin) panel.button(49, icon(Material.PAPER, text("page", "$page", costPage + 1, "$pages", pageCount)), null);
+        }
+        if (bench == null && canUseWorkbench())
+            panel.action(0, 4, 4, 1, text("guide"), Material.CRAFTING_TABLE,
+                    () -> workbenchGuide(() -> furniture(entry, costPage)));
+        else if (bench == null)
+            panel.button(38, icon(Material.CRAFTING_TABLE, text("craftDisabled")), null);
+        else if (!quote.enough())
+            panel.action(0, 4, 4, 1, text("missingShort"), Material.RED_CONCRETE, () -> furniture(entry, costPage));
+        else panel.canvas.label(51, 4, 69, text("craft"), ChatColor.GREEN);
+        if (PropRecipeManager.getCraftableRecipe(entry.id()) != null)
+            panel.button(40, icon(Material.KNOWLEDGE_BOOK, text("shape")), () -> grid(entry, costPage));
+        if (!sale && bench == null) {
+            panel.canvas.label(141, 4, 68, text(quote.enough() ? "readyNow" : "missingShort"),
+                    quote.enough() ? ChatColor.GREEN : ChatColor.RED);
+        }
+        if (sale) {
+            String price = VaultEconomyHook.formatAmount(entry.price());
+            var offer = icon(Material.EMERALD, text("buy", "$price", price));
+            if (panel.skin && panel.canvas.tryCaption(141, 4, 68, text("buy", "$price", price), ChatColor.GOLD))
+                offer = null;
+            panel.region(5, 4, 4, 1, 42, offer, () -> confirmPurchase(entry, () -> furniture(entry, costPage)));
+        }
+        var view = panel.build();
+        if (bench != null && quote.enough())
+            view.region(0, 4, 4, 1, 38, panel.skin ? null : icon(Material.LIME_CONCRETE, text("craft")),
+                    () -> craft(view, entry, quote, () -> furniture(entry, costPage)));
         show(view);
     }
 
@@ -784,15 +795,18 @@ public final class PlayerMenu {
         panel.show();
     }
 
-    private void grid(FurnitureCatalog.Entry entry) {
+    private void grid(FurnitureCatalog.Entry entry, int costPage) {
         if (!check() || !entry.craftable(player) || PropRecipeManager.getCraftableRecipe(entry.id()) == null) return;
         NamespacedKey key = new NamespacedKey(MetadataHandler.PLUGIN, "prop_recipe_" + entry.id());
         if (!(Bukkit.getRecipe(key) instanceof ShapedRecipe recipe)) return;
-        var view = frame(true);
-        drawRecipe(view, recipe, 19);
-        view.button(33, recipe.getResult(), null);
-        view.button(24, icon(Material.CRAFTING_TABLE, text("table")), null);
-        view.button(48, MenuNavigationIcon.BACK.item(text("back")), () -> furniture(entry, 0));
+        var panel = new PlayerPanel(this, Board.RECIPE, entry.name());
+        panel.canvas.label(60, 0, 68, text("recipe"), ChatColor.GOLD)
+                .label(132, 0, 86, WorkbenchTitle.shortName(entry), ChatColor.GOLD)
+                .label(60, 4, 68, text("atTable"));
+        panel.button(24, panel.art(recipe.getResult(), entry.id(), Size.STANDARD), null);
+        panel.back(() -> furniture(entry, costPage));
+        var view = panel.build();
+        drawRecipe(view, recipe, 10);
         show(view);
     }
 

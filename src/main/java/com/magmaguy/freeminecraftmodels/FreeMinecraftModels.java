@@ -27,8 +27,6 @@ import com.magmaguy.freeminecraftmodels.customentity.core.OBBHitDetection;
 import com.magmaguy.freeminecraftmodels.customentity.core.components.InteractionComponent;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.menus.ModelMenuHelper;
-import com.magmaguy.freeminecraftmodels.menus.AdminContentMenu;
-import com.magmaguy.freeminecraftmodels.menus.AdminModelListMenu;
 import com.magmaguy.freeminecraftmodels.listeners.ArmorStandListener;
 import com.magmaguy.freeminecraftmodels.listeners.EntityTeleportEvent;
 import com.magmaguy.freeminecraftmodels.listeners.CraftifyListener;
@@ -280,9 +278,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new com.magmaguy.freeminecraftmodels.listeners.ChristmasItemDrops(), this);
         Bukkit.getPluginManager().registerEvents(new CraftifyListener(), this);
         Bukkit.getPluginManager().registerEvents(new com.magmaguy.freeminecraftmodels.customentity.DisguiseEffectListener(), this);
-        ModelMenuHelper.initialize();
-        AdminContentMenu.registerEvents(this);
-        AdminModelListMenu.registerEvents(this);
         PlayerMenu.initialize();
         Bukkit.getPluginManager().registerEvents(new MountManager(), this);
         Bukkit.getPluginManager().registerEvents(new WorkbenchRecipe(), this);
@@ -457,7 +452,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     magicEnchantmentCatalog.reload(java.util.Objects.requireNonNull(
                             pendingEnchantmentCatalog, "prepared enchantment catalog"));
                     pendingEnchantmentCatalog = null;
-                    ModelMenuHelper.initialize();
                     PropScriptManager.initialize();
                     if (magicWeaponRuntime != null) magicWeaponRuntime.resumeAfterContentReload();
                     PropEntity.onStartup();

@@ -48,6 +48,31 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "prompt", "&eSearch within 30 seconds with /fmm search <words>");
         label(loaded, "expired", "&cOpen Search again and use up to 64 characters.");
         label(loaded, "filter", "&bFilter   &f$filter");
+        label(loaded, "filters", "Filters");
+        label(loaded, "packFilter", "Pack - $value");
+        label(loaded, "typeFilter", "Type - $value");
+        label(loaded, "resultsEmpty", "No matches");
+        label(loaded, "tryFilters", "Clear filters to see all");
+        label(loaded, "tryAgain", "Try a different search");
+        label(loaded, "emptyPets", "No pets yet");
+        label(loaded, "emptyMounts", "No mounts available");
+        label(loaded, "emptyFurniture", "No furniture available");
+        label(loaded, "emptyShop", "No items for sale");
+        label(loaded, "emptyAdmin", "No content available");
+        label(loaded, "emptyHome", "No collections available");
+        label(loaded, "nothingYet", "Check back later");
+        label(loaded, "openGuide", "Open the bench guide");
+        label(loaded, "inspect", "Details");
+        label(loaded, "materials", "Materials");
+        label(loaded, "buyOnly", "Shop only");
+        label(loaded, "readyNow", "Ready");
+        label(loaded, "missingShort", "Missing");
+        label(loaded, "adminTitle", "Admin - Content");
+        label(loaded, "adminOther", "Other content");
+        label(loaded, "adminPacks", "Packs");
+        label(loaded, "adminFolders", "Folders");
+        label(loaded, "adminItems", "Items");
+        label(loaded, "adminModels", "Models");
         label(loaded, "types", "&eFurniture types");
         label(loaded, "preview", "&eSelect to preview");
         label(loaded, "moreMaterials", "&eShow all $number materials");
@@ -149,7 +174,11 @@ public final class MenusConfig extends ConfigurationFile {
                 "guideShort", "back", "withYou", "atHome", "book", "fullBook", "bring", "sendHome", "release",
                 "cancel", "releaseWarning", "ride", "dismiss", "ready", "riding", "mount", "sneak", "dismount",
                 "purchase", "fullPrice", "recipe", "atTable", "benchWidth", "howToUse", "placeBench", "clearRow",
-                "openBench", "homeShort", "generation", "cooldown", "benchProvided", "unavailablePet").stream()
+                "openBench", "homeShort", "generation", "cooldown", "benchProvided", "unavailablePet",
+                "all", "rideable", "affordable", "filters", "typeFilter", "packFilter", "resultsEmpty", "tryAgain", "tryFilters",
+                "emptyPets", "emptyMounts", "emptyFurniture", "emptyShop", "emptyHome", "emptyAdmin", "nothingYet",
+                "openGuide", "inspect", "materials", "buyOnly", "readyNow", "missingShort", "adminModels", "adminItems",
+                "adminPacks", "adminFolders", "adminOther").stream()
                 .allMatch(key -> MenuCanvas.fits(text(key), Integer.MAX_VALUE));
     }
 

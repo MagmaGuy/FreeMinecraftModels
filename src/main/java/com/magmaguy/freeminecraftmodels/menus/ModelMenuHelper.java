@@ -31,33 +31,9 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Model identity helpers and layout constants for the admin browsers.
+ * Model identity and display helpers for the admin browsers.
  */
 public final class ModelMenuHelper {
-
-    /**
-     * Inventory slots used for content items (rows 1-5, all 9 columns).
-     * Row 6 (slots 45-53) is reserved for navigation.
-     */
-    public static final int[] CONTENT_SLOTS = {
-             0,  1,  2,  3,  4,  5,  6,  7,  8,
-             9, 10, 11, 12, 13, 14, 15, 16, 17,
-            18, 19, 20, 21, 22, 23, 24, 25, 26,
-            27, 28, 29, 30, 31, 32, 33, 34, 35,
-            36, 37, 38, 39, 40, 41, 42, 43, 44
-    };
-
-    /** Number of items displayed per page. */
-    public static final int ITEMS_PER_PAGE = 45;
-
-    /** Slot index for the "Previous Page" navigation button. */
-    public static final int PREV_SLOT = 45;
-
-    /** Slot index for the "Next Page" navigation button. */
-    public static final int NEXT_SLOT = 53;
-
-    /** Slot index for the "Back" navigation button (in the nav row). */
-    public static final int BACK_SLOT = 49;
 
     private ModelMenuHelper() {
         // utility class
@@ -295,84 +271,8 @@ public final class ModelMenuHelper {
         return ItemStackGenerator.generateItemStack(Material.CHEST, name, lore);
     }
 
-    // Pre-cached skull items — resolved once at startup to avoid
-    // blocking HTTP calls to Mojang API during menu creation.
-    private static ItemStack cachedArrowLeft;
-    private static ItemStack cachedArrowRight;
-
-    /**
-     * Pre-generates the MHF skull items. Call once during plugin initialization.
-     */
-    public static void initialize() {
-        cachedArrowLeft = ItemStackGenerator.generateSkullItemStack("MHF_ArrowLeft", " ", List.of());
-        cachedArrowRight = ItemStackGenerator.generateSkullItemStack("MHF_ArrowRight", " ", List.of());
-    }
-
-    public static <T> void openMenu(org.bukkit.entity.Player player, org.bukkit.inventory.Inventory inventory,
-                                    T menu, Map<org.bukkit.inventory.Inventory, T> openMenus) {
-        openMenus.put(inventory, menu);
-        boolean opened = false;
-        try {
-            var view = player.openInventory(inventory);
-            opened = view != null && player.getOpenInventory().getTopInventory() == inventory;
-        } finally {
-            if (!opened) openMenus.remove(inventory, menu);
-        }
-    }
-
-    public static void closeMenus(Map<org.bukkit.inventory.Inventory, ?> openMenus) {
-        for (var inventory : new ArrayList<>(openMenus.keySet()))
-            for (var viewer : new ArrayList<>(inventory.getViewers()))
-                if (viewer.getOpenInventory().getTopInventory() == inventory) viewer.closeInventory();
-        openMenus.clear();
-    }
-
     public static void shutdown() {
-        AdminContentMenu.shutdown();
-        AdminModelListMenu.shutdown();
         com.magmaguy.freeminecraftmodels.listeners.CraftifyListener.shutdown();
-        cachedArrowLeft = null;
-        cachedArrowRight = null;
-    }
-
-    private static ItemStack skullWithMeta(ItemStack base, String name, List<String> lore) {
-        if (base == null) return ItemStackGenerator.generateItemStack(Material.ARROW, name, lore);
-        ItemStack clone = base.clone();
-        ItemMeta meta = clone.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName(ChatColorConverter.convert(name));
-            meta.setLore(ChatColorConverter.convert(lore));
-            clone.setItemMeta(meta);
-        }
-        return clone;
-    }
-
-    /**
-     * Builds a "Previous Page" navigation skull item.
-     */
-    public static ItemStack buildPrevPageItem() {
-        return skullWithMeta(cachedArrowLeft, "&ePrevious Page", List.of());
-    }
-
-    /**
-     * Builds a "Next Page" navigation skull item.
-     */
-    public static ItemStack buildNextPageItem() {
-        return skullWithMeta(cachedArrowRight, "&eNext Page", List.of());
-    }
-
-    /**
-     * Builds the "Back" button skull item.
-     */
-    public static ItemStack buildBackItem() {
-        return skullWithMeta(cachedArrowLeft, "&cBack", List.of("&7Return to previous menu"));
-    }
-
-    /**
-     * Builds a right-pointing arrow skull item (for recipe display, etc.).
-     */
-    public static ItemStack buildArrowRightItem() {
-        return skullWithMeta(cachedArrowRight, " ", List.of());
     }
 
     /**

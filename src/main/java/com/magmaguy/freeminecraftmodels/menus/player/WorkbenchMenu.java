@@ -9,6 +9,7 @@ import com.magmaguy.freeminecraftmodels.workbench.MaterialCost;
 import com.magmaguy.magmacore.menus.MenuNavigationIcon;
 import com.magmaguy.magmacore.menus.NightbreakSetupIcons;
 import com.magmaguy.magmacore.menus.PagedMenu;
+import com.magmaguy.magmacore.menus.MenuPanel;
 import com.magmaguy.magmacore.util.VersionChecker;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -17,7 +18,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
@@ -53,8 +54,7 @@ final class WorkbenchMenu {
         var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player)).sorted(ORDER).toList();
         var results = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
                 .filter(e -> pack.isEmpty() || pack.equals(e.pack()))
-                .filter(e -> query.isEmpty() || normalize(e.id() + " " + e.name() + " " + e.pack() + " "
-                        + e.category()).contains(query))
+                .filter(e -> matchesQuery(e, query))
                 .filter(e -> !readyOnly || e.cost().quote(stock).enough()).toList();
         int pages = Math.max(1, (results.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         page = Math.min(page, pages - 1);
@@ -65,8 +65,14 @@ final class WorkbenchMenu {
         var quote = selected == null ? null : selected.cost().quote(stock);
         String title = skin ? WorkbenchTitle.build(selected, selected == null ? -1 : shelf.indexOf(selected), quote, page, pages)
                 : text("title", "$section", text("furniture"));
-        var view = owner.stationView(title);
+
         boolean filtered = readyOnly || !pack.isEmpty() || !type.isEmpty() || !query.isEmpty();
+        PagedMenu.View view;
+        if (selected == null) {
+            String message = text(filtered ? "resultsEmpty" : "emptyFurniture");
+            String hint = text(filtered ? query.isEmpty() ? "tryFilters" : "tryAgain" : "nothingYet");
+            view = MenuPanel.empty(owner, text("workbench"), icon(Material.CRAFTING_TABLE, message, hint), message, hint).build();
+        } else view = owner.create(title, 6);
         for (int i = 0; i < shelf.size(); i++) {
             var entry = shelf.get(i);
             ItemStack item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), List.of(text("preview")));
@@ -75,22 +81,22 @@ final class WorkbenchMenu {
                 owner.list();
             });
         }
-        if (selected == null) view.button(20, icon(Material.BARRIER, text(filtered ? "noMatches" : "empty")), null);
-        else detail(view, selected, quote, stock, skin);
+        if (selected != null) detail(view, selected, quote, stock, skin);
 
+        if (available.isEmpty() && !filtered) { show(view); return; }
         if (filtered) view.button(45, MenuNavigationIcon.CLEAR.item(text("clear")), () -> {
             type = pack = "";
             readyOnly = false;
             resetPage();
             owner.clearStationSearch();
         });
-        else view.button(45, MenuNavigationIcon.TYPES.item(text("types")), () -> types(available));
+        else if (!available.isEmpty()) view.button(45, MenuNavigationIcon.TYPES.item(text("types")), () -> types(available));
         String active = readyOnly ? text("affordable") : !pack.isEmpty() ? pack : !type.isEmpty() ? type : text("all");
         view.button(46, MenuNavigationIcon.FILTER.item(text("filter", "$filter", active)), () -> filters(available));
         view.button(47, MenuNavigationIcon.SEARCH.item(text("search"),
                 query.isEmpty() ? text("searchHint") : text("query", "$query", query)), owner::prompt);
         if (page > 0) view.button(48, MenuNavigationIcon.PREVIOUS.item(text("prev")), () -> turn(-1));
-        if (!skin)
+        if (!skin && selected != null)
             view.button(49, icon(Material.PAPER, text("page", "$pages", pages, "$page", page + 1)), null);
         if (page + 1 < pages) view.button(50, MenuNavigationIcon.NEXT.item(text("next")), () -> turn(1));
         show(view);
@@ -153,47 +159,55 @@ final class WorkbenchMenu {
         return entry.category().isBlank() ? entry.name() : entry.category();
     }
 
-    private record Option(ItemStack icon, Runnable select) {}
-
     private void types(List<Entry> available) {
-        var options = new ArrayList<Option>();
-        var seen = new HashSet<String>();
-        for (var entry : available) {
-            String name = category(entry);
-            if (!seen.add(name)) continue;
-            options.add(new Option(modelIcon(entry.id(), Material.OAK_STAIRS, name, List.of()), () -> type = name));
-        }
-        chooser(text("types"), options, 0);
+        var groups = new LinkedHashMap<String, List<Entry>>();
+        for (var entry : available) groups.computeIfAbsent(category(entry), key -> new ArrayList<>()).add(entry);
+        var options = new ArrayList<MenuPanel.Option>();
+        groups.forEach((name, entries) -> options.add(new MenuPanel.Option(name, entries.size(), name.equals(type),
+                () -> modelIcon(entries.getFirst().id(), Material.OAK_STAIRS, name, List.of()), () -> {
+            type = name;
+            refresh();
+        })));
+        MenuPanel.picker(owner, text("types"), options, MenuHost.navigation(), owner::list);
     }
 
     private void filters(List<Entry> available) {
-        var options = new ArrayList<Option>();
-        options.add(new Option(MenuNavigationIcon.CLEAR.item(text("all")), () -> {
-            pack = type = "";
+        var stock = new MaterialCost.Stock(player.getInventory().getStorageContents());
+        var options = new ArrayList<MenuPanel.Option>();
+        var candidates = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
+                .filter(e -> matchesQuery(e, lastQuery)).toList();
+        options.add(new MenuPanel.Option(text("all"), candidates.size(), !readyOnly && pack.isEmpty(),
+                () -> MenuNavigationIcon.CLEAR.item(text("all")), () -> {
+            pack = "";
             readyOnly = false;
+            refresh();
         }));
-        options.add(new Option(icon(Material.CRAFTING_TABLE, text("affordable")), () -> {
+        int ready = (int) candidates.stream().filter(e -> e.cost().quote(stock).enough()).count();
+        options.add(new MenuPanel.Option(text("affordable"), ready, readyOnly,
+                () -> icon(Material.CRAFTING_TABLE, text("affordable")), () -> {
             readyOnly = true;
             pack = "";
+            refresh();
         }));
-        available.stream().map(Entry::pack).filter(name -> !name.isBlank()).distinct().forEach(name ->
-                options.add(new Option(icon(Material.CHEST, name), () -> {
-                    pack = name;
-                    readyOnly = false;
-                })));
-        chooser(text("filter", "$filter", ""), options, 0);
+        var counts = new LinkedHashMap<String, Integer>();
+        for (var entry : candidates) if (!entry.pack().isBlank()) counts.merge(entry.pack(), 1, Integer::sum);
+        counts.forEach((name, count) -> options.add(new MenuPanel.Option(name, count, name.equals(pack),
+                () -> icon(Material.CHEST, name), () -> {
+            pack = name;
+            readyOnly = false;
+            refresh();
+        })));
+        MenuPanel.picker(owner, text("filters"), options, MenuHost.navigation(), owner::list);
     }
 
-    private void chooser(String title, List<Option> options, int index) {
-        var view = owner.stationView(title);
-        view.entries(options, index, (slot, option) -> view.button(slot, option.icon(), () -> {
-            option.select().run();
-            resetPage();
-            owner.list();
-        }));
-        navigation(view, index, PagedMenu.pages(options.size()), next -> chooser(title, options, next));
-        view.button(48, MenuNavigationIcon.BACK.item(text("back")), owner::list);
-        show(view);
+    private static boolean matchesQuery(Entry entry, String query) {
+        return query.isEmpty() || normalize(entry.id() + " " + entry.name() + " " + entry.pack() + " "
+                + entry.category()).contains(query);
+    }
+
+    private void refresh() {
+        resetPage();
+        owner.list();
     }
 
     private void resetPage() {
