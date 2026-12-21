@@ -2,11 +2,16 @@ package com.magmaguy.freeminecraftmodels.config;
 
 import com.magmaguy.magmacore.config.ConfigurationEngine;
 import com.magmaguy.magmacore.config.ConfigurationFile;
+import com.magmaguy.magmacore.menus.MenuCanvas;
 
 import java.util.*;
 
 public final class MenusConfig extends ConfigurationFile {
     private static volatile Map<String, String> messages = Map.of();
+
+    private static boolean supportedCaptions;
+
+    public static boolean supportedCaptions() { return supportedCaptions; }
 
     public MenusConfig() { super("menus.yml"); }
 
@@ -71,6 +76,34 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "parents", "&7Parents   &f$value");
         label(loaded, "baby", "&7Baby");
         label(loaded, "adult", "&7Adult");
+        label(loaded, "withYou", "With you");
+        label(loaded, "atHome", "At home");
+        label(loaded, "riding", "Riding");
+        label(loaded, "ready", "Ready");
+        label(loaded, "mount", "Mount");
+        label(loaded, "sneak", "Sneak to");
+        label(loaded, "dismount", "dismount");
+        label(loaded, "guide", "Bench guide");
+        label(loaded, "workbenchGuide", "Workbench guide");
+        label(loaded, "homeShort", "Home");
+        label(loaded, "workbench", "Workbench");
+        label(loaded, "guideShort", "guide");
+        label(loaded, "recipe", "Recipe");
+        label(loaded, "atTable", "At a table");
+        label(loaded, "benchWidth", "3 blocks wide");
+        label(loaded, "howToUse", "How to use");
+        label(loaded, "placeBench", "Place on level ground");
+        label(loaded, "clearRow", "Leave 3 blocks in a row");
+        label(loaded, "openBench", "Right-click to craft");
+        label(loaded, "cancel", "Cancel");
+        label(loaded, "purchase", "Buy");
+        label(loaded, "confirmPurchase", "Confirm purchase");
+        label(loaded, "confirmRelease", "Release pet?");
+        label(loaded, "releaseWarning", "Permanent! 5 seconds");
+        label(loaded, "passportTitle", "Pet passport");
+        label(loaded, "fullBook", "Open book");
+        label(loaded, "book", "Passport");
+        label(loaded, "fullPrice", "See price");
         label(loaded, "how", "&eHow to make a workbench");
         label(loaded, "station", "&6Furniture workbench");
         label(loaded, "benchPurpose", "&7Craft all your furniture at this workbench.");
@@ -111,6 +144,13 @@ public final class MenusConfig extends ConfigurationFile {
         label(loaded, "summonHint", "&7Sneak to dismount.");
         label(loaded, "gridHint", "&7Click for the workbench recipe.");
         messages = Map.copyOf(loaded);
+        // Keep translated controls readable with the client's native font when the atlas lacks a script.
+        supportedCaptions = List.of("furniture", "pets", "mounts", "shop", "guide", "workbenchGuide", "workbench",
+                "guideShort", "back", "withYou", "atHome", "book", "fullBook", "bring", "sendHome", "release",
+                "cancel", "releaseWarning", "ride", "dismiss", "ready", "riding", "mount", "sneak", "dismount",
+                "purchase", "fullPrice", "recipe", "atTable", "benchWidth", "howToUse", "placeBench", "clearRow",
+                "openBench", "homeShort", "generation", "cooldown", "benchProvided", "unavailablePet").stream()
+                .allMatch(key -> MenuCanvas.fits(text(key), Integer.MAX_VALUE));
     }
 
     private void label(Map<String, String> loaded, String key, String fallback) {

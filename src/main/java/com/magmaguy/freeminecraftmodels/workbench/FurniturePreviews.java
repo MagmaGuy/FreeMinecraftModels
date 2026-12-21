@@ -5,8 +5,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
+import com.magmaguy.freeminecraftmodels.config.ModelsFolder;
 import com.magmaguy.freeminecraftmodels.config.PlayerContent;
 import com.magmaguy.freeminecraftmodels.content.PlayerModel;
+import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
+import com.magmaguy.freeminecraftmodels.mounts.MountRegistry;
+import com.magmaguy.freeminecraftmodels.pets.PetSpecies;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.configuration.ConfigurationSection;
 
@@ -28,27 +32,68 @@ public final class FurniturePreviews {
 
     private FurniturePreviews() {}
 
-    public static String key(String id) { return NAMESPACE + "preview/" + id; }
+    /** The four item transforms reference one texture, including centered even-width buttons. */
+    public enum Size {
+        STANDARD("preview", 3, 0, 0), PAIR("preview_pair", 3, 9, 0),
+        PROFILE("preview_profile", 3.75, 9, -9), BADGE("preview_badge", 1.75, 9, -9);
+
+        private final String folder;
+        private final Number scale;
+        private final int x, y;
+
+        Size(String folder, Number scale, int x, int y) {
+            this.folder = folder;
+            this.scale = scale;
+            this.x = x;
+            this.y = y;
+        }
+
+        public String key(String id) { return NAMESPACE + folder + "/" + id; }
+    }
+
+    public static String key(String id) { return Size.STANDARD.key(id); }
 
     public static void generate(PlayerContent settings, Set<String> recipes) {
         if (settings == null) return;
         Path root = MetadataHandler.PLUGIN.getDataFolder().toPath().resolve("output/FreeMinecraftModels/assets/freeminecraftmodels");
+        var pets = PetSpecies.previewModels(ModelsFolder.resolveModelsFolder().toPath());
+        Set<String> subjects = new HashSet<>(pets.keySet());
         for (var model : PlayerModel.candidates()) {
             String id = model.id();
             var owner = settings.furniture().get(id);
             var fields = model.settings() == null ? null : model.settings().getFileConfiguration().getConfigurationSection("workbench");
             boolean included = recipes.contains(id) || model.pack() != null && model.pack().isWorkbench();
             if (fields != null) included = fields.getBoolean("enabled", included);
+            if (MountRegistry.candidate(model, settings)) subjects.add(id);
             if (!(owner == null ? included : owner.getBoolean("enabled", included))) continue;
             try {
                 Path source = model.model().getSourceFile().toPath();
                 String file = source.getFileName().toString();
                 Path custom = source.resolveSibling(file.substring(0, file.lastIndexOf('.')) + ".preview.png");
-                if (!Files.isRegularFile(custom) && !DisplayModelRegistry.hasDisplayModel(id)) continue;
+                if (!Files.isRegularFile(custom) && !DisplayModelRegistry.hasDisplayModel(id)) {
+                    subjects.add(id);
+                    continue;
+                }
                 write(root, id, custom, angle(owner, fields, "yaw"), angle(owner, fields, "pitch"));
                 DisplayModelRegistry.registerPreview(id);
             } catch (IOException | RuntimeException error) {
                 Logger.warn("Using the regular furniture icon for " + id + ": " + error.getMessage());
+            }
+        }
+        // Species (including added colours) and mounts are registered after the pack is zipped.
+        for (String id : subjects) {
+            var model = FileModelConverter.getModel(id);
+            if (model == null || DisplayModelRegistry.hasPreview(id) || !id.matches("[a-z0-9._-]+")) continue;
+            try {
+                Path source = model.getSourceFile().toPath();
+                String file = source.getFileName().toString();
+                Path custom = source.resolveSibling(file.substring(0, file.lastIndexOf('.')) + ".preview.png");
+                if (Files.isRegularFile(custom) || DisplayModelRegistry.hasDisplayModel(id))
+                    write(root, id, custom, null, null);
+                else save(root, id, BlockbenchPortrait.render(root, model, pets.getOrDefault(id, Set.of())));
+                DisplayModelRegistry.registerPreview(id);
+            } catch (IOException | RuntimeException error) {
+                Logger.warn("Using the regular menu icon for " + id + ": " + error.getMessage());
             }
         }
     }
@@ -75,16 +120,22 @@ public final class FurniturePreviews {
             if (!model.has("elements") || !model.has("textures")) throw new IOException("No cuboid display model");
             image = FurnitureRenderer.render(model, textures(root, model.getAsJsonObject("textures")), yaw, pitch);
         }
-        // A 16-pixel item at 3x scale leaves three GUI pixels around it inside three 18-pixel cells.
+        save(root, id, image);
+    }
+
+    private static void save(Path root, String id, BufferedImage image) throws IOException {
         String texture = NAMESPACE + "item/preview/" + id;
-        String item = JSON.toJson(Map.of("oversized_in_gui", true,
-                "model", Map.of("type", "minecraft:model", "model", key(id))));
-        String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
-                "textures", Map.of("layer0", texture), "display", Map.of("gui", Map.of("scale", List.of(3, 3, 3)))));
         Path png = Files.createDirectories(root.resolve("textures/item/preview")).resolve(id + ".png");
         if (!ImageIO.write(image, "png", png.toFile())) throw new IOException("No PNG writer");
-        Files.writeString(Files.createDirectories(root.resolve("models/preview")).resolve(id + ".json"), model);
-        Files.writeString(Files.createDirectories(root.resolve("items/preview")).resolve(id + ".json"), item);
+        for (Size size : Size.values()) {
+            String item = JSON.toJson(Map.of("oversized_in_gui", true,
+                    "model", Map.of("type", "minecraft:model", "model", size.key(id))));
+            String model = JSON.toJson(Map.of("parent", "minecraft:item/generated", "gui_light", "front",
+                    "textures", Map.of("layer0", texture), "display", Map.of("gui", Map.of(
+                            "scale", List.of(size.scale, size.scale, size.scale), "translation", List.of(size.x, size.y, 0)))));
+            Files.writeString(Files.createDirectories(root.resolve("models/" + size.folder)).resolve(id + ".json"), model);
+            Files.writeString(Files.createDirectories(root.resolve("items/" + size.folder)).resolve(id + ".json"), item);
+        }
     }
 
     private static Map<String, BufferedImage> textures(Path root, JsonObject refs) throws IOException {

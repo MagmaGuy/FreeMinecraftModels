@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -64,6 +65,38 @@ class FurniturePreviewsTest {
         assertNotEquals(0, im.getRGB(7,64) & 0xff0000);
         assertNotEquals(0, im.getRGB(120,64) & 0xff0000);
         assertNotEquals(0, im.getRGB(64,64) & 0xff00);
+    }
+
+    @Test void everyPanelSizeReusesTheTextureAndOnlyChangesTheTransform() throws IOException {
+        var path = root.resolve("custom.png");
+        ImageIO.write(new BufferedImage(128, 128, BufferedImage.TYPE_INT_ARGB), "png", path.toFile());
+        FurniturePreviews.write(root, "shop", path, null, null);
+        for (var size : FurniturePreviews.Size.values()) {
+            String id = size.key("shop").split(":")[1];
+            assertEquals(size.key("shop"), json("items/" + id + ".json").getAsJsonObject("model").get("model").getAsString());
+            var model = json("models/" + id + ".json");
+            assertEquals("freeminecraftmodels:item/preview/shop", model.getAsJsonObject("textures").get("layer0").getAsString());
+            assertTrue(model.getAsJsonObject("display").getAsJsonObject("gui").has("translation"));
+        }
+        try (var files = Files.walk(root.resolve("textures"))) {
+            assertEquals(1, files.filter(Files::isRegularFile).count());
+        }
+    }
+
+    @Test void portraitUsesTheAuthoredSkinAndIgnoresHitboxesAndHiddenAccessories() {
+        var source = JsonParser.parseString("""
+                {"groups":[{"uuid":"a","name":"fish"},{"uuid":"b","name":"hitbox"}],
+                 "outliner":["body",{"uuid":"a","children":["accessory"]},{"uuid":"b","children":["box"]}],
+                 "elements":[
+                   {"uuid":"body","from":[0,0,0],"to":[4,4,4],"faces":{"north":{"texture":0,"uv":[0,0,8,16]}}},
+                   {"uuid":"accessory","from":[0,0,-1],"to":[4,4,0],"faces":{"north":{"texture":0,"uv":[8,0,16,16]}}},
+                   {"uuid":"box","from":[0,0,-2],"to":[4,4,-1],"faces":{"north":{"texture":0,"uv":[8,0,16,16]}}}
+                 ]}
+                """).getAsJsonObject();
+        var image = BlockbenchPortrait.render(source, Map.of("0", new BlockbenchPortrait.Texture(wood(), 16, 16)), Set.of("fish"));
+        assertEquals(128, image.getWidth());
+        assertNotEquals(0, image.getRGB(64, 64) & 0xff0000);
+        assertEquals(0, image.getRGB(64, 64) & 0x00ff00);
     }
 
     @Test void cameraOverrideSeesBackAndMissingTexturesAreRejected() {

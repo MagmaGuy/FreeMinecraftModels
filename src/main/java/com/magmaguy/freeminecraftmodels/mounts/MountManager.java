@@ -98,6 +98,11 @@ public final class MountManager implements Listener {
                     || !ride.horse.isValid() || ride.model.isRemoved())) ride.end();
     }
 
+    public static boolean riding(Player player, String id) {
+        Ride ride = rides.get(player.getUniqueId());
+        return ride != null && ride.mount.id().equals(id);
+    }
+
     public static boolean active(Player player) { return rides.containsKey(player.getUniqueId()); }
 
     public static void dismiss(Player player) {

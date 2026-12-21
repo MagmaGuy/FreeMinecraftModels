@@ -1,27 +1,6 @@
 {
   "providers": [
     {
-      "type": "space",
-      "advances": {
-        "\uec00": 1,
-        "\uec08": -1,
-        "\uec01": 2,
-        "\uec09": -2,
-        "\uec02": 4,
-        "\uec0a": -4,
-        "\uec03": 8,
-        "\uec0b": -8,
-        "\uec04": 16,
-        "\uec0c": -16,
-        "\uec05": 32,
-        "\uec0d": -32,
-        "\uec06": 64,
-        "\uec0e": -64,
-        "\uec07": 128,
-        "\uec0f": -128
-      }
-    },
-    {
       "type": "bitmap",
       "file": "freeminecraftmodels:gui/workbench/frame.png",
       "height": 153,

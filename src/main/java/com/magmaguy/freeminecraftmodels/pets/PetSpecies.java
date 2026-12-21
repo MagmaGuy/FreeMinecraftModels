@@ -21,6 +21,8 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -316,6 +318,40 @@ public final class PetSpecies {
     static List<String> hiddenBones(ConfigurationSection config) {
         return config.getStringList("hiddenBones").stream().map(String::trim).filter(name -> !name.isEmpty())
                 .distinct().toList();
+    }
+
+    /** Read only model references before the live pet manager exists. */
+    public static Map<String, Set<String>> previewModels(Path root) {
+        Map<String, String> speciesByModel = new HashMap<>();
+        Map<String, Set<String>> hiddenBySpecies = new HashMap<>();
+        try (var paths = Files.walk(root)) {
+            for (var path : paths.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(FILE_SUFFIX)).sorted().toList()) {
+                var yaml = YamlConfiguration.loadConfiguration(path.toFile());
+                if (!yaml.getBoolean("isEnabled", true)) continue;
+                String name = path.getFileName().toString();
+                String fallback = name.substring(0, name.length() - FILE_SUFFIX.length());
+                String species = yaml.getString("species", fallback).toLowerCase(Locale.ROOT);
+                if (!yaml.getBoolean(ADD_VARIANTS, false)) {
+                    speciesByModel.put(yaml.getString("model", fallback), species);
+                    speciesByModel.put(yaml.getString("babyModel"), species);
+                    var hidden = new HashSet<>(hiddenBones(yaml));
+                    hidden.add(PetRides.SADDLE_BONE);
+                    hiddenBySpecies.put(species, Set.copyOf(hidden));
+                }
+                for (var variant : variants(yaml.get("variants"), name, ignored -> {})) {
+                    speciesByModel.put(variant.model(), species);
+                    speciesByModel.put(variant.babyModel(), species);
+                }
+            }
+        } catch (java.io.IOException error) {
+            Logger.warn("Cannot scan pet portraits: " + error.getMessage());
+        }
+        Map<String, Set<String>> results = new HashMap<>();
+        speciesByModel.forEach((id, species) -> {
+            if (id != null && !id.isBlank() && hiddenBySpecies.containsKey(species))
+                results.put(StringToResourcePackFilename.convert(id), hiddenBySpecies.get(species));
+        });
+        return results;
     }
 
     /**

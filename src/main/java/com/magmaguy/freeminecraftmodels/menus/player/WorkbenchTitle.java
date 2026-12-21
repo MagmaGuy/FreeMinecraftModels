@@ -36,7 +36,7 @@ final class WorkbenchTitle {
 
     // Drop an auto-generated pack abbreviation when it matches the pack's initials.
     // Authored item names and tooltips keep their original wording.
-    private static String shortName(FurnitureCatalog.Entry entry) {
+    static String shortName(FurnitureCatalog.Entry entry) {
         String name = ChatColor.stripColor(entry.name());
         int split = name.indexOf(' ');
         if (split < 1 || !name.equals(com.magmaguy.freeminecraftmodels.utils.ModelItemFactory.formatModelName(entry.id())))

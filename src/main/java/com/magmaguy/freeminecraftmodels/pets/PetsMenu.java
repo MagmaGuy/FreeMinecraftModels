@@ -1,17 +1,15 @@
 package com.magmaguy.freeminecraftmodels.pets;
 
+import com.magmaguy.freeminecraftmodels.config.DisplayModelRegistry;
 import com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu;
-import com.magmaguy.magmacore.menus.PagedMenu;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
-import java.util.UUID;
 
 import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
-import static com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu.icon;
 
 public final class PetsMenu {
     private PetsMenu() {}
@@ -47,43 +45,12 @@ public final class PetsMenu {
         return item;
     }
 
-    private static PetRecord owned(Player player, UUID id) {
-        PetManager manager = PetManager.get();
-        return manager == null || !player.hasPermission("freeminecraftmodels.pets") ? null : manager.collection(player).find(id);
-    }
-
-    public static boolean detail(Player player, UUID id, PagedMenu.View view, Runnable back, Runnable confirm, boolean releasing) {
-        PetRecord pet = owned(player, id);
-        if (pet == null) return false;
-        PetManager manager = PetManager.get();
-        view.button(13, portrait(manager, pet), null);
-        if (releasing) {
-            long until = System.nanoTime() + 5_000_000_000L;
-            view.button(32, icon(Material.RED_CONCRETE, text("releaseConfirm", "$name", manager.displayName(pet)),
-                    text("permanent")), () -> {
-                PetRecord current = owned(player, id);
-                if (current == pet && System.nanoTime() <= until) manager.release(player, current);
-                back.run();
-            });
-            return true;
+    public static String portraitModel(PetSpecies species, PetRecord pet) {
+        if (species == null) return null;
+        if (pet.baby) {
+            String baby = PetSpecies.babyLook(pet.model, species.variants(), species.babyModel(), DisplayModelRegistry::hasPreview);
+            if (baby != null) return baby;
         }
-        if (manager.species(pet.species) != null) {
-            boolean equipped = pet.equipped;
-            view.button(29, icon(Material.LEAD, text(equipped ? "sendHome" : "bring")), () -> {
-                PetRecord current = owned(player, id);
-                if (current == pet && current.equipped == equipped) {
-                    if (equipped) manager.unequip(player, current);
-                    else manager.equip(player, current);
-                }
-                back.run();
-            });
-            view.button(31, icon(Material.WRITTEN_BOOK, text("passport")), () -> {
-                PetRecord current = owned(player, id);
-                view.dismiss();
-                if (current == pet) PetPassport.open(manager, player, current);
-            });
-        }
-        view.button(35, icon(Material.BARRIER, text("release"), text("permanent")), confirm);
-        return true;
+        return pet.model != null && DisplayModelRegistry.hasPreview(pet.model) ? pet.model : species.model();
     }
 }

@@ -50,16 +50,22 @@ public final class MountRegistry {
         owned.clear();
     }
 
+    /** Pack generation runs before permissions and live mounts are registered. */
+    public static boolean candidate(PlayerModel model, PlayerContent content) {
+        return content.mounts().containsKey(model.id()) || christmasMount(model)
+                || model.settings() != null && model.settings().getFileConfiguration().contains("mount");
+    }
+
     public static void load(List<PlayerModel> models, PlayerContent content) {
         clear();
         disabledWorlds = content.disabledWorlds();
         for (PlayerModel model : models) {
+            if (!candidate(model, content)) continue;
             String id = model.id();
             var yaml = model.settings() == null ? null : model.settings().getFileConfiguration();
             var owner = content.mounts().get(id);
             boolean explicit = yaml != null && yaml.contains("mount");
             boolean christmas = christmasMount(model);
-            if (!explicit && owner == null && !christmas) continue;
             declared.add(id);
             try {
                 ConfigurationSection pack = explicit ? yaml.getConfigurationSection("mount") : null;

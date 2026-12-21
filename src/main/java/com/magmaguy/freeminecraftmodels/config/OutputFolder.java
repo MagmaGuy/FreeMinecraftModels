@@ -2,6 +2,7 @@ package com.magmaguy.freeminecraftmodels.config;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.magmacore.util.Logger;
+import com.magmaguy.freeminecraftmodels.menus.player.PlayerPanel;
 import com.magmaguy.magmacore.util.ZipFile;
 import org.apache.commons.io.FileUtils;
 
@@ -42,6 +43,12 @@ public class OutputFolder {
         for (String name : java.util.List.of("frame", "selected", "missing", "empty", "digits"))
             generateFileFromResources("workbench-ui/" + name + ".png",
                     assets.resolve("freeminecraftmodels/textures/gui/workbench/" + name + ".png").toString());
+        generateFileFromResources("menu-ui/bench.png", assets.resolve("freeminecraftmodels/textures/gui/bench.png").toString());
+        try {
+            PlayerPanel.install(assets);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Could not install player menu assets", failure);
+        }
     }
 
     public static void zipResourcePack() {

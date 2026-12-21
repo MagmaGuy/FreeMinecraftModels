@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 
 import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
 
-/** The shop uses the same detail view as the workbench. Vault still owns settlement. */
+/** The shop and furniture details share the same Vault purchase path. */
 public final class ShopMenu {
     public ShopMenu(Player player) { PlayerMenu.open(player, PlayerMenu.Section.SHOP); }
 

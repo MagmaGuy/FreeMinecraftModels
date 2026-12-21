@@ -3,6 +3,7 @@ package com.magmaguy.freeminecraftmodels.workbench;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.joml.Matrix3d;
+import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
 import java.awt.image.BufferedImage;
@@ -46,7 +47,7 @@ final class FurnitureRenderer {
                 Math.toRadians(yaw == null ? rotation.y : yaw), Math.toRadians(rotation.z));
         var renderer = new FurnitureRenderer();
         for (var element : model.getAsJsonArray("elements"))
-            renderer.cube(element.getAsJsonObject(), textures, camera);
+            renderer.cube(element.getAsJsonObject(), textures, camera, new Matrix4d());
         return renderer.paint();
     }
 
@@ -54,7 +55,7 @@ final class FurnitureRenderer {
         return new Vector3d(values.get(0).getAsDouble(), values.get(1).getAsDouble(), values.get(2).getAsDouble());
     }
 
-    private void cube(JsonObject cube, Map<String, BufferedImage> textures, Matrix3d camera) {
+    void cube(JsonObject cube, Map<String, BufferedImage> textures, Matrix3d camera, Matrix4d pose) {
         var from = vector(cube.getAsJsonArray("from"));
         var to = vector(cube.getAsJsonArray("to"));
         var turn = new Matrix3d();
@@ -78,7 +79,7 @@ final class FurnitureRenderer {
         for (int i = 0; i < 8; i++) {
             var point = new Vector3d((i & 1) == 0 ? from.x : to.x, (i & 2) == 0 ? from.y : to.y,
                     (i & 4) == 0 ? to.z : from.z);
-            corners[i] = camera.transform(turn.transform(point.sub(pivot)).add(pivot));
+            corners[i] = camera.transform(pose.transformPosition(turn.transform(point.sub(pivot)).add(pivot)));
         }
         for (var entry : cube.getAsJsonObject("faces").entrySet()) {
             var side = Side.valueOf(entry.getKey());
@@ -107,7 +108,7 @@ final class FurnitureRenderer {
         return rotation.has(axis) ? Math.toRadians(rotation.get(axis).getAsDouble()) : 0;
     }
 
-    private BufferedImage paint() {
+    BufferedImage paint() {
         double extent = Math.max(max.x - min.x, max.y - min.y);
         if (!Double.isFinite(extent) || extent <= 0) throw new IllegalArgumentException("No visible faces");
         double scale = SIZE * .89 / extent;
