@@ -36,6 +36,13 @@ final class PropWorldBlocks {
             return queue(owner, location.getWorld(), location.getBlockX(), location.getBlockY(), location.getBlockZ(),
                     args.checkjstring(2));
         }));
+        // A timed block puts the old one back. Without a duration it stays for good, so it follows the rules above.
+        LuaValue temporary = table.get("place_temporary_block"), temporaryAt = table.get("place_temporary_block_at_location");
+        LuaValue permanent = table.get("set_block_at"), permanentAt = table.get("set_block_at_location");
+        table.set("place_temporary_block", LuaTableSupport.tableMethod(table, args ->
+                (args.optint(5, 0) > 0 ? temporary : permanent).invoke(args).arg1()));
+        table.set("place_temporary_block_at_location", LuaTableSupport.tableMethod(table, args ->
+                (args.optint(3, 0) > 0 ? temporaryAt : permanentAt).invoke(args).arg1()));
         return table;
     }
 
