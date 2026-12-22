@@ -25,8 +25,6 @@ import static com.magmaguy.freeminecraftmodels.menus.player.PlayerMenu.*;
 /** Session for a placed lathe. The shelf, bill and confirmation all belong to one inventory. */
 final class WorkbenchMenu {
     private static final int COLUMNS = 6, PAGE_SIZE = COLUMNS * 5;
-    private static final Comparator<Entry> ORDER = Comparator.comparing((Entry e) -> normalize(e.pack()))
-            .thenComparing(e -> normalize(e.name())).thenComparing(Entry::id);
 
     private final PlayerMenu owner;
     private final Player player;
@@ -39,6 +37,10 @@ final class WorkbenchMenu {
         this.player = player;
     }
 
+    private static Comparator<Entry> order() {
+        return packOrder(Entry::pack, Entry::name).thenComparing(Entry::id);
+    }
+
     void draw(String query) {
         if (!query.equals(lastQuery)) {
             lastQuery = query;
@@ -46,7 +48,8 @@ final class WorkbenchMenu {
         }
         boolean skin = owner.skin();
         var stock = new CraftStock(player);
-        var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player)).sorted(ORDER).toList();
+        var available = FurnitureCatalog.entries().stream().filter(e -> e.craftable(player))
+                .sorted(order()).toList();
         var results = available.stream().filter(e -> type.isEmpty() || type.equals(category(e)))
                 .filter(e -> pack.isEmpty() || pack.equals(e.pack()))
                 .filter(e -> matchesQuery(e, query))

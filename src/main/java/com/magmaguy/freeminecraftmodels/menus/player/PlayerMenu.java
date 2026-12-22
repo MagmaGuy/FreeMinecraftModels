@@ -38,6 +38,7 @@ import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.inventory.ShapedRecipe;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static com.magmaguy.freeminecraftmodels.config.MenusConfig.text;
@@ -196,6 +197,13 @@ public final class PlayerMenu extends MenuHost {
 
     static String normalize(String value) {
         return ChatColor.stripColor(ChatColorConverter.convert(value)).toLowerCase(Locale.ROOT);
+    }
+
+    /** Orders by pack, then name. Each order remembers its normalized text, so create one per sort. */
+    static <T> Comparator<T> packOrder(Function<T, String> pack, Function<T, String> name) {
+        var normalized = new HashMap<String, String>();
+        return Comparator.comparing((T entry) -> normalized.computeIfAbsent(pack.apply(entry), PlayerMenu::normalize))
+                .thenComparing(entry -> normalized.computeIfAbsent(name.apply(entry), PlayerMenu::normalize));
     }
 
     private boolean eligible(FurnitureCatalog.Entry entry, Section target) {
@@ -452,8 +460,7 @@ public final class PlayerMenu extends MenuHost {
         entries.removeIf(choice -> !query.isEmpty() && !normalize(choice.id + " " + choice.label + " "
                 + choice.pack + " " + choice.keywords).contains(query));
         var results = entries.stream().filter(choice -> matches(choice, stock, filter))
-                .sorted(Comparator.comparing((Choice c) -> normalize(c.pack())).thenComparing(c -> normalize(c.label())))
-                .toList();
+                .sorted(packOrder(Choice::pack, Choice::label)).toList();
         boolean filtered = !query.isEmpty() || !filter.isEmpty();
         Runnable clear = () -> { query = filter = ""; page = 0; list(); };
         int size = shelf ? 30 : 3;
