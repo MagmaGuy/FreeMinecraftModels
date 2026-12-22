@@ -3,6 +3,7 @@ package com.magmaguy.freeminecraftmodels.customentity;
 import com.google.gson.Gson;
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
+import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.freeminecraftmodels.scripting.LuaPropTable;
 import com.magmaguy.magmacore.location.LocationQueryRegistry;
 import com.magmaguy.magmacore.location.RegionProtectionProvider;
@@ -120,6 +121,7 @@ class PropProtectionTest {
     @AfterEach
     void restoreGlobals() throws Exception {
         LocationQueryRegistry.shutdown();
+        ItemScriptManager.shutdown();
         FileModelConverter.shutdown();
         serverField.set(null, previousServer);
         MetadataHandler.PLUGIN = previousPlugin;
@@ -164,6 +166,21 @@ class PropProtectionTest {
         PropEntity prop = prop();
         for (int punch = 0; punch < 3; punch++) punch(prop, player("owner", false, false));
         assertFalse(prop.isRemoved());
+    }
+
+    @Test
+    void nobodyBreaksAPropWhoseSettingsCouldNotBeRead() throws Exception {
+        Path settings = directory.resolve("prop_protection_probe.yml");
+        Files.writeString(settings, "isEnabled: true\n\tscripts: [invulnerable.lua]\n");
+        ItemScriptManager.activateCandidate(ItemScriptManager.prepareStartupCatalog(directory.toFile()));
+        PropEntity prop = prop();
+        for (int punch = 0; punch < 3; punch++) punch(prop, player("admin", true, false));
+        assertFalse(prop.isRemoved(), "Its script may be the one that protects it");
+
+        Files.writeString(settings, "isEnabled: true\n");
+        ItemScriptManager.activateCandidate(ItemScriptManager.prepareStartupCatalog(directory.toFile()));
+        for (int punch = 0; punch < 3; punch++) punch(prop, player("stranger", false, false));
+        assertTrue(prop.isRemoved());
     }
 
     @Test

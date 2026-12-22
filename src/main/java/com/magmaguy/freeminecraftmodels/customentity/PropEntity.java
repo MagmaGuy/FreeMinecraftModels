@@ -8,6 +8,7 @@ import com.magmaguy.freeminecraftmodels.customentity.core.components.PropBlockCo
 import com.magmaguy.freeminecraftmodels.dataconverter.FileModelConverter;
 import com.magmaguy.freeminecraftmodels.dataconverter.HitboxBlueprint;
 import com.magmaguy.freeminecraftmodels.listeners.ArmorStandListener;
+import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.freeminecraftmodels.scripting.LuaPropTable;
 import com.magmaguy.freeminecraftmodels.scripting.PropScriptManager;
 import com.magmaguy.freeminecraftmodels.utils.ImmutableMapSnapshots;
@@ -413,7 +414,9 @@ public class PropEntity extends StaticEntity {
         getDamageableComponent().setInternalHealth(3);
         setLeftClickCallback((player, entity) -> {
             if (isWithinPostSpawnGrace()) return;
+            // With settings that could not be read, the script that protects the prop or gives it back may be missing.
             if (!PropScriptManager.onPropLeftClick(this, player)
+                    && !ItemScriptManager.isUnreadable(PropScriptManager.resolveSiblingYml(getFileModelConverter()))
                     && PlayerPlacementPermissionProbe.canBreakProp(player, getLocation())) {
                 entity.damage(player);
             }

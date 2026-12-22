@@ -16,24 +16,34 @@ import java.util.*;
 public final class ItemScriptManager {
     public static final NamespacedKey ITEM_ID_KEY = new NamespacedKey(MetadataHandler.PLUGIN, "fmm_item_id");
 
+    /** {@code unreadable} holds the ids of the files startup skipped without learning what they say. */
     public record ItemCatalog(Map<String, PropScriptConfigFields> definitions, Map<String, File> sources,
-                              MagicWeaponCatalog weapons, Map<String, PropScriptConfigFields> props) {
+                              MagicWeaponCatalog weapons, Map<String, PropScriptConfigFields> props,
+                              Set<String> unreadable) {
         public ItemCatalog {
             definitions = Map.copyOf(definitions);
             sources = Map.copyOf(sources);
             props = Map.copyOf(props);
+            unreadable = Set.copyOf(unreadable);
         }
     }
-    private static volatile ItemCatalog catalog = new ItemCatalog(Map.of(), Map.of(), new MagicWeaponCatalog(List.of()), Map.of());
+    private static volatile ItemCatalog catalog = new ItemCatalog(Map.of(), Map.of(), new MagicWeaponCatalog(List.of()), Map.of(), Set.of());
     public static Map<String, PropScriptConfigFields> getItemDefinitions() { return catalog.definitions(); }
     public static Map<String, File> getItemSourceFiles() { return catalog.sources(); }
     public static MagicWeaponCatalog getWeaponCatalog() { return catalog.weapons(); }
     /** Prop settings share the same prepared generation as items and change on content reload. */
     public static PropScriptConfigFields getPropDefinition(File siblingYml) {
-        if (siblingYml == null) return null;
-        String filename = siblingYml.getName();
-        String id = filename.substring(0, filename.length() - 4).toLowerCase(Locale.ROOT);
-        return catalog.props().get(id);
+        return siblingYml == null ? null : catalog.props().get(settingsId(siblingYml));
+    }
+
+    /** Whether startup skipped this settings file because it could not be read. */
+    public static boolean isUnreadable(File siblingYml) {
+        return siblingYml != null && catalog.unreadable().contains(settingsId(siblingYml));
+    }
+
+    private static String settingsId(File yml) {
+        String filename = yml.getName();
+        return filename.substring(0, filename.length() - 4).toLowerCase(Locale.ROOT);
     }
 
     private ItemScriptManager() { }
@@ -62,6 +72,7 @@ public final class ItemScriptManager {
             Map<String, PropScriptConfigFields> definitions = new LinkedHashMap<>();
             Map<String, PropScriptConfigFields> props = new LinkedHashMap<>();
             Map<String, File> sources = new LinkedHashMap<>();
+            Set<String> unreadable = new HashSet<>();
             List<File> files;
             try (var walk = java.nio.file.Files.walk(root)) {
                 files = walk.filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".yml"))
@@ -99,11 +110,12 @@ public final class ItemScriptManager {
                 sources.put(itemId, bbmodel.isFile() ? bbmodel : fmmodel.isFile() ? fmmodel : file);
             } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException | RuntimeException invalid) {
                 if (!startup) throw new IllegalArgumentException(file + ": " + invalid.getMessage(), invalid);
+                if (!props.containsKey(settingsId(file))) unreadable.add(settingsId(file));
                 Logger.warn("[FMM Items] Skipping invalid model configuration " + file + ": " + invalid.getMessage()
                         + ". Other content will continue loading. Fix the file and run /fmm reload.");
             }
             return new ItemCatalog(definitions, sources, new MagicWeaponCatalog(definitions.values().stream()
-                    .map(PropScriptConfigFields::getWeapon).filter(Objects::nonNull).toList()), props);
+                    .map(PropScriptConfigFields::getWeapon).filter(Objects::nonNull).toList()), props, unreadable);
         } catch (java.io.IOException failure) {
             throw new IllegalArgumentException("Invalid FMM item catalog: " + failure.getMessage(), failure);
         }
@@ -115,6 +127,6 @@ public final class ItemScriptManager {
     }
 
     public static void shutdown() {
-        catalog = new ItemCatalog(Map.of(), Map.of(), new MagicWeaponCatalog(List.of()), Map.of());
+        catalog = new ItemCatalog(Map.of(), Map.of(), new MagicWeaponCatalog(List.of()), Map.of(), Set.of());
     }
 }
