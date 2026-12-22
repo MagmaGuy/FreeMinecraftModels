@@ -30,6 +30,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import org.joml.Vector3d;
 
 import java.lang.reflect.Method;
 import java.util.*;
@@ -324,46 +325,61 @@ public class OBBHitDetection implements Listener {
                     List<ModeledEntity> worldEntities = null;
                     for (ModeledEntity entity : allEntities) {
                         if (!isTargetable(entity)) continue;
-                        if (entity.getWorld() == null) continue;
-                        if (!entity.getWorld().equals(world)) continue;
+                        World entityWorld = entity.getWorld();
+                        if (entityWorld == null || !entityWorld.equals(world)) continue;
                         if (worldEntities == null) worldEntities = new ArrayList<>();
                         worldEntities.add(entity);
                     }
                     if (worldEntities == null) continue;
 
                     Map<Projectile, List<ProjectileHitCandidate>> candidatesByProjectile = new HashMap<>();
-                    Map<Projectile, ProjectileMotion> motions = new HashMap<>();
-                    for (Projectile projectile : worldProjectiles) motions.put(projectile, captureMotion(projectile));
+                    int projectileCount = worldProjectiles.size();
+                    ProjectileMotion[] motions = new ProjectileMotion[projectileCount];
+                    // Each projectile's reach sphere as x, y, z, radius. Nearly every (entity, projectile)
+                    // pair ends at this distance test, so it reads nothing but these numbers.
+                    double[] spheres = new double[projectileCount * 4];
+                    for (int i = 0; i < projectileCount; i++) {
+                        ProjectileMotion motion = captureMotion(worldProjectiles.get(i));
+                        motions[i] = motion;
+                        spheres[i * 4] = motion.reachX();
+                        spheres[i * 4 + 1] = motion.reachY();
+                        spheres[i * 4 + 2] = motion.reachZ();
+                        spheres[i * 4 + 3] = motion.reachRadius();
+                    }
 
                     // Outer = entities (typically larger), inner = projectiles. This
                     // keeps the OBB update cost (getObbHitbox()) at one call per
                     // entity per tick instead of one per (entity, projectile) pair.
                     for (ModeledEntity entity : worldEntities) {
-                        Entity underlying = entity.getUnderlyingEntity();
-                        UUID underlyingId = underlying != null ? underlying.getUniqueId() : null;
                         OrientedBoundingBox obb = entity.getHitboxComponent().getObbHitbox();
 
-                        for (Projectile proj : worldProjectiles) {
-                            // Compare cached shooter UUID instead of re-resolving the
-                            // shooter Entity every tick.
-                            if (underlyingId != null) {
-                                UUID shooterId = projectileShooterIds.get(proj.getUniqueId());
-                                if (shooterId != null && shooterId.equals(underlyingId)) continue;
-                            }
+                        // One pose for the broad phase and the exact tests; update() takes the same monitor.
+                        synchronized (obb) {
+                            Vector3d center = obb.getCenter();
+                            double boxRadius = obb.circumscribedRadius();
+                            for (int i = 0, at = 0; i < projectileCount; i++, at += 4) {
+                                double dx = center.x - spheres[at];
+                                double dy = center.y - spheres[at + 1];
+                                double dz = center.z - spheres[at + 2];
+                                double reach = spheres[at + 3] + boxRadius;
+                                if (!(dx * dx + dy * dy + dz * dz <= reach * reach)) continue;
 
-                            ProjectileMotion motion = motions.get(proj);
-                            double distance;
-                            // One pose for the broad phase and the exact tests; update() takes the same monitor.
-                            synchronized (obb) {
-                                if (!obb.mayTouchSphere(motion.reachX(), motion.reachY(), motion.reachZ(),
-                                        motion.reachRadius())) continue;
-                                distance = projectileIntersectionDistance(obb, motion);
-                            }
-                            if (distance < 0) continue;
+                                Projectile proj = worldProjectiles.get(i);
+                                // Compare cached shooter UUID instead of re-resolving the
+                                // shooter Entity every tick.
+                                Entity underlying = entity.getUnderlyingEntity();
+                                if (underlying != null && underlying.getUniqueId()
+                                        .equals(projectileShooterIds.get(proj.getUniqueId()))) continue;
 
-                            candidatesByProjectile
-                                    .computeIfAbsent(proj, ignored -> new ArrayList<>())
-                                    .add(new ProjectileHitCandidate(entity, distance));
+                                double distance = projectileIntersectionDistance(obb, motions[i]);
+                                // The exact tests apply a scale change the box still had pending.
+                                boxRadius = obb.circumscribedRadius();
+                                if (distance < 0) continue;
+
+                                candidatesByProjectile
+                                        .computeIfAbsent(proj, ignored -> new ArrayList<>())
+                                        .add(new ProjectileHitCandidate(entity, distance));
+                            }
                         }
                     }
 

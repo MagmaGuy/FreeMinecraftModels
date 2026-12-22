@@ -551,17 +551,12 @@ public class OrientedBoundingBox {
     }
 
     /**
-     * Cheap broad phase for the projectile sweep: false only when nothing inside the sphere of {@code radius} around
-     * the point can touch this box, because the sphere and the box's circumscribed sphere are apart. Reads the pose
-     * {@link #update(Location)} last published; callers that follow it with exact tests hold this box's monitor
-     * across both so they see one pose.
+     * The radius of the sphere around {@link #getCenter()} that holds this box, for the projectile sweep's broad
+     * phase: nothing in a sphere apart from it can touch the box. Reads the pose {@link #update(Location)} last
+     * published; callers that follow it with exact tests hold this box's monitor across both so they see one pose.
      */
-    synchronized boolean mayTouchSphere(double x, double y, double z, double radius) {
-        double reach = radius + halfExtents.length();
-        double dx = center.x - x;
-        double dy = center.y - y;
-        double dz = center.z - z;
-        return dx * dx + dy * dy + dz * dz <= reach * reach;
+    synchronized double circumscribedRadius() {
+        return halfExtents.length();
     }
 
     /**
