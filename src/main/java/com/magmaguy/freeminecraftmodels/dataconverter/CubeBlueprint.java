@@ -30,6 +30,9 @@ public class CubeBlueprint {
     //Fun bug, if a single face does not have a texture but the rest of the cube does it breaks Minecraft.
     //Null means uninitialized. False means initialized with no texture. True means initialized with a texture.
     private Boolean textureDataExists = null;
+    /** Whether any face has a texture. */
+    @Getter
+    private boolean textured = false;
     private String modelName;
     private double resolutionWidth;
     private double resolutionHeight;
@@ -210,6 +213,7 @@ public class CubeBlueprint {
         if (textureDataExists != null && !textureDataExists)
             Logger.warn("A cube in the model " + modelName + " has a face which does not have a texture while the rest of the cube has a texture. Minecraft does not allow this. Go through every cube in that model and make sure they all either have or do not have textures on all faces, but don't mix having and not having textures for the same cube. The model will appear with the debug black and purple cube texture until fixed.");
         textureDataExists = true;
+        textured = true;
         Double textureDouble = (Double) map.get("texture");
         int textureValue = (int) Math.round(textureDouble);
         map.put("texture", "#" + textureValue);

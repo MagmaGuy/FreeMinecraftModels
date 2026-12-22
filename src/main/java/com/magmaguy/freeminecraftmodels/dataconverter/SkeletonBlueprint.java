@@ -99,6 +99,14 @@ public class SkeletonBlueprint {
             locatorMap.put(uuid, locator);
         }
 
+        // So do null objects, which bend the same chain wherever they stand.
+        for (Object entry : outlinerJSON) {
+            if (!(entry instanceof String uuid) || !nullObjects.containsKey(uuid)) continue;
+            NullObjectBlueprint nullObject = new NullObjectBlueprint(nullObjects.get(uuid));
+            nullObject.setParentBone(rootBone);
+            nullObjectMap.put(uuid, nullObject);
+        }
+
         rootBone.setBoneBlueprintChildren(rootChildren);
         mainModel.add(rootBone);
 
@@ -361,10 +369,15 @@ public class SkeletonBlueprint {
         return (getModelBottom() + getModelTop()) / 2d;
     }
 
+    /** Whether the bone's own cubes are drawn: those of a hitbox or tag_name bone are not (see BoneBlueprint). */
+    private static boolean isDrawn(BoneBlueprint bone) {
+        String name = bone.getOriginalBoneName();
+        return !bone.isNameTag() && !"hitbox".equalsIgnoreCase(name) && !"tag_name".equalsIgnoreCase(name);
+    }
+
     private static double cubeBottom(BoneBlueprint bone) {
         double bottom = Double.POSITIVE_INFINITY;
-        String name = bone.getBoneName() == null ? "" : bone.getBoneName();
-        if (!name.equalsIgnoreCase("hitbox") && !bone.isNameTag()) {
+        if (isDrawn(bone)) {
             for (CubeBlueprint cube : bone.getCubeBlueprintChildren()) {
                 Map<String, Object> json = cube.getOriginalCubeJSON();
                 for (String key : new String[]{"from", "to"}) {
@@ -393,8 +406,7 @@ public class SkeletonBlueprint {
 
     private static double cubeReach(BoneBlueprint bone) {
         double reach = Double.NEGATIVE_INFINITY;
-        String name = bone.getBoneName() == null ? "" : bone.getBoneName();
-        if (!name.equalsIgnoreCase("hitbox") && !bone.isNameTag()) {
+        if (isDrawn(bone)) {
             for (CubeBlueprint cube : bone.getCubeBlueprintChildren()) {
                 Map<String, Object> json = cube.getOriginalCubeJSON();
                 for (String key : new String[]{"from", "to"}) {
@@ -411,8 +423,7 @@ public class SkeletonBlueprint {
     @SuppressWarnings("unchecked")
     private static double cubeTop(BoneBlueprint bone) {
         double top = Double.NEGATIVE_INFINITY;
-        String name = bone.getBoneName() == null ? "" : bone.getBoneName();
-        if (!name.equalsIgnoreCase("hitbox") && !bone.isNameTag()) {
+        if (isDrawn(bone)) {
             for (CubeBlueprint cube : bone.getCubeBlueprintChildren()) {
                 Map<String, Object> json = cube.getOriginalCubeJSON();
                 for (String key : new String[]{"from", "to"}) {

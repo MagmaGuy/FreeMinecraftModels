@@ -340,12 +340,6 @@ public class BoneBlueprint {
         float ySize = Math.abs(highestY - lowestY);
         float zSize = Math.abs(highestZ - lowestZ);
 
-        //If the bone exceeds (16+32)*4 in size (remember, this is scaled) then it is too large to be rendered
-        //This is because the lowest value is -16, the highest is +32 and the model is scaled up by 4x
-        if (xSize > 48 * MODEL_SCALE || ySize > 48 * MODEL_SCALE || zSize > 48 * MODEL_SCALE) {
-            Logger.warn("Model " + originalModelName + " has a boneBlueprint or set of cubes which exceeds the maximum size! Either make the cubes smaller, less far apart or split them up into multiple bones!");
-        }
-
         //Find new lowest point in the cube, and shift it by the amount of the origin - currently in normal resource pack units
         //Note: 8 is the midpoint between -16 and +32, which are the limits for a resource pack
         //Important: this is normal resource pack units, not scaled down units
@@ -523,10 +517,32 @@ public class BoneBlueprint {
     private void generateAndWriteCubes(String filename, Map<String, Map<String, Object>> textureReferences, String modelName) {
         if (filename.equalsIgnoreCase("hitbox") || filename.equalsIgnoreCase("tag_name") || cubeBlueprintChildren.isEmpty())
             return;
+        warnUndrawable(modelName);
         Map<String, Object> textureReferencesClone = new HashMap<>(textureReferences);
         setDisplay(textureReferencesClone);
         writeCubes(textureReferencesClone);
         writeFile(modelName, filename, textureReferencesClone);
+    }
+
+    /**
+     * Minecraft refuses a whole model file, and so the bone, over one cube corner below -16 or above 32 or one face
+     * without a texture. Cubes are written at 0.4 of their size and the bone is centred in that range, which leaves
+     * 48 / 0.4 = 120 Blockbench pixels along each axis.
+     */
+    private void warnUndrawable(String modelName) {
+        boolean tooLarge = false;
+        for (CubeBlueprint cube : cubeBlueprintChildren) {
+            for (int axis = 0; axis < 3; axis++)
+                tooLarge |= cube.getFrom().get(axis) < -16 || cube.getTo().get(axis) > 32;
+            if (!cube.isTextured())
+                Logger.warn("Model " + modelName + ": the cube " + cube.getOriginalCubeJSON().get("name") + " in bone "
+                        + originalBoneName + " has no texture. Minecraft needs one on every face, so the whole bone will"
+                        + " show as a black and purple cube until it has them.");
+        }
+        if (tooLarge)
+            Logger.warn("Model " + modelName + ": bone " + originalBoneName + " is larger than the 120 pixels (7.5 blocks)"
+                    + " per axis Minecraft can draw for one bone, so it will show as a black and purple cube. Make its"
+                    + " cubes smaller, move them closer together or split them into several bones.");
     }
 
     private String getModelDirectory(String modelName) {
