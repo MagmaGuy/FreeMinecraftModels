@@ -121,8 +121,8 @@ public final class PetManager {
      * their bodies are never saved: after a crash they come back from there.
      */
     private final WildPetStore wildStore = new WildPetStore();
-    /** The chunks whose persistent data lists live wild pets, which may have left the chunk or died since. */
-    private final Set<ChunkAt> liveSaved = new LinkedHashSet<>();
+    /** The chunk whose persistent data lists each live wild pet, which may have left it or died since. */
+    private final Map<PetControl, ChunkAt> liveSaved = new HashMap<>();
     // One Location for bodyTicks, asked for every member of every flock each tick.
     private final Location tickingProbe = new Location(null, 0D, 0D, 0D);
     private final PetRides rides = new PetRides(this);
@@ -1632,7 +1632,7 @@ public final class PetManager {
      * world save.
      */
     public void saveWild() {
-        Set<ChunkAt> due = new LinkedHashSet<>(liveSaved);
+        Set<ChunkAt> due = new LinkedHashSet<>(liveSaved.values());
         for (UUID worldId : wildStore.worlds())
             for (long chunk : wildStore.chunks(worldId)) due.add(new ChunkAt(worldId, (int) (chunk >> 32), (int) chunk));
         for (PetControl control : wildLive) {
@@ -1663,7 +1663,7 @@ public final class PetManager {
      */
     private void flushWild() {
         // Every pet waits by now: the data of a chunk a pet has left since the last world save must not list it too.
-        syncChunks(List.copyOf(liveSaved));
+        syncChunks(Set.copyOf(liveSaved.values()));
         boolean all = true;
         for (UUID worldId : wildStore.worlds()) {
             World world = Bukkit.getWorld(worldId);
@@ -1689,18 +1689,20 @@ public final class PetManager {
      */
     private void writeChunk(Chunk chunk) {
         ChunkAt at = new ChunkAt(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
-        List<WildPetStore.Entry> live = new ArrayList<>();
-        for (PetControl control : wildLive) if (at.equals(liveChunk(control))) live.add(entry(control));
+        List<PetControl> live = new ArrayList<>();
+        for (PetControl control : wildLive) if (at.equals(liveChunk(control))) live.add(control);
         writeChunk(chunk, at, live);
     }
 
-    private void writeChunk(Chunk chunk, ChunkAt at, List<WildPetStore.Entry> live) {
+    private void writeChunk(Chunk chunk, ChunkAt at, List<PetControl> live) {
         // A chunk whose data is still unread is read first, so its saved wild pets are kept rather than overwritten.
         if (toRead.remove(at)) readChunk(chunk);
-        if (live.isEmpty()) liveSaved.remove(at);
-        else liveSaved.add(at);
-        List<WildPetStore.Entry> entries = new ArrayList<>(live);
-        entries.addAll(wildStore.peek(at.world(), at.cx(), at.cz()));
+        liveSaved.values().removeIf(at::equals);
+        List<WildPetStore.Entry> entries = new ArrayList<>(wildStore.peek(at.world(), at.cx(), at.cz()));
+        for (PetControl control : live) {
+            liveSaved.put(control, at);
+            entries.add(entry(control));
+        }
         writeChunk(chunk.getPersistentDataContainer(), wildKey, entries);
     }
 
@@ -1817,9 +1819,18 @@ public final class PetManager {
     private void store(PetControl control) {
         LivingEntity body = control.body();
         if (body == null) return;
-        wildStore.put(body.getWorld().getUID(), entry(control));
-        // It waits now, so its chunk's data must not list it as a live pet as well.
+        // It waits now, so no chunk's data may list it as a live pet as well.
         wildLive.remove(control);
+        ChunkAt listed = liveSaved.get(control);
+        if (listed != null) {
+            // Its world was unloaded around it: the chunk on disk keeps the pet, and a second one must not wait here.
+            if (Bukkit.getWorld(body.getWorld().getUID()) != body.getWorld()) {
+                liveSaved.remove(control);
+                return;
+            }
+            syncChunks(List.of(listed));
+        }
+        wildStore.put(body.getWorld().getUID(), entry(control));
         Location at = body.getLocation();
         syncChunk(body.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
     }

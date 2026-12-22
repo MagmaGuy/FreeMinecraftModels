@@ -40,7 +40,7 @@ class WildPetSaveTest {
     private final Map<Long, String> chunkData = new HashMap<>();
     private final World world = proxy(World.class, (proxy, method, args) -> switch (method.getName()) {
         case "getUID" -> WORLD;
-        case "isChunkLoaded" -> true;
+        case "isChunkLoaded" -> loaded();
         case "getChunkAt" -> chunk((int) args[0], (int) args[1]);
         case "equals" -> proxy == args[0];
         case "hashCode" -> 9;
@@ -51,7 +51,7 @@ class WildPetSaveTest {
     private Object previousServer, previousKey;
     private PetManager manager;
     private double x = 8;
-    private boolean valid = true;
+    private boolean valid = true, worldLoaded = true, chunkLoaded = true;
 
     @BeforeEach
     void createManager() throws Exception {
@@ -64,7 +64,7 @@ class WildPetSaveTest {
         serverField = field(Bukkit.class, "server");
         previousServer = serverField.get(null);
         serverField.set(null, proxy(Server.class, (proxy, method, args) ->
-                method.getName().equals("getWorld") && WORLD.equals(args[0]) ? world : null));
+                method.getName().equals("getWorld") && worldLoaded && WORLD.equals(args[0]) ? world : null));
         keyField = field(PetManager.class, "wildKey");
         previousKey = keyField.get(null);
         keyField.set(null, new NamespacedKey("freeminecraftmodels", "wild_pets"));
@@ -110,10 +110,26 @@ class WildPetSaveTest {
     }
 
     @Test
-    void anUnloadingChunkKeepsOnePet() throws Exception {
+    void aPetWhoseWorldUnloadsStaysOnDiskOnce() throws Exception {
         PetControl pet = live();
         manager.saveWild();
+        worldLoaded = false;
+        valid = false;
         call("store", PetControl.class, pet);
+        assertEquals(Map.of(0L, 1), pets());
+        worldLoaded = true;
+        manager.chunkLoaded(chunk(0, 0));
+        call("workChunks");
+        assertEquals(Map.of(0L, 1), pets(), "The chunk loads again with the one it was saved with");
+    }
+
+    @Test
+    void anUnloadingChunkKeepsOnePet() throws Exception {
+        live();
+        manager.saveWild();
+        // The server no longer counts a chunk as loaded while it tells plugins that it unloads.
+        chunkLoaded = false;
+        manager.chunkUnloading(chunk(0, 0));
         assertEquals(Map.of(0L, 1), pets());
         manager.saveWild();
         assertEquals(Map.of(0L, 1), pets());
@@ -126,6 +142,10 @@ class WildPetSaveTest {
         valid = false;
         manager.saveWild();
         assertEquals(Map.of(), pets());
+    }
+
+    private boolean loaded() {
+        return worldLoaded && chunkLoaded;
     }
 
     /** How many pets each chunk's data lists. */
@@ -143,6 +163,12 @@ class WildPetSaveTest {
             case "getWorld" -> world;
             case "isValid" -> valid;
             case "getHealth" -> 5D;
+            case "getUniqueId" -> new UUID(0, 1);
+            case "isDead" -> !valid;
+            case "remove" -> {
+                valid = false;
+                yield null;
+            }
             default -> throw new UnsupportedOperationException(method.getName());
         });
         field(PetControl.class, "body").set(pet, body);

@@ -471,18 +471,18 @@ public final class PetSpecies {
         List<World.Environment> environments = environments(wild.getStringList("environments"), filename);
         Set<NamespacedKey> biomes = wildBiomes(wild.getStringList("biomes"), filename, key -> Registry.BIOME.get(key) != null,
                 CustomBiomeCompatibility::getCustomBiomes, Logger::warn);
-        // No list means everywhere, so a list with nothing left in it must not read as none.
-        boolean nowhere = false;
-        for (String list : List.of("environments", "biomes")) {
-            if (wild.getStringList(list).isEmpty() || !(list.equals("biomes") ? biomes : environments).isEmpty()) continue;
-            nowhere = true;
-            Logger.warn("None of the wildSpawn." + list + " of " + filename + " exist here, so the species does not spawn in the wild.");
-        }
-        return new WildSpawn(wild.getBoolean("enabled", true) && !nowhere, Math.max(0, weight), minGroup, maxGroup, placement,
+        boolean somewhere = somewhere(wild, "environments", environments, filename) && somewhere(wild, "biomes", biomes, filename);
+        return new WildSpawn(wild.getBoolean("enabled", true) && somewhere, Math.max(0, weight), minGroup, maxGroup, placement,
                 minLight, maxLight, Math.max(0, wild.getInt("cap", 4)), List.copyOf(wild.getStringList("worlds")),
-                environments, biomes,
-                time, wild.getInt("minY", -64), wild.getInt("maxY", 320), readCluster(wild.getConfigurationSection("cluster")),
+                environments, biomes, time, wild.getInt("minY", -64), wild.getInt("maxY", 320), readCluster(wild.getConfigurationSection("cluster")),
                 Math.max(0D, Math.min(1D, wild.getDouble("babyChance", WildSpawn.VANILLA_BABY_CHANCE))));
+    }
+
+    /** False after a warning for a list none of whose places exist here: no list means everywhere, and this is not one. */
+    private static boolean somewhere(ConfigurationSection wild, String list, java.util.Collection<?> known, String filename) {
+        if (wild.getStringList(list).isEmpty() || !known.isEmpty()) return true;
+        Logger.warn("None of the wildSpawn." + list + " of " + filename + " exist here, so the species does not spawn in the wild.");
+        return false;
     }
 
     /** Cluster settings for the admin command. */
