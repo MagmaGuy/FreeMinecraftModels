@@ -72,14 +72,16 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
         }
     }
 
+    private static final java.util.List<String> BUNDLED = java.util.List.of("multicast", "blast_radius", "ignition", "inertial_persuader",
+            "velocity_enhancer_mk1", "aquatic_relocator", "super_hunters_bow", "cave_compendium", "sediment_surveyor", "brrrpack", "aqua_prodder", "velocity_enhancer_mk2", "arboreal_terminator",
+            "chicken_staff", "entropy_scythe", "formula_7",
+            // The Santa Hat's power.
+            "snowball_throw");
+
     /** Called during asynchronous preflight, before any active content is torn down. */
     public static EnchantmentCatalog prepare(JavaPlugin plugin) throws IOException {
         Path directory = plugin.getDataFolder().toPath().resolve("enchantments");
-        EnchantmentCatalog.initializeDefaults(plugin, directory, java.util.List.of("multicast", "blast_radius", "ignition", "inertial_persuader",
-                    "velocity_enhancer_mk1", "aquatic_relocator", "super_hunters_bow", "cave_compendium", "sediment_surveyor", "brrrpack", "aqua_prodder", "velocity_enhancer_mk2", "arboreal_terminator",
-                    "chicken_staff", "entropy_scythe", "formula_7",
-                    // The Santa Hat's power.
-                    "snowball_throw"));
+        EnchantmentCatalog.initializeDefaults(plugin, directory, BUNDLED);
         return EnchantmentCatalog.load("freeminecraftmodels", directory, ALL_HOOKS);
     }
 
@@ -88,7 +90,14 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
         try {
             return prepare(plugin);
         } catch (IOException | RuntimeException invalid) {
-            return withoutInvalid(plugin.getDataFolder().toPath().resolve("enchantments"));
+            Path directory = plugin.getDataFolder().toPath().resolve("enchantments");
+            // An unreadable bundled file stops the others from getting their defaults; it is named below.
+            for (String name : BUNDLED)
+                try {
+                    EnchantmentCatalog.initializeDefaults(plugin, directory, java.util.List.of(name));
+                } catch (IOException | RuntimeException namedBelow) {
+                }
+            return withoutInvalid(directory);
         }
     }
 
@@ -96,12 +105,19 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
         Path root = directory.toRealPath();
         java.util.List<Path> files;
         try (var walk = java.nio.file.Files.walk(root)) {
-            files = walk.filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).matches(".*\\.ya?ml")).toList();
+            files = walk.filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).matches(".*\\.ya?ml"))
+                    // Of two files for one enchantment the .yml stays: the bundled defaults are kept in that one too.
+                    .sorted(java.util.Comparator.comparing((Path path) -> path.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".yaml"))
+                            .thenComparing(java.util.Comparator.naturalOrder())).toList();
         }
         Set<Path> invalid = new java.util.HashSet<>();
+        Map<String, Path> loaded = new java.util.HashMap<>();
         for (Path file : files) {
             try {
-                EnchantmentCatalog.load("freeminecraftmodels", root, ALL_HOOKS, file::equals);
+                for (String id : EnchantmentCatalog.load("freeminecraftmodels", root, ALL_HOOKS, file::equals).definitions().keySet()) {
+                    Path first = loaded.putIfAbsent(id, file);
+                    if (first != null) throw new IOException("it defines the same enchantment as " + first);
+                }
             } catch (IOException | RuntimeException failure) {
                 invalid.add(file);
                 com.magmaguy.magmacore.util.Logger.warn("Skipping enchantment " + file + ": " + failure.getMessage()
