@@ -165,7 +165,8 @@ public final class PetLuaTable {
     private final Supplier<Location> position;
     private boolean raining, snowing;
     private long nextRainCheck = Long.MIN_VALUE, nextSnowCheck = Long.MIN_VALUE;
-    private double scale = Double.NaN;
+    // The pet's own size, as it spawned, and the one it has swollen or shrunk to since.
+    private double ownScale = Double.NaN, scale = Double.NaN;
     private DynamicEntity glowModel;
     private boolean glowAnimating;
     private final Map<UUID, Long> stingReadyAt = new HashMap<>();
@@ -1532,18 +1533,19 @@ public final class PetLuaTable {
         return false;
     }
 
-    /** Eases the body's size toward target times its base size, crossing the span from 1 to spanMultiplier in ticks. */
+    /** Eases the body's size toward target times its own size, crossing the span from 1 to spanMultiplier in ticks. */
     private void scaleToward(double targetMultiplier, double spanMultiplier, int ticks, int elapsed) {
-        LivingEntity body = body();
-        PetSpecies species = control.species();
-        double base = species.scale() * (control.isBaby() ? species.babyScale() : 1D);
-        double target = base * targetMultiplier;
-        if (Double.isNaN(scale)) scale = base;
+        AttributeInstance attribute = body().getAttribute(Attribute.SCALE);
+        if (attribute == null) return;
+        // The part of the body's scale that lifts a rideable pet's saddle is not its size, and stays on top of it.
+        DynamicEntity modeled = control.modeled();
+        double lift = modeled == null || modeled.isRemoved() ? 1D : attribute.getValue() / modeled.currentScale();
+        if (Double.isNaN(scale)) scale = ownScale = attribute.getBaseValue() / lift;
+        double target = ownScale * targetMultiplier;
         if (scale == target) return;
-        double step = Math.abs(base * (spanMultiplier - 1D)) * elapsed / ticks;
+        double step = Math.abs(ownScale * (spanMultiplier - 1D)) * elapsed / ticks;
         scale = scale < target ? Math.min(target, scale + step) : Math.max(target, scale - step);
-        AttributeInstance attribute = body.getAttribute(Attribute.SCALE);
-        if (attribute != null) attribute.setBaseValue(scale);
+        attribute.setBaseValue(scale * lift);
     }
 
     /** Whether the victim's box, grown by the reach, meets the model's oriented hitbox, or else the body's box. */

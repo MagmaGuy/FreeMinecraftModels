@@ -78,7 +78,7 @@ final class PetColonies {
         boolean cancelling;
         int failures;
         long nextTry;
-        // The next march out and back of a colony with no water, by day.
+        // The next march out and back of a colony with no water it can reach, by day.
         long nextRoam;
         // Whether it was shore time at the last check, to tell the morning.
         Boolean wasShoreTime;
@@ -297,6 +297,11 @@ final class PetColonies {
         return shoreTime && hasShore ? Place.SHORE : Place.HOME;
     }
 
+    /** Whether a colony that spends the day at home walks out and back: it has no water, or gave up on it today. */
+    static boolean roams(Colony colony) {
+        return colony.shoreGivenUp || colony.shore == null && colony.searchComplete;
+    }
+
     private static void decide(Colony colony, long now) {
         World world = colony.world;
         boolean shoreTime = shoreTime(PetSky.isDay(world), world.getTime(),
@@ -327,7 +332,7 @@ final class PetColonies {
         if (colony.place == Place.UNKNOWN) colony.place = where(colony);
         if (colony.place == wanted) {
             settle(colony);
-            if (wanted == Place.HOME && shoreTime && colony.shore == null && colony.searchComplete
+            if (wanted == Place.HOME && shoreTime && roams(colony)
                     && now >= colony.nextRoam && !snowing(colony) && marchesLeft > 0) {
                 marchesLeft--;
                 roam(colony, now);
@@ -439,7 +444,7 @@ final class PetColonies {
         for (PetControl pet : colony.members) pet.setColonyPlace(spot, null);
     }
 
-    /** A colony with no water marches out and back from home. */
+    /** A colony with no water it can reach marches out and back from home. */
     private static void roam(Colony colony, long now) {
         PetControl leader = null;
         List<LivingEntity> free = new ArrayList<>();

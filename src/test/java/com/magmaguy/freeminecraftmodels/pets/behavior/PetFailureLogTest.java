@@ -42,8 +42,8 @@ class PetFailureLogTest {
 
     @Test
     void theMessageNamesTheCallbackAndSaysWhatStillRuns() {
-        String behavior = ". MagmaCore stops that behavior, or does not start it, and tries it again from the next"
-                + " tick; while it keeps failing, lower-priority behaviors that move or turn the pet may not run. The"
+        String behavior = ". MagmaCore stops that behavior, or does not start it, and asks it again at its next"
+                + " check; while it keeps failing, lower-priority behaviors that move or turn the pet may not run. The"
                 + " pet's sensors keep running.";
         String once = " This is logged once per program, callback and kind of failure until the next reload.";
         assertEquals("The pet behavior callback " + TICK + " in " + PROGRAM + " failed: pet_behaviors/drift.lua:3 attempt"

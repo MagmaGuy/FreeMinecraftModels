@@ -154,6 +154,30 @@ class PetSpeciesWildSpawnTest {
         assertFalse(penguin.allows(spot(0, 7, 7)));
     }
 
+    @Test
+    void aListOfOnlyUnknownPlacesSpawnsNowhereRatherThanEverywhere() throws Exception {
+        java.lang.reflect.Field server = org.bukkit.Bukkit.class.getDeclaredField("server");
+        server.setAccessible(true);
+        Object previous = server.get(null);
+        List<String> said = new java.util.ArrayList<>();
+        java.util.logging.Logger logger = new java.util.logging.Logger("wild-spawn-test", null) {
+            @Override public void log(java.util.logging.LogRecord record) { said.add(record.getMessage()); }
+        };
+        server.set(null, Proxy.newProxyInstance(org.bukkit.Server.class.getClassLoader(), new Class<?>[]{org.bukkit.Server.class},
+                (proxy, method, args) -> method.getName().equals("getLogger") ? logger : null));
+        try {
+            assertFalse(read("wildSpawn:\n  environments: [MOON]\n", MindBodyLocomotion.GROUNDED).enabled());
+            assertTrue(read("wildSpawn:\n  environments: [MOON, NORMAL]\n", MindBodyLocomotion.GROUNDED).enabled());
+            // No key at all: a real name needs the server's biome registry to be found unknown.
+            assertFalse(read("wildSpawn:\n  biomes: ['Not A Key!']\n", MindBodyLocomotion.GROUNDED).enabled());
+            assertTrue(read("wildSpawn:\n  biomes: ['terralith:volcanic_peaks']\n", MindBodyLocomotion.GROUNDED).enabled());
+            assertTrue(read("wildSpawn:\n  biomes: []\n", MindBodyLocomotion.GROUNDED).enabled());
+            assertEquals(2, said.stream().filter(line -> line.contains("does not spawn in the wild")).count());
+        } finally {
+            server.set(null, previous);
+        }
+    }
+
     /** A spot at y 64 whose block reports this sky light, block light and Bukkit light level. */
     private static Location spot(int sky, int blocks, int level) {
         Block block = (Block) Proxy.newProxyInstance(Block.class.getClassLoader(), new Class<?>[]{Block.class},

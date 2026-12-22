@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 /**
  * Logs a failed pet Mind callback once per program, callback and kind of failure until {@link #clear}, which each
  * load calls: a module failing on every tick of a hundred pets says so once. MagmaCore stops a behavior whose callback
- * failed, or does not start it, and tries it again from the next tick. A behavior that keeps passing can_start and
+ * failed, or does not start it, and asks it again at its next check. A behavior that keeps passing can_start and
  * failing after it holds its controls each tick it runs, so lower-priority behaviors that move or turn the pet may
  * never run meanwhile: a failing drift tick keeps hover from running. A failed sensor runs again at its next interval.
  * Server thread only.
@@ -46,7 +46,7 @@ public final class PetFailureLog {
                 + " no can_continue)" : "";
         String outcome = callback.endsWith(".sense")
                 ? "MagmaCore runs that sensor again at its next interval; the pet's behaviors keep running."
-                : "MagmaCore stops that behavior, or does not start it, and tries it again from the next tick;"
+                : "MagmaCore stops that behavior, or does not start it, and asks it again at its next check;"
                 + " while it keeps failing, lower-priority behaviors that move or turn the pet may not run. The"
                 + " pet's sensors keep running.";
         return "The pet behavior callback " + callback + also + " in " + failure.programIdentifier() + " " + what

@@ -1,6 +1,7 @@
 package com.magmaguy.freeminecraftmodels.pets;
 
 import org.bukkit.Location;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -47,5 +48,17 @@ class PetColoniesTest {
         assertEquals(PetColonies.Place.SHORE, PetColonies.wanted(true, true));
         assertEquals(PetColonies.Place.HOME, PetColonies.wanted(true, false), "no water: home by day");
         assertEquals(PetColonies.Place.HOME, PetColonies.wanted(false, true));
+    }
+
+    @Test
+    void aColonyWithoutWaterItCanReachWalksOutAndBackFromHome() {
+        PetColonies.Colony colony = new PetColonies.Colony(null, "fmm_penguin");
+        assertFalse(PetColonies.roams(colony), "not before its look for water is complete");
+        colony.searchComplete = true;
+        assertTrue(PetColonies.roams(colony), "no water within reach");
+        colony.shore = new ShoreSearch.Shore(new Vector(40, 63, 0), new Vector(42, 62, 0));
+        assertFalse(PetColonies.roams(colony), "it marches to its shore instead");
+        colony.shoreGivenUp = true;
+        assertTrue(PetColonies.roams(colony), "it gave up on its shore for the day");
     }
 }
