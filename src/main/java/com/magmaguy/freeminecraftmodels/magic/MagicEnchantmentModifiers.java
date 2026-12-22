@@ -35,8 +35,8 @@ final class MagicEnchantmentModifiers {
         for (var entry : new TreeMap<>(levels).entrySet()) {
             if (entry.getKey().startsWith("minecraft:")) continue;
             var resolved = EnchantmentDefinitions.resolve(entry.getKey());
-            if (resolved == null || !resolved.available())
-                throw new IllegalArgumentException("Unavailable enchantment " + entry.getKey());
+            // A disabled or missing enchantment does nothing; the weapon still casts with its others.
+            if (resolved == null || !resolved.available()) continue;
             if (!resolved.definition().isSet()) query.accept(resolved, entry.getValue());
         }
         for (var set : sets) query.accept(set.resolved(), set.level());
