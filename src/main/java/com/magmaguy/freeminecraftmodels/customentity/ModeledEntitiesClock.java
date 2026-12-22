@@ -119,13 +119,14 @@ public class ModeledEntitiesClock {
      * instead of scheduling one task and nearby-entity scan per modeled Evoker.
      */
     private static void tickEvokerState() {
-        if (!running) return;
+        if (!running || ModeledEntity.getEvokerModels().isEmpty()) return;
 
         Map<World, Map<UUID, DynamicEntity>> evokersByWorld = new HashMap<>();
         Map<UUID, Evoker> evokersById = new HashMap<>();
-        ModeledEntity.getLoadedModeledEntities().forEach(modeledEntity -> {
+        ModeledEntity.getEvokerModels().forEach(modeledEntity -> {
             if (!(modeledEntity instanceof DynamicEntity dynamicEntity)
-                    || modeledEntity.isRemoved()) return;
+                    || modeledEntity.isRemoved()
+                    || !ModeledEntity.getLoadedModeledEntities().contains(modeledEntity)) return;
             Evoker evoker = dynamicEntity.getEvokerForWatchdog();
             if (evoker == null) return;
             evokersByWorld

@@ -39,6 +39,9 @@ public class ModeledEntity {
     private static final ConcurrentHashMap<Entity, ModeledEntity>
             loadedModeledEntitiesWithUnderlyingEntities =
             new ConcurrentHashMap<>();
+    // The loaded models that are or were on an evoker, whose attacks the clock looks for every tick; hardly any model
+    // is. One moved to another entity stays until it is removed, so the clock still ends an attack it was showing.
+    private static final Set<ModeledEntity> evokerModels = ConcurrentHashMap.newKeySet();
     @Getter
     private final String entityID;
     /**
@@ -175,6 +178,7 @@ public class ModeledEntity {
         // Clear the original collection
         loadedModeledEntities.clear();
         loadedModeledEntitiesWithUnderlyingEntities.clear();
+        evokerModels.clear();
     }
 
     public static HashMap<Entity, ModeledEntity>
@@ -197,8 +201,14 @@ public class ModeledEntity {
         return loadedModeledEntitiesWithUnderlyingEntities.get(entity);
     }
 
+    /** Live view of the loaded models that are or were on an evoker. */
+    static Set<ModeledEntity> getEvokerModels() {
+        return evokerModels;
+    }
+
     public void setUnderlyingEntity(Entity underlyingEntity) {
         this.underlyingEntity = underlyingEntity;
+        indexEvoker();
         // Resolved here, on the main thread: Bukkit's getAttribute inserts the instance into the mob's attribute map
         // on first use, and the model clock reading it off-thread raced the server saving that map.
         org.bukkit.attribute.Attribute scale = AttributeManager.getAttribute("generic_scale");
@@ -347,7 +357,13 @@ public class ModeledEntity {
             sampleSeat();
             // Unpublished, a probe has no viewers: nothing ticks it or sends it to a player.
             if (!warmUpProbe) loadedModeledEntities.add(this);
+            indexEvoker();
         }
+    }
+
+    /** Lists a loaded model on an evoker for the clock; paired with markRemoved, so a removed one never comes back. */
+    private synchronized void indexEvoker() {
+        if (underlyingEntity instanceof Evoker && !isRemoved && loadedModeledEntities.contains(this)) evokerModels.add(this);
     }
 
     /**
@@ -387,6 +403,7 @@ public class ModeledEntity {
         }
         cleanupAfterFailedSpawn(activationFailure, skeleton::remove);
         loadedModeledEntities.remove(this);
+        evokerModels.remove(this);
 
         Entity registeredEntity = spawnRegistrationEntity;
         if (registeredEntity != null) {
@@ -576,6 +593,7 @@ public class ModeledEntity {
         if (isRemoved) return false;
         isRemoved = true;
         loadedModeledEntities.remove(this);
+        evokerModels.remove(this);
         if (underlyingEntity != null) {
             loadedModeledEntitiesWithUnderlyingEntities.remove(underlyingEntity, this);
         }
