@@ -117,8 +117,12 @@ public final class PetManager {
     /**
      * The wild pets waiting to come back. Each chunk's are also in that chunk's persistent data (wildKey), written
      * whenever they change while it is loaded, as it unloads, and at shutdown, so Minecraft saves them with the chunk.
+     * That data also lists the live wild pets in the chunk as of its last write, every world save at the latest, since
+     * their bodies are never saved: after a crash they come back from there.
      */
     private final WildPetStore wildStore = new WildPetStore();
+    /** The chunks whose persistent data lists live wild pets, which may have left the chunk or died since. */
+    private final Set<ChunkAt> liveSaved = new LinkedHashSet<>();
     // One Location for bodyTicks, asked for every member of every flock each tick.
     private final Location tickingProbe = new Location(null, 0D, 0D, 0D);
     private final PetRides rides = new PetRides(this);
@@ -1623,16 +1627,34 @@ public final class PetManager {
         bodyDied(control);
     }
 
-    /** Brings each loaded chunk's persistent data up to date with its waiting wild pets; called with every world save. */
+    /**
+     * Brings each loaded chunk's persistent data up to date with its waiting and its live wild pets; called with every
+     * world save.
+     */
     public void saveWild() {
-        for (UUID worldId : wildStore.worlds()) {
-            World world = Bukkit.getWorld(worldId);
-            if (world == null) continue;
-            for (long chunk : wildStore.chunks(worldId)) {
-                int cx = (int) (chunk >> 32), cz = (int) chunk;
-                if (world.isChunkLoaded(cx, cz)) writeChunk(world.getChunkAt(cx, cz));
-            }
+        Set<ChunkAt> due = new LinkedHashSet<>(liveSaved);
+        for (UUID worldId : wildStore.worlds())
+            for (long chunk : wildStore.chunks(worldId)) due.add(new ChunkAt(worldId, (int) (chunk >> 32), (int) chunk));
+        for (PetControl control : wildLive) {
+            ChunkAt at = liveChunk(control);
+            if (at != null) due.add(at);
         }
+        syncChunks(due);
+    }
+
+    private void syncChunks(Collection<ChunkAt> chunks) {
+        for (ChunkAt at : chunks) {
+            World world = Bukkit.getWorld(at.world());
+            if (world != null) syncChunk(world, at.cx(), at.cz());
+        }
+    }
+
+    /** The chunk a live wild pet is in, or null for a migrant, which is never kept, and a pet without a live body. */
+    private static ChunkAt liveChunk(PetControl control) {
+        LivingEntity body = control.body();
+        if (control.route() != null || body == null || !body.isValid()) return null;
+        Location at = body.getLocation();
+        return new ChunkAt(body.getWorld().getUID(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
     }
 
     /**
@@ -1640,6 +1662,8 @@ public final class PetManager {
      * whose pet was lost after it unloaded). Once all are there, the old wild_pets.yml goes.
      */
     private void flushWild() {
+        // Every pet waits by now: the data of a chunk a pet has left since the last world save must not list it too.
+        syncChunks(List.copyOf(liveSaved));
         boolean all = true;
         for (UUID worldId : wildStore.worlds()) {
             World world = Bukkit.getWorld(worldId);
@@ -1658,16 +1682,26 @@ public final class PetManager {
     }
 
     /**
-     * Writes a loaded chunk's waiting wild pets into its persistent data, or clears it when none wait there. It touches
-     * the data only when the stored value changes: the server counts a chunk as unsaved after any set or remove, even
+     * Writes a loaded chunk's waiting and live wild pets into its persistent data, or clears it when it has none. It
+     * touches the data only when the stored value changes: the server counts a chunk as unsaved after any set or remove, even
      * one that changes nothing or removes a key the chunk never had, and then writes that chunk to disk as it unloads
      * and on autosaves. Every chunk unload comes through here, on servers without any pets too.
      */
     private void writeChunk(Chunk chunk) {
+        ChunkAt at = new ChunkAt(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
+        List<WildPetStore.Entry> live = new ArrayList<>();
+        for (PetControl control : wildLive) if (at.equals(liveChunk(control))) live.add(entry(control));
+        writeChunk(chunk, at, live);
+    }
+
+    private void writeChunk(Chunk chunk, ChunkAt at, List<WildPetStore.Entry> live) {
         // A chunk whose data is still unread is read first, so its saved wild pets are kept rather than overwritten.
-        if (toRead.remove(new ChunkAt(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ()))) readChunk(chunk);
-        writeChunk(chunk.getPersistentDataContainer(), wildKey,
-                wildStore.peek(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ()));
+        if (toRead.remove(at)) readChunk(chunk);
+        if (live.isEmpty()) liveSaved.remove(at);
+        else liveSaved.add(at);
+        List<WildPetStore.Entry> entries = new ArrayList<>(live);
+        entries.addAll(wildStore.peek(at.world(), at.cx(), at.cz()));
+        writeChunk(chunk.getPersistentDataContainer(), wildKey, entries);
     }
 
     /** {@link #writeChunk(Chunk)}'s rule for one chunk's data, key and waiting pets. */
@@ -1731,7 +1765,8 @@ public final class PetManager {
             store(control);
             despawn(control);
         }
-        writeChunk(chunk);
+        // The walk above left no live pet here.
+        writeChunk(chunk, new ChunkAt(world.getUID(), chunk.getX(), chunk.getZ()), List.of());
         wildStore.take(world.getUID(), chunk.getX(), chunk.getZ());
     }
 
@@ -1782,12 +1817,20 @@ public final class PetManager {
     private void store(PetControl control) {
         LivingEntity body = control.body();
         if (body == null) return;
+        wildStore.put(body.getWorld().getUID(), entry(control));
+        // It waits now, so its chunk's data must not list it as a live pet as well.
+        wildLive.remove(control);
+        Location at = body.getLocation();
+        syncChunk(body.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
+    }
+
+    private static WildPetStore.Entry entry(PetControl control) {
+        LivingEntity body = control.body();
         Location at = body.getLocation(), home = control.home() == null ? at : control.home();
-        wildStore.put(body.getWorld().getUID(), new WildPetStore.Entry(control.species().id(), control.model(), control.isBaby(),
+        return new WildPetStore.Entry(control.species().id(), control.model(), control.isBaby(),
                 // A body its chunk already unloaded reads as dead, but keeps its last health.
                 at.getX(), at.getY(), at.getZ(), home.getX(), home.getY(), home.getZ(), Math.max(0D, body.getHealth()),
-                control.isBaby() ? control.bornAt() : 0L, control.stats()));
-        syncChunk(body.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
+                control.isBaby() ? control.bornAt() : 0L, control.stats());
     }
 
     /** Brings back the pets waiting in a loaded chunk; pets of a species that is not installed keep waiting. */
