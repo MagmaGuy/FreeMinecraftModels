@@ -40,6 +40,8 @@ public final class ParticleEmitter {
     private double spawnAccumulator;
     private int spawned;
     private int nextId;
+    // The keyframe's pre-effect script, run after every creation expression so a restart keeps what it sets.
+    private MolangExpression script;
 
     public ParticleEmitter(ParticleEffectBlueprint effect, RandomGenerator random, int maxParticlesCap) {
         this.effect = effect;
@@ -77,12 +79,19 @@ public final class ParticleEmitter {
         }
         context.set("variable.emitter_lifetime", activeTime);
         effect.emitter().creation().evaluate(context);
+        if (script != null) script.evaluate(context);
         pendingBurst = effect.emitter().rate() instanceof Rate.Instant;
     }
 
-    /** Runs a Blockbench pre-effect script against the emitter's variables. */
+    /** Runs a Blockbench pre-effect script against the emitter's variables, now and each time the emitter restarts. */
     public void runScript(MolangExpression script) {
+        this.script = script;
         script.evaluate(context);
+    }
+
+    /** Whether {@link #stopSpawning} ended this emitter, which then never starts again. */
+    public boolean isStoppedForGood() {
+        return permanentlyStopped;
     }
 
     /** True when the emitter restarts by itself until told to stop. */

@@ -62,6 +62,23 @@ class ParticleEmitterTest {
     }
 
     @Test
+    void aKeyframeScriptHoldsThroughEveryLoop() {
+        ParticleEmitter emitter = emitter("""
+                "minecraft:emitter_initialization": {"creation_expression": "variable.count = 1;"},
+                "minecraft:emitter_rate_instant": {"num_particles": "variable.count"},
+                "minecraft:emitter_lifetime_looping": {"active_time": 0.5, "sleep_time": 0},
+                "minecraft:particle_lifetime_expression": {"max_lifetime": 100}""");
+        emitter.runScript(com.magmaguy.freeminecraftmodels.particles.molang.MolangParser.parse("variable.count = 3;"));
+        run(emitter, 5);
+        assertEquals(3, emitter.spawnedCount());
+        run(emitter, 11);
+        assertEquals(6, emitter.spawnedCount(), "The effect's own loop");
+        emitter.start();
+        run(emitter, 1);
+        assertEquals(9, emitter.spawnedCount(), "Its keyframe again");
+    }
+
+    @Test
     void instantOnceEmitterBurstsOnceThenFinishes() {
         ParticleEmitter emitter = emitter("""
                 "minecraft:emitter_rate_instant": {"num_particles": 5},

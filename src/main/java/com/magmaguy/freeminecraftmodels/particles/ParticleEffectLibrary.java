@@ -59,10 +59,14 @@ public final class ParticleEffectLibrary {
             for (ParticleKeyframe keyframe : animation.getParticleKeyframes()) {
                 String effect = keyframe.effect();
                 if (!resolved.containsKey(effect) && !missing.contains(effect)) {
-                    ResolvedParticleEffect loaded = load(modelFile, keyframe);
+                    List<String> unreadable = new ArrayList<>();
+                    ResolvedParticleEffect loaded = load(modelFile, keyframe, unreadable);
                     if (loaded == null) {
                         missing.add(effect);
-                        warn("Particle effect '" + effect + "' used by animation '" + animation.getAnimationName()
+                        if (!unreadable.isEmpty()) warn("Particle effect '" + effect + "' used by animation '"
+                                + animation.getAnimationName() + "' in " + modelFile.getName() + " could not be read: "
+                                + String.join("; ", unreadable) + ".");
+                        else warn("Particle effect '" + effect + "' used by animation '" + animation.getAnimationName()
                                 + "' in " + modelFile.getName() + " was not found. Put " + effect
                                 + ".json next to the model or in a particles folder beside it.");
                     } else {
@@ -81,7 +85,8 @@ public final class ParticleEffectLibrary {
         return Map.copyOf(resolved);
     }
 
-    private static ResolvedParticleEffect load(File modelFile, ParticleKeyframe keyframe) {
+    /** The keyframe's effect, or null when no file holds it; {@code unreadable} then says what was wrong with each found. */
+    private static ResolvedParticleEffect load(File modelFile, ParticleKeyframe keyframe, List<String> unreadable) {
         File modelFolder = modelFile.getParentFile();
         File particleFolder = new File(modelFolder, "particles");
         Set<File> candidates = new LinkedHashSet<>();
@@ -102,6 +107,7 @@ public final class ParticleEffectLibrary {
                         candidate.getName());
             } catch (IOException | IllegalArgumentException notAParticle) {
                 // A model's display JSON can share the effect's name; keep looking.
+                unreadable.add(candidate.getName() + ": " + notAParticle.getMessage());
                 continue;
             }
             if (!blueprint.unsupportedComponents().isEmpty()) {

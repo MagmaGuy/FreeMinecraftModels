@@ -62,7 +62,9 @@ public class ParticleComponent {
 
     private void start(String animationName, int index, ParticleKeyframe keyframe) {
         for (ActiveEmitter active : emitters) {
-            if (active.animation().equals(animationName) && active.keyframe() == index && !active.emitter().isFinished()) {
+            // One that stopped with its animation only waits for its last particles; the keyframe starts a new one.
+            if (active.animation().equals(animationName) && active.keyframe() == index && !active.emitter().isFinished()
+                    && !active.emitter().isStoppedForGood()) {
                 active.emitter().start();
                 return;
             }

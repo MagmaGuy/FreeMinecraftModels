@@ -124,6 +124,17 @@ class ParticleComponentTest {
     }
 
     @Test
+    void anAnimationThatComesBackSpawnsWhileItsOldParticlesLive() {
+        run(5);
+        model.getAnimationComponent().playAnimation("wave", false, true);
+        run(3);
+        int before = spawned.size();
+        model.getAnimationComponent().playAnimation("idle", false, true);
+        run(10);
+        assertTrue(spawned.size() > before, "Its particles live 10 seconds, and the effect does not wait for them");
+    }
+
+    @Test
     void removingTheModelRemovesEveryParticle() {
         run(10);
         assertFalse(spawned.isEmpty());

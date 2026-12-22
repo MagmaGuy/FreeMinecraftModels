@@ -109,6 +109,15 @@ class ParticleImportTest {
     }
 
     @Test
+    void aFileThatCannotBeReadIsNamedRatherThanCalledMissing() throws Exception {
+        Files.writeString(directory.resolve("broken.json"), "{\"particle_effect\": {");
+        convert(List.of(particleKeyframe(0, "broken", "tip", "broken.json")));
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.getFirst().contains("could not be read: broken.json: "), warnings.toString());
+        assertFalse(warnings.getFirst().contains("not found"), warnings.toString());
+    }
+
+    @Test
     void unknownLocatorsKeepTheKeyframeAndWarn() throws Exception {
         Files.copy(getClass().getResourceAsStream("/particles/particle_wand.json"), directory.resolve("particle_wand.json"));
         FileModelConverter converter = convert(List.of(particleKeyframe(0, "particle_wand", "nowhere", "")));
