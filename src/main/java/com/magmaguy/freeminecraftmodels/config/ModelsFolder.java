@@ -42,7 +42,7 @@ public class ModelsFolder {
         File directory = resolveModelsFolder();
         if (!directory.isDirectory() && !directory.mkdirs())
             throw new IllegalStateException("Cannot create models directory: " + directory);
-        initializeConfig(ItemScriptManager.prepareCatalog(directory));
+        initializeConfig(ItemScriptManager.prepareStartupCatalog(directory));
     }
 
     public static void initializeConfig(ItemScriptManager.ItemCatalog candidate) {

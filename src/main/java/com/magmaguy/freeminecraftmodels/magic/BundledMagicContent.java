@@ -42,7 +42,12 @@ public final class BundledMagicContent {
      */
     private static void ensureWeaponSection(JavaPlugin plugin, AssetSet assets) {
         File item = new File(plugin.getDataFolder(), RESOURCE_DIRECTORY + "/" + assets.modelId() + ".yml");
-        YamlConfiguration configuration = YamlConfiguration.loadConfiguration(item);
+        YamlConfiguration configuration = new YamlConfiguration();
+        try {
+            configuration.load(item);
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException unreadable) {
+            return; // Saving would replace the owner's file. Reading the models folder names it.
+        }
         if (configuration.contains("weapon.type")) return;
         configuration.set("weapon.type", assets == STAFF ? "STAFF" : "WAND");
         try {

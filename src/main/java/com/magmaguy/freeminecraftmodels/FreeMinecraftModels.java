@@ -231,7 +231,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
         }
         if (pendingEnchantmentCatalog == null) {
             try {
-                pendingEnchantmentCatalog = MagicEnchantmentCatalog.prepare(this);
+                pendingEnchantmentCatalog = MagicEnchantmentCatalog.prepareStartup(this);
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Invalid FMM enchantment catalog", failure);
             }

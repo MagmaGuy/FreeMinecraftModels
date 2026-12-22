@@ -51,7 +51,12 @@ public final class ItemScriptManager {
     }
 
     /** Read and validate a complete candidate before any live registry is cleared. */
-    public static ItemCatalog prepareCatalog(File directory) {
+    public static ItemCatalog prepareCatalog(File directory) { return prepareCatalog(directory, false); }
+
+    /** At startup no catalog exists to keep, so a file that cannot be read is skipped instead of stopping FMM. */
+    public static ItemCatalog prepareStartupCatalog(File directory) { return prepareCatalog(directory, true); }
+
+    private static ItemCatalog prepareCatalog(File directory, boolean startup) {
         try {
             var root = directory.toPath().toRealPath();
             Map<String, PropScriptConfigFields> definitions = new LinkedHashMap<>();
@@ -62,9 +67,9 @@ public final class ItemScriptManager {
                 files = walk.filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".yml"))
                         .map(java.nio.file.Path::toFile).toList();
             }
-            for (File file : ContentFileSelector.select(files, name -> name.toLowerCase(Locale.ROOT))) {
+            for (File file : ContentFileSelector.select(files, name -> name.toLowerCase(Locale.ROOT))) try {
                 if (!file.toPath().toRealPath().startsWith(root) || !file.isFile())
-                    throw new IllegalArgumentException("Item configuration escapes the models folder: " + file);
+                    throw new IllegalArgumentException("Item configuration escapes the models folder");
                 String stem = file.getName().substring(0, file.getName().length() - 4);
                 if (BowStateDetector.isDrawStateSuffix(stem)) continue;
                 String itemId = stem.toLowerCase(Locale.ROOT);
@@ -73,11 +78,7 @@ public final class ItemScriptManager {
                 PropScriptConfigFields fields = new PropScriptConfigFields(itemId + ".yml", true);
                 fields.setFileConfiguration(yaml);
                 fields.setFile(file);
-                try {
-                    fields.processConfigFields();
-                } catch (IllegalArgumentException invalid) {
-                    throw new IllegalArgumentException(file + ": " + invalid.getMessage(), invalid);
-                }
+                fields.processConfigFields();
                 if (props.putIfAbsent(itemId, fields) != null)
                     throw new IllegalArgumentException("Duplicate model configuration identity: " + itemId);
                 if (fields.getUnavailableReason() != null) {
@@ -91,15 +92,19 @@ public final class ItemScriptManager {
                     continue;
                 }
                 if (!fields.isEnabled() || !fields.isCustomItem()) continue;
-                if (!itemId.matches("[a-z0-9._-]{1,128}")) throw new IllegalArgumentException("Invalid item filename: " + file);
+                if (!itemId.matches("[a-z0-9._-]{1,128}")) throw new IllegalArgumentException("Invalid item filename");
                 if (definitions.putIfAbsent(itemId, fields) != null) throw new IllegalArgumentException("Duplicate item identity: " + itemId);
                 File bbmodel = new File(file.getParentFile(), stem + ".bbmodel");
                 File fmmodel = new File(file.getParentFile(), stem + ".fmmodel");
                 sources.put(itemId, bbmodel.isFile() ? bbmodel : fmmodel.isFile() ? fmmodel : file);
+            } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException | RuntimeException invalid) {
+                if (!startup) throw new IllegalArgumentException(file + ": " + invalid.getMessage(), invalid);
+                Logger.warn("[FMM Items] Skipping invalid model configuration " + file + ": " + invalid.getMessage()
+                        + ". Other content will continue loading. Fix the file and run /fmm reload.");
             }
             return new ItemCatalog(definitions, sources, new MagicWeaponCatalog(definitions.values().stream()
                     .map(PropScriptConfigFields::getWeapon).filter(Objects::nonNull).toList()), props);
-        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException failure) {
+        } catch (java.io.IOException failure) {
             throw new IllegalArgumentException("Invalid FMM item catalog: " + failure.getMessage(), failure);
         }
     }

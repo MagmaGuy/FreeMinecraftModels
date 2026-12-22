@@ -83,6 +83,34 @@ public final class MagicEnchantmentCatalog implements AutoCloseable {
         return EnchantmentCatalog.load("freeminecraftmodels", directory, ALL_HOOKS);
     }
 
+    /** At startup no catalog exists to keep, so a definition that cannot be read is left out instead of stopping FMM. */
+    public static EnchantmentCatalog prepareStartup(JavaPlugin plugin) throws IOException {
+        try {
+            return prepare(plugin);
+        } catch (IOException | RuntimeException invalid) {
+            return withoutInvalid(plugin.getDataFolder().toPath().resolve("enchantments"));
+        }
+    }
+
+    static EnchantmentCatalog withoutInvalid(Path directory) throws IOException {
+        Path root = directory.toRealPath();
+        java.util.List<Path> files;
+        try (var walk = java.nio.file.Files.walk(root)) {
+            files = walk.filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).matches(".*\\.ya?ml")).toList();
+        }
+        Set<Path> invalid = new java.util.HashSet<>();
+        for (Path file : files) {
+            try {
+                EnchantmentCatalog.load("freeminecraftmodels", root, ALL_HOOKS, file::equals);
+            } catch (IOException | RuntimeException failure) {
+                invalid.add(file);
+                com.magmaguy.magmacore.util.Logger.warn("Skipping enchantment " + file + ": " + failure.getMessage()
+                        + ". Fix the file and run /fmm reload.");
+            }
+        }
+        return EnchantmentCatalog.load("freeminecraftmodels", root, ALL_HOOKS, path -> !invalid.contains(path));
+    }
+
     /** Publishes only a fully prepared candidate on the server thread. */
     public void reload(EnchantmentCatalog candidate) {
         hosted.reload(candidate);
