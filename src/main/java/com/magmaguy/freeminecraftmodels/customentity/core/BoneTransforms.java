@@ -12,7 +12,6 @@ import lombok.Getter;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.util.EulerAngle;
-import org.bukkit.util.Vector;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -25,8 +24,8 @@ public class BoneTransforms {
     private final Bone parent;
     private final Bone bone;
     private final TransformationMatrix localMatrix = new TransformationMatrix();
-    // Reused Vector for rotateAnimation()'s local math — never escapes the method.
-    private final Vector animationRotationVector = new Vector();
+    // Animation rotations are turned half way round the vertical axis into the bones' space.
+    private static final double HALF_TURN_COSINE = Math.cos(Math.PI), HALF_TURN_SINE = Math.sin(Math.PI);
     // Per-bone scratch storage for the sequential transform/update path. Packets receive scalars only.
     private final double[] scaleBuffer = new double[3];
     private final double[] headPivot = new double[3];
@@ -55,8 +54,23 @@ public class BoneTransforms {
     private final Vector3f pivot;
     private final Vector3f modelCenter;
     private final Vector3f negativeParentModelCenter;
-    private final float defaultRotationX, defaultRotationY, defaultRotationZ;
+    private final double[] defaultTurn;
     private final Vector3f attachmentScale;
+
+    // What the local matrix was last built from, beside the offsets above. The same inputs, bit for bit, build the same
+    // matrix, so a bone that holds still keeps it. The matrix is built from these copies, so a change another thread
+    // makes meanwhile is a change to the next pass. The body's part is the root's alone.
+    private static final int MOVE = 0, TURN = 3, SIZE = 6, YAW = 9, BODY_OFFSET = 10, BODY_MIDDLE = 11;
+    private final double[] inputs = new double[12];
+    // Never mutated once published, so the same tilt is the same object.
+    private Quaterniondc inputTilt;
+    // Whether the inputs changed since the local matrix was built.
+    private boolean localStale = true;
+    // Counts the matrices built, so a bone knows whether its own or its parent's changed since it last joined them.
+    private int localRevision, globalRevision;
+    private int joinedLocalRevision, joinedParentRevision;
+    private float placedHeadYaw, placedHeadPitch;
+    private boolean headFollowsTarget;
 
     public BoneTransforms(Bone bone, Bone parent) {
         this.bone = bone;
@@ -67,9 +81,7 @@ public class BoneTransforms {
         this.modelCenter = blueprint.getModelCenter();
         this.negativeParentModelCenter = parent == null ? null : parent.getBoneBlueprint().getModelCenter().mul(-1);
         Vector3f defaultRotation = blueprint.getBlueprintOriginalBoneRotation();
-        this.defaultRotationX = defaultRotation.get(0);
-        this.defaultRotationY = defaultRotation.get(1);
-        this.defaultRotationZ = defaultRotation.get(2);
+        this.defaultTurn = TransformationMatrix.turn(defaultRotation.x, defaultRotation.y, defaultRotation.z);
         this.attachmentScale = blueprint.getAttachmentScale();
     }
 
@@ -79,42 +91,79 @@ public class BoneTransforms {
     }
 
     public void updateGlobalTransform() {
-        if (parent != null) {
-            TransformationMatrix.multiplyMatrices(parent.getBoneTransforms().globalMatrix, localMatrix, globalMatrix);
-            if (bone.getBoneBlueprint().isHead()) {
-                // Store the inherited scale before resetting
-                globalMatrix.getScale(scaleBuffer);
-                // Where the rest of the model holds the head: its pivot, which the gaze turns it about.
-                globalMatrix.transformPoint(negativePivot.x, negativePivot.y, negativePivot.z, headPivot);
-
-                globalMatrix.resetRotation();
-                Location origin = bone.getSkeleton().passLocation();
-                Location gaze = bone.getSkeleton().hasLookTarget()
-                        ? bone.getSkeleton().getLookDirection(getMountPointTargetLocation(origin)) : null;
-                float bodyYaw = origin.getYaw();
-                float headYaw = gaze != null ? gaze.getYaw()
-                        : bone.getSkeleton().isHeadYawSet() ? bone.getSkeleton().getCurrentHeadYaw() : bodyYaw;
-                // The head leads a slow-turning body but stays within ±75° of it, so the neck never twists around.
-                float twist = (float) TurnInertia.wrap(headYaw - bodyYaw);
-                headYaw = bodyYaw + Math.max(-MAX_HEAD_TWIST, Math.min(MAX_HEAD_TWIST, twist));
-                float headPitch = gaze == null ? bone.getSkeleton().getCurrentHeadPitch() : gaze.getPitch();
-                float yaw = -headYaw + 180;
-                globalMatrix.getTranslation(positionBuffer);
-                globalMatrix.translateLocal((float) (headPivot[0] - positionBuffer[0]),
-                        (float) (headPivot[1] - positionBuffer[1]), (float) (headPivot[2] - positionBuffer[2]));
-                globalMatrix.rotateY((float) Math.toRadians(yaw));
-                globalMatrix.rotateX(-(float) Math.toRadians(headPitch));
-
-                // Reapply the inherited scale
-                globalMatrix.scale(scaleBuffer[0], scaleBuffer[1], scaleBuffer[2]);
-                globalMatrix.translateLocal(pivot);
-            }
-        } else {
+        if (parent == null) {
             globalMatrix = localMatrix;
+            globalRevision = localRevision;
+            return;
         }
+        BoneTransforms above = parent.getBoneTransforms();
+        boolean moved = joinedLocalRevision != localRevision || joinedParentRevision != above.globalRevision;
+        if (bone.getBoneBlueprint().isHead()) {
+            if (!updateHeadTransform(above, moved)) return;
+        } else {
+            if (!moved) return;
+            TransformationMatrix.multiplyMatrices(above.globalMatrix, localMatrix, globalMatrix);
+        }
+        joinedLocalRevision = localRevision;
+        joinedParentRevision = above.globalRevision;
+        globalRevision++;
+    }
+
+    /** Joins a head to its parent and turns it to its gaze; false when neither changed, so it stays as it is. */
+    private boolean updateHeadTransform(BoneTransforms above, boolean moved) {
+        Skeleton skeleton = bone.getSkeleton();
+        Location origin = skeleton.passLocation();
+        // A look target is seen from where the head is now, so a head that follows one is placed every time.
+        boolean followsTarget = skeleton.hasLookTarget();
+        if (!followsTarget && !headFollowsTarget && !moved
+                && sameBits(placedHeadYaw, headYaw(origin, null)) && sameBits(placedHeadPitch, headPitch(null)))
+            return false;
+        headFollowsTarget = followsTarget;
+
+        TransformationMatrix.multiplyMatrices(above.globalMatrix, localMatrix, globalMatrix);
+        // Store the inherited scale before resetting
+        globalMatrix.getScale(scaleBuffer);
+        // Where the rest of the model holds the head: its pivot, which the gaze turns it about.
+        globalMatrix.transformPoint(negativePivot.x, negativePivot.y, negativePivot.z, headPivot);
+
+        globalMatrix.resetRotation();
+        Location gaze = followsTarget ? skeleton.getLookDirection(getMountPointTargetLocation(origin)) : null;
+        placedHeadYaw = headYaw(origin, gaze);
+        placedHeadPitch = headPitch(gaze);
+        float yaw = -placedHeadYaw + 180;
+        globalMatrix.getTranslation(positionBuffer);
+        globalMatrix.translateLocal((float) (headPivot[0] - positionBuffer[0]),
+                (float) (headPivot[1] - positionBuffer[1]), (float) (headPivot[2] - positionBuffer[2]));
+        globalMatrix.rotateY((float) Math.toRadians(yaw));
+        globalMatrix.rotateX(-(float) Math.toRadians(placedHeadPitch));
+
+        // Reapply the inherited scale
+        globalMatrix.scale(scaleBuffer[0], scaleBuffer[1], scaleBuffer[2]);
+        globalMatrix.translateLocal(pivot);
+        return true;
+    }
+
+    /** The world yaw the head is drawn at, looking along {@code gaze} or, without one, where the skeleton says. */
+    private float headYaw(Location origin, Location gaze) {
+        float bodyYaw = origin.getYaw();
+        float headYaw = gaze != null ? gaze.getYaw()
+                : bone.getSkeleton().isHeadYawSet() ? bone.getSkeleton().getCurrentHeadYaw() : bodyYaw;
+        // The head leads a slow-turning body but stays within ±75° of it, so the neck never twists around.
+        float twist = (float) TurnInertia.wrap(headYaw - bodyYaw);
+        return bodyYaw + Math.max(-MAX_HEAD_TWIST, Math.min(MAX_HEAD_TWIST, twist));
+    }
+
+    private float headPitch(Location gaze) {
+        return gaze == null ? bone.getSkeleton().getCurrentHeadPitch() : gaze.getPitch();
+    }
+
+    private static boolean sameBits(float a, float b) {
+        return Float.floatToRawIntBits(a) == Float.floatToRawIntBits(b);
     }
 
     public void updateLocalTransform() {
+        readInputs();
+        if (!localStale) return;
         localMatrix.resetToIdentityMatrix();
         shiftPivotPoint();
         translateModelCenter();
@@ -125,6 +174,46 @@ public class BoneTransforms {
         shiftPivotPointBack();
         rotateByEntityYaw();
         tiltBody();
+        localRevision++;
+        localStale = false;
+    }
+
+    /** Takes in the pose and, for the root, the body's placement. */
+    private void readInputs() {
+        Vector3f translation = bone.poseTranslation();
+        input(MOVE, translation.x);
+        input(MOVE + 1, translation.y);
+        input(MOVE + 2, translation.z);
+        // Use IK rotation if available, otherwise use animation rotation
+        Vector3f rotation = bone.poseRotation();
+        input(TURN, rotation.x);
+        input(TURN + 1, rotation.y);
+        input(TURN + 2, rotation.z);
+        // A hidden bone shrinks to nothing about its pivot, and every bone under it inherits the size.
+        Vector3f size = bone.isHidden() ? null : getDisplayEntityScale();
+        input(SIZE, size == null ? 0F : size.x / 2.5f);
+        input(SIZE + 1, size == null ? 0F : size.y / 2.5f);
+        input(SIZE + 2, size == null ? 0F : size.z / 2.5f);
+        if (parent != null) return;
+
+        input(YAW, bone.getSkeleton().passLocation().getYaw());
+        ModeledEntity modeledEntity = bone.getSkeleton().getModeledEntity();
+        if (modeledEntity == null) return;
+        Quaterniondc tilt = modeledEntity.getBodyTilt();
+        if (tilt != inputTilt) {
+            inputTilt = tilt;
+            localStale = true;
+        }
+        double offset = modeledEntity.getBodyOffset();
+        input(BODY_OFFSET, offset);
+        // The middle only matters to a body that leans or is raised.
+        if (tilt != null || offset != 0D) input(BODY_MIDDLE, modeledEntity.getModelMiddleHeight());
+    }
+
+    private void input(int index, double value) {
+        if (Double.doubleToRawLongBits(inputs[index]) == Double.doubleToRawLongBits(value)) return;
+        inputs[index] = value;
+        localStale = true;
     }
 
     /**
@@ -134,13 +223,11 @@ public class BoneTransforms {
      */
     private void tiltBody() {
         if (parent != null) return;
-        ModeledEntity modeledEntity = bone.getSkeleton().getModeledEntity();
-        if (modeledEntity == null) return;
-        Quaterniondc tilt = modeledEntity.getBodyTilt();
-        double offset = modeledEntity.getBodyOffset();
+        Quaterniondc tilt = inputTilt;
+        double offset = inputs[BODY_OFFSET];
         if (tilt == null && offset == 0D) return;
         if (tiltMatrix == null) tiltMatrix = new TransformationMatrix();
-        float middle = (float) modeledEntity.getModelMiddleHeight();
+        float middle = (float) inputs[BODY_MIDDLE];
         tiltMatrix.resetToIdentityMatrix();
         tiltMatrix.translateLocal(0, (float) (middle + offset), 0);
         if (tilt != null) {
@@ -152,13 +239,7 @@ public class BoneTransforms {
     }
 
     private void scaleAnimation() {
-        if (bone.isHidden()) {
-            // A hidden bone shrinks to nothing about its pivot, and every bone under it inherits the size.
-            localMatrix.scale(0F, 0F, 0F);
-            return;
-        }
-        Vector3f currentScale = getDisplayEntityScale();
-        localMatrix.scale(currentScale.x / 2.5f, currentScale.y / 2.5f, currentScale.z / 2.5f);
+        localMatrix.scale(inputs[SIZE], inputs[SIZE + 1], inputs[SIZE + 2]);
     }
 
     //Shift to model center
@@ -174,27 +255,19 @@ public class BoneTransforms {
     }
 
     private void translateAnimation() {
-        localMatrix.translateLocal(
-                -bone.poseTranslation().get(0),
-                bone.poseTranslation().get(1),
-                bone.poseTranslation().get(2));
+        localMatrix.translateLocal((float) -inputs[MOVE], (float) inputs[MOVE + 1], (float) inputs[MOVE + 2]);
     }
 
     private void rotateAnimation() {
-        // Use IK rotation if available, otherwise use animation rotation
-        org.joml.Vector3f effectiveRotation = bone.poseRotation();
-        animationRotationVector.setX(effectiveRotation.get(0));
-        animationRotationVector.setY(-effectiveRotation.get(1));
-        animationRotationVector.setZ(-effectiveRotation.get(2));
-        animationRotationVector.rotateAroundY(Math.PI);
+        double x = inputs[TURN], y = -inputs[TURN + 1], z = -inputs[TURN + 2];
         localMatrix.rotateAnimation(
-                (float) animationRotationVector.getX(),
-                (float) animationRotationVector.getY(),
-                (float) animationRotationVector.getZ());
+                (float) (HALF_TURN_COSINE * x + HALF_TURN_SINE * z),
+                (float) y,
+                (float) (-HALF_TURN_SINE * x + HALF_TURN_COSINE * z));
     }
 
     private void rotateDefaultBoneRotation() {
-        localMatrix.rotateLocal(defaultRotationX, defaultRotationY, defaultRotationZ);
+        localMatrix.rotateLocal(defaultTurn);
     }
 
     private void shiftPivotPointBack() {
@@ -285,7 +358,7 @@ public class BoneTransforms {
     private void rotateByEntityYaw() {
         //rotate by yaw amount
         if (parent == null) {
-            localMatrix.rotateLocal(0, (float) -Math.toRadians(bone.getSkeleton().passLocation().getYaw() + 180), 0);
+            localMatrix.rotateLocal(0, (float) -Math.toRadians((float) inputs[YAW] + 180), 0);
         }
     }
 

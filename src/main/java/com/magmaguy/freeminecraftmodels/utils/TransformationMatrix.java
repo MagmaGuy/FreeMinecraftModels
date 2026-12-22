@@ -10,7 +10,10 @@ public class TransformationMatrix {
     private final double[] product = new double[16];
     private final double[] basis = new double[9];
     private final double[] scale = new double[3];
+    private final double[] euler = new double[3];
     private boolean componentsDirty = true;
+    // Whether euler holds the rotation of the current components.
+    private boolean eulerValid = false;
 
     public TransformationMatrix() {
         resetToIdentityMatrix();
@@ -29,8 +32,14 @@ public class TransformationMatrix {
                         + first[row + 3] * second[12 + col];
             }
         }
-        System.arraycopy(result, 0, resultMatrix.matrix, 0, 16);
-        resultMatrix.componentsDirty = true;
+        // A bone that only moved keeps its rotation and scale, which are dear to work out again.
+        double[] previous = resultMatrix.matrix;
+        long turned = 0;
+        for (int row = 0; row < 12; row += 4)
+            for (int col = 0; col < 3; col++)
+                turned |= Double.doubleToRawLongBits(previous[row + col]) ^ Double.doubleToRawLongBits(result[row + col]);
+        if (turned != 0) resultMatrix.componentsDirty = true;
+        System.arraycopy(result, 0, previous, 0, 16);
     }
 
     public void resetToIdentityMatrix() {
@@ -66,6 +75,18 @@ public class TransformationMatrix {
         rotateX(x);
     }
 
+    /** {@link #rotateLocal(double, double, double)} by angles whose cosines and sines are known: {cos, sin} of x, y, z. */
+    public void rotateLocal(double[] turn) {
+        rotateZ(turn[4], turn[5]);
+        rotateY(turn[2], turn[3]);
+        rotateX(turn[0], turn[1]);
+    }
+
+    /** The turn {@link #rotateLocal(double[])} takes, for angles in radians. */
+    public static double[] turn(double x, double y, double z) {
+        return new double[]{Math.cos(x), Math.sin(x), Math.cos(y), Math.sin(y), Math.cos(z), Math.sin(z)};
+    }
+
     public void rotateAnimation(double x, double y, double z) {
         rotateLocal(x, y, z);
     }
@@ -85,8 +106,11 @@ public class TransformationMatrix {
     }
 
     public void rotateX(double angleRadians) {
+        rotateX(Math.cos(angleRadians), Math.sin(angleRadians));
+    }
+
+    private void rotateX(double cosine, double sine) {
         componentsDirty = true;
-        double cosine = Math.cos(angleRadians), sine = Math.sin(angleRadians);
         for (int row = 0; row < 16; row += 4) {
             double y = matrix[row + 1], z = matrix[row + 2];
             matrix[row + 1] = y * cosine + z * sine;
@@ -95,8 +119,11 @@ public class TransformationMatrix {
     }
 
     public void rotateY(double angleRadians) {
+        rotateY(Math.cos(angleRadians), Math.sin(angleRadians));
+    }
+
+    private void rotateY(double cosine, double sine) {
         componentsDirty = true;
-        double cosine = Math.cos(angleRadians), sine = Math.sin(angleRadians);
         for (int row = 0; row < 16; row += 4) {
             double x = matrix[row], z = matrix[row + 2];
             matrix[row] = x * cosine - z * sine;
@@ -105,8 +132,11 @@ public class TransformationMatrix {
     }
 
     public void rotateZ(double angleRadians) {
+        rotateZ(Math.cos(angleRadians), Math.sin(angleRadians));
+    }
+
+    private void rotateZ(double cosine, double sine) {
         componentsDirty = true;
-        double cosine = Math.cos(angleRadians), sine = Math.sin(angleRadians);
         for (int row = 0; row < 16; row += 4) {
             double x = matrix[row], y = matrix[row + 1];
             matrix[row] = x * cosine + y * sine;
@@ -160,16 +190,22 @@ public class TransformationMatrix {
     public void getRotation(double[] rotation) {
         if (rotation.length < 3) throw new IllegalArgumentException("Rotation output requires at least three elements");
         updateComponents();
+        if (!eulerValid) updateEuler();
+        System.arraycopy(euler, 0, rotation, 0, 3);
+    }
+
+    private void updateEuler() {
         double horizontal = Math.hypot(basis[0], basis[1]);
-        rotation[1] = Math.atan2(-basis[2], horizontal);
+        euler[1] = Math.atan2(-basis[2], horizontal);
         if (horizontal <= 1e-6 * Math.hypot(horizontal, basis[2])) {
             // At gimbal lock, roll is indeterminate; choose zero.
-            rotation[0] = Math.atan2(-basis[7], basis[4]);
-            rotation[2] = 0;
+            euler[0] = Math.atan2(-basis[7], basis[4]);
+            euler[2] = 0;
         } else {
-            rotation[0] = Math.atan2(basis[5], basis[8]);
-            rotation[2] = Math.atan2(basis[1], basis[0]);
+            euler[0] = Math.atan2(basis[5], basis[8]);
+            euler[2] = Math.atan2(basis[1], basis[0]);
         }
+        eulerValid = true;
     }
 
     public void resetRotation() {
@@ -210,6 +246,7 @@ public class TransformationMatrix {
         else if (scale[1] == 0) cross(3, 6, 0);
         else if (scale[2] == 0) cross(6, 0, 3);
         componentsDirty = false;
+        eulerValid = false;
     }
 
     private double normalizeBasis(int base) {

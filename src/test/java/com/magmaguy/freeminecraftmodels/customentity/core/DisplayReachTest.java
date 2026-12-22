@@ -67,7 +67,9 @@ class DisplayReachTest {
 
     private static Map<String, Object> cube(String uuid, List<Integer> from, List<Integer> to,
                                             List<Integer> rotation, List<Integer> origin) {
-        Map<String, Object> faces = Map.of("north", Map.of("uv", List.of(0, 0, 1, 1), "texture", 0));
+        // Every face textured: a cube missing some makes the parser warn through a server this test does not have.
+        Map<String, Object> face = Map.of("uv", List.of(0, 0, 1, 1), "texture", 0);
+        Map<String, Object> faces = Map.of("north", face, "south", face, "east", face, "west", face, "up", face, "down", face);
         java.util.HashMap<String, Object> cube = new java.util.HashMap<>(Map.of("type", "cube", "uuid", uuid,
                 "name", uuid, "from", from, "to", to, "faces", faces));
         if (rotation != null) cube.put("rotation", rotation);
