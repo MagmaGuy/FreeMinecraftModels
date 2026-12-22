@@ -62,7 +62,8 @@ public class SpawnCommand extends AdvancedCommand {
             StaticEntity.create(modelID, location);
         } else if (type.equals("dynamic")) {
             LivingEntity carrier = location.getWorld().spawn(location, Pig.class, pig -> pig.setVisibleByDefault(false));
-            DynamicEntity.create(modelID, carrier);
+            DynamicEntity model = DynamicEntity.create(modelID, carrier);
+            if (model != null) model.setBodyOwned(true);
         }
     }
 

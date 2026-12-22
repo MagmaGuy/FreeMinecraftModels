@@ -5,6 +5,7 @@ import com.magmaguy.easyminecraftgoals.internal.AbstractPacketBundle;
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
 import com.magmaguy.freeminecraftmodels.config.DefaultConfig;
 import com.magmaguy.freeminecraftmodels.customentity.core.Bone;
+import com.magmaguy.freeminecraftmodels.customentity.core.RegisterModelEntity;
 import com.magmaguy.freeminecraftmodels.customentity.core.SkeletonWatchers;
 import com.magmaguy.freeminecraftmodels.customentity.core.TravelOrientation;
 import com.magmaguy.freeminecraftmodels.customentity.core.TravelTilt;
@@ -95,6 +96,23 @@ public class DynamicEntity extends ModeledEntity {
     private double hitboxSize = -1;
     // The part of the mob's scale that only lifts its saddle onto the model's seat bone (see liftSaddleTo).
     private volatile double seatScale = 1;
+    /**
+     * Whether the mob was spawned only to carry this model, as /fmm spawn does, so it goes with the model when
+     * FreeMinecraftModels stops or reloads. A mob that was there before its model stays (see {@link #shutdownRemove}).
+     */
+    @Setter
+    private boolean bodyOwned;
+    // How the mob looked before its model hid it; null until it has one.
+    private BodyLook bodyLook;
+
+    private record BodyLook(boolean shown, boolean invisible) {
+        static BodyLook of(LivingEntity body) {
+            // Saved to disk while it wore a model, the mob is still hidden for that model, not for itself.
+            if (body.getPersistentDataContainer().has(namespacedKey, PersistentDataType.BYTE))
+                return new BodyLook(true, false);
+            return new BodyLook(body.isVisibleByDefault(), body.isInvisible());
+        }
+    }
 
     public DynamicEntity(String entityID, Location targetLocation) {
         super(entityID, targetLocation);
@@ -138,9 +156,10 @@ public class DynamicEntity extends ModeledEntity {
     public static DynamicEntity create(String entityID, LivingEntity livingEntity) {
         FileModelConverter fileModelConverter = FileModelConverter.getModel(entityID);
         if (fileModelConverter == null) return null;
-        removePreviousModel(livingEntity);
+        DynamicEntity previous = removePreviousModel(livingEntity);
         DynamicEntity dynamicEntity = new DynamicEntity(entityID, livingEntity.getLocation());
         dynamicEntity.spawn(livingEntity);
+        dynamicEntity.takeOver(previous);
         boolean bedrockUsesUnderlyingEntity = DefaultConfig.sendCustomModelsToBedrockClientsV2
                 && dynamicEntity.getBedrockModeledEntity() != null
                 && dynamicEntity.getBedrockModeledEntity().isAvailable()
@@ -177,9 +196,10 @@ public class DynamicEntity extends ModeledEntity {
     public static DynamicEntity createWithInvisibility(String entityID, LivingEntity livingEntity) {
         FileModelConverter fileModelConverter = FileModelConverter.getModel(entityID);
         if (fileModelConverter == null) return null;
-        removePreviousModel(livingEntity);
+        DynamicEntity previous = removePreviousModel(livingEntity);
         DynamicEntity dynamicEntity = new DynamicEntity(entityID, livingEntity.getLocation());
         dynamicEntity.spawn(livingEntity);
+        dynamicEntity.takeOver(previous);
 
         // Make invisible instead of hiding from clients — the entity stays
         // tracked so passengers can steer it
@@ -195,12 +215,22 @@ public class DynamicEntity extends ModeledEntity {
      * A mob wears one model. Without this, the model it already had kept running and drawing next to the new one,
      * and the lookups only found the new one, so nothing could reach the old one to hide or remove it.
      */
-    private static void removePreviousModel(LivingEntity livingEntity) {
+    @Nullable
+    private static DynamicEntity removePreviousModel(LivingEntity livingEntity) {
         DynamicEntity previous = dynamicEntities.get(livingEntity.getUniqueId());
         if (previous != null) previous.removeKeepingBody();
+        return previous;
+    }
+
+    /** The mob's own look and owner are those from before its first model. */
+    private void takeOver(@Nullable DynamicEntity previous) {
+        if (previous == null) return;
+        bodyLook = previous.bodyLook;
+        bodyOwned = previous.bodyOwned;
     }
 
     public void spawn(LivingEntity entity) {
+        bodyLook = BodyLook.of(entity);
         super.spawn(entity);
     }
 
@@ -545,6 +575,27 @@ public class DynamicEntity extends ModeledEntity {
     protected void removeKeepingBody() {
         super.removeKeepingBody();
         if (underlyingEntity != null) dynamicEntities.remove(underlyingEntity.getUniqueId(), this);
+    }
+
+    /**
+     * FreeMinecraftModels stops or reloads its models. A mob that only carries its model goes with it. A mob another
+     * plugin put the model on stays, looking as it did before, for that plugin to dress again (see
+     * {@link com.magmaguy.freeminecraftmodels.api.FmmReloadedEvent}).
+     */
+    @Override
+    protected void shutdownRemove() {
+        if (bodyOwned || isDying() || com.magmaguy.freeminecraftmodels.commands.MountCommand.isMountHorse(underlyingEntity)) {
+            remove();
+            return;
+        }
+        removeKeepingBody();
+        if (bodyLook == null || !(underlyingEntity instanceof LivingEntity body) || !body.isValid()) return;
+        // Without its model a mob that still counts as a modeled one could not be hit.
+        body.getPersistentDataContainer().remove(RegisterModelEntity.ENTITY_KEY);
+        body.getPersistentDataContainer().remove(namespacedKey);
+        if (cosmeticInvisibility) body.removePotionEffect(PotionEffectType.INVISIBILITY);
+        if (body.isInvisible() != bodyLook.invisible()) body.setInvisible(bodyLook.invisible());
+        if (body.isVisibleByDefault() != bodyLook.shown()) body.setVisibleByDefault(bodyLook.shown());
     }
 
     public static void shutdown() {

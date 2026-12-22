@@ -11,8 +11,9 @@ import org.bukkit.event.HandlerList;
  * or {@link com.magmaguy.freeminecraftmodels.customentity.PropEntity PropEntity}
  * instances need to handle this event by re-creating their custom-model
  * attachments on the surviving underlying entities, otherwise those entities
- * become invisible after a reload — the FMM-side display entities were torn
- * down during {@code onDisable} but the consumer's reference is now stale.
+ * keep their vanilla look after a reload — the FMM-side display entities were
+ * torn down during {@code onDisable} but the consumer's reference is now stale.
+ * FMM gives such an entity back the look it had before its first model.
  * <p>
  * Fires on the main server thread.
  */
