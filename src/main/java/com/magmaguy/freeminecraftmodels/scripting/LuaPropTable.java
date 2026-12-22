@@ -244,8 +244,10 @@ public final class LuaPropTable {
                 // Check if prop already has a book
                 if (armorStand.getPersistentDataContainer().has(BOOK_KEY, PersistentDataType.STRING)) return;
 
-                // Serialize and store
-                String bookData = serializeItem(held);
+                // Serialize and store one book of the held stack
+                ItemStack placed = held.clone();
+                placed.setAmount(1);
+                String bookData = serializeItem(placed);
                 if (bookData == null) return;
                 armorStand.getPersistentDataContainer().set(BOOK_KEY, PersistentDataType.STRING, bookData);
 
@@ -287,11 +289,12 @@ public final class LuaPropTable {
                         .get(BOOK_KEY, PersistentDataType.STRING);
                 if (bookData == null) return;
 
-                ItemStack book = deserializeItem(bookData);
+                ItemStack book = storedBook(bookData);
                 if (book == null) return;
 
                 armorStand.getPersistentDataContainer().remove(BOOK_KEY);
-                player.getInventory().addItem(book);
+                for (ItemStack overflow : player.getInventory().addItem(book).values())
+                    player.getWorld().dropItemNaturally(player.getLocation(), overflow);
             });
             return LuaValue.TRUE;
         }));
@@ -307,32 +310,7 @@ public final class LuaPropTable {
         table.set("drop_inventory", LuaTableSupport.tableMethod(table, args -> {
             if (!(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
 
-            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
-                // 1. Force-close all viewers and untrack them so InventoryCloseEvent doesn't re-save
-                PropInventoryListener.closeAndUntrackAll(armorStand);
-
-                // 2. Load stored contents from PDC
-                String savedData = armorStand.getPersistentDataContainer()
-                        .get(INVENTORY_KEY, PersistentDataType.STRING);
-                if (savedData == null) return;
-
-                ItemStack[] items = deserializeInventory(savedData);
-
-                // 3. Clear PDC data BEFORE dropping to prevent duplication on double-destroy
-                armorStand.getPersistentDataContainer().remove(INVENTORY_KEY);
-
-                // 4. Drop items at prop location
-                if (items != null) {
-                    Location dropLoc = armorStand.getLocation();
-                    if (dropLoc.getWorld() != null) {
-                        for (ItemStack item : items) {
-                            if (item != null && item.getType() != Material.AIR) {
-                                dropLoc.getWorld().dropItemNaturally(dropLoc, item);
-                            }
-                        }
-                    }
-                }
-            });
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> dropInventory(armorStand));
             return LuaValue.TRUE;
         }));
 
@@ -340,21 +318,7 @@ public final class LuaPropTable {
         table.set("drop_book", LuaTableSupport.tableMethod(table, args -> {
             if (!(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
 
-            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
-                String bookData = armorStand.getPersistentDataContainer()
-                        .get(BOOK_KEY, PersistentDataType.STRING);
-                if (bookData == null) return;
-
-                armorStand.getPersistentDataContainer().remove(BOOK_KEY);
-
-                ItemStack book = deserializeItem(bookData);
-                if (book != null) {
-                    Location dropLoc = armorStand.getLocation();
-                    if (dropLoc.getWorld() != null) {
-                        dropLoc.getWorld().dropItemNaturally(dropLoc, book);
-                    }
-                }
-            });
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> dropBook(armorStand));
             return LuaValue.TRUE;
         }));
 
@@ -390,6 +354,58 @@ public final class LuaPropTable {
             if (existing != null) return existing;
         }
         return table;
+    }
+
+    /** Drops the stored inventory at the stand and clears it. Primary thread. */
+    public static void dropInventory(ArmorStand armorStand) {
+        // 1. Force-close all viewers and untrack them so InventoryCloseEvent doesn't re-save
+        PropInventoryListener.closeAndUntrackAll(armorStand);
+
+        // 2. Load stored contents from PDC
+        String savedData = armorStand.getPersistentDataContainer()
+                .get(INVENTORY_KEY, PersistentDataType.STRING);
+        if (savedData == null) return;
+
+        ItemStack[] items = deserializeInventory(savedData);
+
+        // 3. Clear PDC data BEFORE dropping to prevent duplication on double-destroy
+        armorStand.getPersistentDataContainer().remove(INVENTORY_KEY);
+
+        // 4. Drop items at prop location
+        if (items != null) {
+            Location dropLoc = armorStand.getLocation();
+            if (dropLoc.getWorld() != null) {
+                for (ItemStack item : items) {
+                    if (item != null && item.getType() != Material.AIR) {
+                        dropLoc.getWorld().dropItemNaturally(dropLoc, item);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Drops the stored book at the stand and clears it. Primary thread. */
+    public static void dropBook(ArmorStand armorStand) {
+        String bookData = armorStand.getPersistentDataContainer()
+                .get(BOOK_KEY, PersistentDataType.STRING);
+        if (bookData == null) return;
+
+        armorStand.getPersistentDataContainer().remove(BOOK_KEY);
+
+        ItemStack book = storedBook(bookData);
+        if (book != null) {
+            Location dropLoc = armorStand.getLocation();
+            if (dropLoc.getWorld() != null) {
+                dropLoc.getWorld().dropItemNaturally(dropLoc, book);
+            }
+        }
+    }
+
+    /** The one book a prop holds. Older props saved the whole held stack while taking one book. */
+    private static ItemStack storedBook(String bookData) {
+        ItemStack book = deserializeItem(bookData);
+        if (book != null) book.setAmount(1);
+        return book;
     }
 
     static String serializeInventory(Inventory inventory) {

@@ -21,6 +21,15 @@ public final class PlayerPlacementPermissionProbe {
     }
 
     /**
+     * Whether the player may break a prop standing here, by the rule the premade pickup script applies: in a dungeon
+     * only ops and bypass holders, in a claim or region also the players who may build there.
+     */
+    public static boolean canBreakProp(Player player, Location location) {
+        if (player.hasPermission("freeminecraftmodels.bypassregionprotection") || player.isOp()) return true;
+        return !LocationQueryRegistry.isInAnyDungeon(location) && LocationQueryRegistry.canBuild(player, location);
+    }
+
+    /**
      * Checks every block cell occupied by a voxelized prop. The origin and
      * footprint math intentionally matches ModelItemListener's placement space
      * check. Note that PropEntity.applySolidify derives its dimensions with

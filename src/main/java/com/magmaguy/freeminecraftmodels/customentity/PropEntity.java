@@ -11,6 +11,7 @@ import com.magmaguy.freeminecraftmodels.listeners.ArmorStandListener;
 import com.magmaguy.freeminecraftmodels.scripting.LuaPropTable;
 import com.magmaguy.freeminecraftmodels.scripting.PropScriptManager;
 import com.magmaguy.freeminecraftmodels.utils.ImmutableMapSnapshots;
+import com.magmaguy.freeminecraftmodels.utils.PlayerPlacementPermissionProbe;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import org.bukkit.*;
@@ -30,7 +31,6 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.*;
 
@@ -413,7 +413,8 @@ public class PropEntity extends StaticEntity {
         getDamageableComponent().setInternalHealth(3);
         setLeftClickCallback((player, entity) -> {
             if (isWithinPostSpawnGrace()) return;
-            if (!PropScriptManager.onPropLeftClick(this, player)) {
+            if (!PropScriptManager.onPropLeftClick(this, player)
+                    && PlayerPlacementPermissionProbe.canBreakProp(player, getLocation())) {
                 entity.damage(player);
             }
             resendFakeBlocks(player);
@@ -499,6 +500,12 @@ public class PropEntity extends StaticEntity {
 
     public synchronized void remove(boolean notifyScripts) {
         if (isRemoved()) return;
+        // The model clock ends a death animation off the primary thread, where a script's on_destroy may not touch
+        // the world.
+        if (notifyScripts && !Bukkit.isPrimaryThread() && MetadataHandler.PLUGIN.isEnabled()) {
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> remove(true));
+            return;
+        }
         UUID underlyingUuid = underlyingEntity != null ? underlyingEntity.getUniqueId() : null;
         boolean removePersistentBackingEntity = persistent && isDying() && underlyingUuid != null;
 
@@ -517,24 +524,28 @@ public class PropEntity extends StaticEntity {
         // entity (thread-safely, via the primary thread when needed) — no duplicate
         // remove() call needed here.
         if (removePersistentBackingEntity) {
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    if (underlyingEntity != null) underlyingEntity.remove();
-                }
-            }.runTask(MetadataHandler.PLUGIN);
+            // A disabled plugin cannot schedule, and a server stop is on the primary thread.
+            if (MetadataHandler.PLUGIN.isEnabled()) Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, this::removeStand);
+            else removeStand();
         }
     }
 
     public void permanentlyRemove() {
         remove();
         if (underlyingEntity != null)
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    underlyingEntity.remove();
-                }
-            }.runTask(MetadataHandler.PLUGIN);
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, this::removeStand);
+    }
+
+    /**
+     * Removes the stand for good and drops what a storage or book prop still holds. The scripts' on_destroy drops it
+     * first; this is for a prop whose script is gone from its settings or stopped after an error.
+     */
+    private void removeStand() {
+        if (underlyingEntity instanceof ArmorStand stand && stand.isValid()) {
+            LuaPropTable.dropInventory(stand);
+            LuaPropTable.dropBook(stand);
+        }
+        underlyingEntity.remove();
     }
 
     //PropBlockComponent
