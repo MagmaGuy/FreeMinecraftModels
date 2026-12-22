@@ -14,6 +14,7 @@ import com.magmaguy.freeminecraftmodels.dataconverter.ParsedTexture;
 import com.magmaguy.freeminecraftmodels.particles.ParticleSpriteWriter;
 import com.magmaguy.freeminecraftmodels.particles.ParticleSprites;
 import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
+import com.magmaguy.freeminecraftmodels.scripting.PropScriptManager;
 import com.magmaguy.magmacore.util.Logger;
 import org.apache.commons.io.FileUtils;
 
@@ -276,6 +277,9 @@ public class ModelsFolder {
                         itemJson, StandardCharsets.UTF_8);
                 Logger.info("Generated " + (group.isCrossbow() ? "crossbow" : "bow")
                         + " state item definition for: " + base);
+                // The set's one YAML is named after the bow, not after a draw state, so no state declared its base item.
+                ItemBaseDeclaration.write(itemModelsFolder.getParentFile(), base,
+                        PropScriptManager.resolveSiblingYml(FileModelConverter.getModel(base + "_idle")));
             } catch (IOException e) {
                 Logger.warn("Failed to write bow/crossbow item definition for " + base + ": " + e.getMessage());
             }

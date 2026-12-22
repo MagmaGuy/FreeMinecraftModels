@@ -339,7 +339,11 @@ public final class BedrockEntityBundleExporter {
                 image = new BufferedImage(textureWidth, textureHeight, BufferedImage.TYPE_INT_ARGB);
             }
             images.add(image);
-            placements.add(new TexturePlacement(atlasWidth, 0, textureWidth, textureHeight));
+            // The atlas holds the images' own pixels, so a texture with a UV size of its own has its UVs scaled to them.
+            // An animated image stacks its frames, and the UVs cover the first.
+            double scaleX = (double) image.getWidth() / textureWidth;
+            double scaleY = texture.isAnimated() ? scaleX : (double) image.getHeight() / textureHeight;
+            placements.add(new TexturePlacement(atlasWidth, 0, textureWidth, textureHeight, scaleX, scaleY));
             atlasWidth += image.getWidth();
             atlasHeight = Math.max(atlasHeight, image.getHeight());
         }
@@ -528,10 +532,10 @@ public final class BedrockEntityBundleExporter {
             return null;
         }
         TexturePlacement placement = textureInfo.placement(textureIndex(face.get("texture")));
-        double u1 = clamp(number(values.get(0)), 0.0, placement.width) + placement.x;
-        double v1 = clamp(number(values.get(1)), 0.0, placement.height) + placement.y;
-        double u2 = clamp(number(values.get(2)), 0.0, placement.width) + placement.x;
-        double v2 = clamp(number(values.get(3)), 0.0, placement.height) + placement.y;
+        double u1 = clamp(number(values.get(0)), 0.0, placement.width) * placement.scaleX + placement.x;
+        double v1 = clamp(number(values.get(1)), 0.0, placement.height) * placement.scaleY + placement.y;
+        double u2 = clamp(number(values.get(2)), 0.0, placement.width) * placement.scaleX + placement.x;
+        double v2 = clamp(number(values.get(3)), 0.0, placement.height) * placement.scaleY + placement.y;
 
         double uvX = u1;
         double uvY = v1;
@@ -1226,12 +1230,20 @@ public final class BedrockEntityBundleExporter {
         private final int y;
         private final int width;
         private final int height;
+        private final double scaleX;
+        private final double scaleY;
 
         private TexturePlacement(int x, int y, int width, int height) {
+            this(x, y, width, height, 1, 1);
+        }
+
+        private TexturePlacement(int x, int y, int width, int height, double scaleX, double scaleY) {
             this.x = x;
             this.y = y;
             this.width = width;
             this.height = height;
+            this.scaleX = scaleX;
+            this.scaleY = scaleY;
         }
     }
 }
