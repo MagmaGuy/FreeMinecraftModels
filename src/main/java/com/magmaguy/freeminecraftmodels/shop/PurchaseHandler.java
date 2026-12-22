@@ -70,9 +70,15 @@ public final class PurchaseHandler {
         int quantity = output.getAmount();
         int previousQuantity = countMatchingItems(player, output);
         if (!recipe.buyable(player)) return new Outcome(Result.NOT_FOR_SALE, price, balance, null);
-        if (!VaultEconomyHook.withdraw(player, price)) {
-            // Withdrawal can fail if the underlying provider rejects it (race / negative-balance check).
-            return new Outcome(Result.INSUFFICIENT_FUNDS, price, balance, null);
+        try {
+            if (!VaultEconomyHook.withdraw(player, price)) {
+                // Withdrawal can fail if the underlying provider rejects it (race / negative-balance check).
+                return new Outcome(Result.INSUFFICIENT_FUNDS, price, balance, null);
+            }
+        } catch (RuntimeException failure) {
+            // The provider may have committed before it threw. Do not retry or guess at a refund.
+            VaultEconomyHook.disableUnresolvedPurchase(player, price, "Shop withdrawal failed: " + failure.getMessage());
+            return new Outcome(Result.DELIVERY_FAILED_REFUND_PENDING, price, balance, null);
         }
 
         boolean hadOverflow;
