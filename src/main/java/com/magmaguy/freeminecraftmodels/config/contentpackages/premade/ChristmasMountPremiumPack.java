@@ -11,7 +11,7 @@ public class ChristmasMountPremiumPack extends ContentPackageConfigFields {
                 "&fChristmas Mount (Premium)",
                 List.of(
                         "&fSanta's sleigh with two reindeer, by Dali.",
-                        "&fRide it with /fmm mount christmas_mount_premium"),
+                        "&fRide it with /fmm ride christmas_mount_premium"),
                 "https://nightbreak.io/content/christmas-mount-premium/",
                 "fmm_christmas_mount_premium");
         setNightbreakSlug("christmas-mount-premium");

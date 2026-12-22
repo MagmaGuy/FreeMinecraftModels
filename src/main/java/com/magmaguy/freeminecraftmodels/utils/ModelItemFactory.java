@@ -45,13 +45,8 @@ public final class ModelItemFactory {
         if (settings != null && settings.isLoreConfigured()) {
             meta.setLore(ChatColorConverter.convert(settings.getLore()));
         } else {
-            meta.setLore(List.of(
-                    "",
-                    ChatColorConverter.convert("&7Right-click on a block to place"),
-                    ChatColorConverter.convert("&7Punch to pick back up"),
-                    "",
-                    ChatColorConverter.convert("&8Model: " + modelId)
-            ));
+            meta.setLore(ChatColorConverter.convert(defaultLore(modelId,
+                    settings == null ? List.of() : settings.getScripts())));
         }
 
         // Store model ID in persistent data
@@ -65,6 +60,15 @@ public final class ModelItemFactory {
 
         item.setItemMeta(meta);
         return item;
+    }
+
+    /** Only the premade pickup script gives the item back. Punching any other prop apart leaves nothing. */
+    static List<String> defaultLore(String modelId, List<String> scripts) {
+        List<String> lore = new java.util.ArrayList<>(List.of("", "&7Right-click on a block to place"));
+        if (scripts.stream().anyMatch(script -> script.equalsIgnoreCase("pickupable.lua") || script.equalsIgnoreCase("pickupable")))
+            lore.add("&7Punch to pick back up");
+        lore.addAll(List.of("", "&8Model: " + modelId));
+        return lore;
     }
 
     /** The model's loaded sibling .yml settings, or null when it has none or they are unavailable. */

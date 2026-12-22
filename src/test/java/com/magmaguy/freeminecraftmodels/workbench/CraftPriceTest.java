@@ -71,6 +71,12 @@ class CraftPriceTest {
         assertFalse(listing("craftPrice: 0").sale());
     }
 
+    @Test void anOwnersBlankPermissionOpensThePieceToEveryone() throws Exception {
+        assertEquals("server.vip", listing("shopPrice: 42\npermission: server.vip").permission());
+        assertEquals("", listing("shopPrice: 42\npermission: ''").permission());
+        assertThrows(IllegalArgumentException.class, () -> listing("shopPrice: 42\npermission: 5"));
+    }
+
     @Test void missingOrInvalidCostsDoNotOptOutOfMaterials() throws Exception {
         assertFalse(FurnitureCatalog.noMaterials(null, null));
         legacy.loadFromString("shape: []\ningredients: {}");

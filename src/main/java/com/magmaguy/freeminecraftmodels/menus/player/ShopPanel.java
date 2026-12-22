@@ -48,7 +48,7 @@ final class ShopPanel {
             String price = VaultEconomyHook.formatAmount(entry.price());
             if (!panel.canvas.tryCaption(center, 4, limit, price, ChatColor.GOLD))
                 panel.canvas.label(center, 4, limit, text("fullPrice"), ChatColor.GOLD);
-            item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), List.of(priceLore(entry), text("details")));
+            item = modelIcon(entry.id(), Material.OAK_STAIRS, entry.name(), List.of(priceLore(entry), ShopConfig.getClickToBuyLoreFormat()));
         }
         panel.region(6, 0, 3, 3, 16, panel.art(item, entry.id(), Size.STANDARD), () -> inspect.accept(entry));
         String label = text(catalog ? "inspect" : "purchase");

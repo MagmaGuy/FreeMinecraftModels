@@ -96,7 +96,8 @@ public final class FurnitureCatalog {
         var permissionSource = owner != null && owner.contains("permission") ? owner : fields;
         String permission = "";
         if (permissionSource != null && permissionSource.contains("permission")) {
-            if (!(permissionSource.get("permission") instanceof String value) || value.isBlank())
+            // An owner's blank permission takes the pack's away.
+            if (!(permissionSource.get("permission") instanceof String value) || value.isBlank() && permissionSource != owner)
                 throw new IllegalArgumentException("Invalid furniture permission");
             permission = value.trim();
         }

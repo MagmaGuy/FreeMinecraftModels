@@ -1,7 +1,7 @@
 isEnabled: true
 name: "&6Furniture Workbench"
 lore:
-  - "&e&lPLACEHOLDER"
+  - "&7A joiner's lathe for building furniture."
   - "&7Place on three clear blocks."
   - "&7Right-click to craft furniture."
   - "&7Punch to pick up."

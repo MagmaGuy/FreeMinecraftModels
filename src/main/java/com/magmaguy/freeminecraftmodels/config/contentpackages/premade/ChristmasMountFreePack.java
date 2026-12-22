@@ -11,7 +11,7 @@ public class ChristmasMountFreePack extends ContentPackageConfigFields {
                 "&fChristmas Mount (Free)",
                 List.of(
                         "&fA wooden Christmas sled by Dali.",
-                        "&fRide it with /fmm mount christmas_mount_free"),
+                        "&fRide it with /fmm ride christmas_mount_free"),
                 "https://nightbreak.io/content/christmas-mount-free/",
                 "fmm_christmas_mount_free");
         setNightbreakSlug("christmas-mount-free");
