@@ -51,8 +51,10 @@ public class Skeleton {
     @Setter
     private float currentHeadPitch = 0;
     @Getter
-    @Setter
     private float currentHeadYaw = 0;
+    // Whether something has said where the head looks; a prop or static model has no gaze and looks straight ahead.
+    @Getter
+    private boolean headYawSet = false;
     @Getter
     @Setter
     private ModeledEntity modeledEntity = null;
@@ -60,6 +62,11 @@ public class Skeleton {
     // Published from the main thread and consumed by the asynchronous model clock.
     // Never mutate or expose the stored Location after publication.
     private volatile Location lookTarget;
+
+    public void setCurrentHeadYaw(float headYaw) {
+        currentHeadYaw = headYaw;
+        headYawSet = true;
+    }
 
     /** Overrides model gaze. Pass null to resume the carrier's normal head rotation. */
     public void setLookTarget(Location target) {

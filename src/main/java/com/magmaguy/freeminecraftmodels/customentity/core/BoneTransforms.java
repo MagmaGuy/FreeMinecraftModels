@@ -29,6 +29,7 @@ public class BoneTransforms {
     private final Vector animationRotationVector = new Vector();
     // Per-bone scratch storage for the sequential transform/update path. Packets receive scalars only.
     private final double[] scaleBuffer = new double[3];
+    private final double[] headPivot = new double[3];
     private final double[] positionBuffer = new double[3];
     private final double[] rotationBuffer = new double[3];
     private TransformationMatrix globalMatrix = new TransformationMatrix();
@@ -83,23 +84,30 @@ public class BoneTransforms {
             if (bone.getBoneBlueprint().isHead()) {
                 // Store the inherited scale before resetting
                 globalMatrix.getScale(scaleBuffer);
+                // Where the rest of the model holds the head: its pivot, which the gaze turns it about.
+                globalMatrix.transformPoint(negativePivot.x, negativePivot.y, negativePivot.z, headPivot);
 
                 globalMatrix.resetRotation();
                 Location origin = bone.getSkeleton().passLocation();
                 Location gaze = bone.getSkeleton().hasLookTarget()
                         ? bone.getSkeleton().getLookDirection(getMountPointTargetLocation(origin)) : null;
-                float headYaw = gaze == null ? bone.getSkeleton().getCurrentHeadYaw() : gaze.getYaw();
-                // The head leads a slow-turning body but stays within ±75° of it, so the neck never twists around.
                 float bodyYaw = origin.getYaw();
+                float headYaw = gaze != null ? gaze.getYaw()
+                        : bone.getSkeleton().isHeadYawSet() ? bone.getSkeleton().getCurrentHeadYaw() : bodyYaw;
+                // The head leads a slow-turning body but stays within ±75° of it, so the neck never twists around.
                 float twist = (float) TurnInertia.wrap(headYaw - bodyYaw);
                 headYaw = bodyYaw + Math.max(-MAX_HEAD_TWIST, Math.min(MAX_HEAD_TWIST, twist));
                 float headPitch = gaze == null ? bone.getSkeleton().getCurrentHeadPitch() : gaze.getPitch();
                 float yaw = -headYaw + 180;
+                globalMatrix.getTranslation(positionBuffer);
+                globalMatrix.translateLocal((float) (headPivot[0] - positionBuffer[0]),
+                        (float) (headPivot[1] - positionBuffer[1]), (float) (headPivot[2] - positionBuffer[2]));
                 globalMatrix.rotateY((float) Math.toRadians(yaw));
                 globalMatrix.rotateX(-(float) Math.toRadians(headPitch));
 
                 // Reapply the inherited scale
                 globalMatrix.scale(scaleBuffer[0], scaleBuffer[1], scaleBuffer[2]);
+                globalMatrix.translateLocal(pivot);
             }
         } else {
             globalMatrix = localMatrix;
