@@ -20,14 +20,13 @@ import com.magmaguy.freeminecraftmodels.particles.runtime.ParticleEmitter;
 import com.magmaguy.freeminecraftmodels.particles.runtime.ParticleSpriteRenderer;
 import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.magmacore.util.AttributeManager;
+import com.magmaguy.magmacore.util.ItemDataReader;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MainHand;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.joml.Quaterniond;
@@ -225,10 +224,9 @@ public final class HeldItemParticles {
         return attribute == null ? 1 : attribute.getValue();
     }
 
+    /** The FMM item id the stack carries, or null. Asked of both hands of every player each tick, so without ItemMeta where it can be. */
     private static String itemId(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return null;
-        ItemMeta meta = item.getItemMeta();
-        return meta == null ? null : meta.getPersistentDataContainer().get(ItemScriptManager.ITEM_ID_KEY, PersistentDataType.STRING);
+        return ItemDataReader.readString(item, ItemScriptManager.ITEM_ID_KEY);
     }
 
     private static Optional<Profile> profile(String itemId) {
