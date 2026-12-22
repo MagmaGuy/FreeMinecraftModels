@@ -131,6 +131,18 @@ class FrozenModelYawTest {
     }
 
     @Test
+    void aFrozenModelMovesWithItsBones() {
+        DynamicEntity model = modelOn(90F, 90F, 60);
+        model.setSyncMovement(false);
+        Location there = new Location(null, 30, 70, -5, 45, 0);
+        model.teleport(there, false);
+        assertEquals(there, model.getLocation());
+        assertEquals(there, model.getBoneTransformLocation());
+        model.setSyncMovement(true);
+        assertEquals(10, model.getBoneTransformLocation().getX(), "Following again, it is back on its mob");
+    }
+
+    @Test
     void aModelThatKeepsFollowingReadsTheBodyYawAsBefore() {
         assertEquals(45F, modelOn(90F, 0F, 0).getLocation().getYaw());
         assertEquals(90F, modelOn(90F, 90F, 60).getLocation().getYaw());

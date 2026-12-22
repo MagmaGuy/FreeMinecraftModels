@@ -544,6 +544,13 @@ public class DynamicEntity extends ModeledEntity {
         this.syncMovement = syncMovement;
     }
 
+    /** {@inheritDoc} A model that does not follow its mob is moved by itself: its bones stand on a position of their own. */
+    @Override
+    public void teleport(Location location, boolean teleportUnderlyingEntity) {
+        super.teleport(location, teleportUnderlyingEntity);
+        if (!syncMovement && !teleportUnderlyingEntity && location != null) setCachedBoneTransformLocation(location);
+    }
+
     /**
      * Faces the model toward a world position, aiming head bones independently at that position.
      * Does not rotate or move the underlying entity or require vanilla AI. Callers own the target
