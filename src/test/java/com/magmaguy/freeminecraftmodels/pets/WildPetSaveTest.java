@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.DoubleSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -45,6 +46,10 @@ class WildPetSaveTest {
         case "equals" -> proxy == args[0];
         case "hashCode" -> 9;
         default -> throw new UnsupportedOperationException(method.getName());
+    });
+    private final World otherWorld = proxy(World.class, (proxy, method, args) -> {
+        if (method.getName().equals("getUID")) return new UUID(0, 10);
+        throw new UnsupportedOperationException(method.getName());
     });
     private Plugin previousPlugin;
     private Field serverField, keyField;
@@ -110,6 +115,29 @@ class WildPetSaveTest {
     }
 
     @Test
+    void aStopAfterAPetJoinedAnotherInItsChunkKeepsOneOfEach() throws Exception {
+        PetControl moved = live();
+        PetControl stayed = live(2, () -> 40D);
+        manager.saveWild();
+        assertEquals(Map.of(0L, 1, WildSpawner.chunkKey(2, 0), 1), pets());
+        x = 40;
+        // Storing the first writes the chunk both are in now, which the second was not listed in before.
+        call("store", PetControl.class, stayed);
+        call("store", PetControl.class, moved);
+        call("flushWild");
+        assertEquals(Map.of(WildSpawner.chunkKey(2, 0), 2), pets());
+    }
+
+    @Test
+    void savingOneWorldLeavesTheOthersToTheirOwnSave() throws Exception {
+        live();
+        manager.saveWild(otherWorld);
+        assertEquals(Map.of(), pets());
+        manager.saveWild(world);
+        assertEquals(Map.of(0L, 1), pets());
+    }
+
+    @Test
     void aPetWhoseWorldUnloadsStaysOnDiskOnce() throws Exception {
         PetControl pet = live();
         manager.saveWild();
@@ -156,14 +184,18 @@ class WildPetSaveTest {
     }
 
     private PetControl live() throws Exception {
+        return live(1, () -> x);
+    }
+
+    private PetControl live(int id, DoubleSupplier x) throws Exception {
         PetSpecies species = species();
         PetControl pet = new PetControl(species, null, null, "em_pet_jellyfish", false, null);
         LivingEntity body = proxy(LivingEntity.class, (proxy, method, args) -> switch (method.getName()) {
-            case "getLocation" -> new Location(world, x, 70, 8);
+            case "getLocation" -> new Location(world, x.getAsDouble(), 70, 8);
             case "getWorld" -> world;
             case "isValid" -> valid;
             case "getHealth" -> 5D;
-            case "getUniqueId" -> new UUID(0, 1);
+            case "getUniqueId" -> new UUID(0, id);
             case "isDead" -> !valid;
             case "remove" -> {
                 valid = false;

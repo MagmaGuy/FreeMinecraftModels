@@ -1627,19 +1627,33 @@ public final class PetManager {
         bodyDied(control);
     }
 
+    /** {@link #saveWild(World)} for every world. */
+    public void saveWild() {
+        saveWild(null);
+    }
+
     /**
      * Brings each loaded chunk's persistent data up to date with its waiting and its live wild pets; called with every
-     * world save.
+     * save of a world, for that world, or for all of them when it is null.
      */
-    public void saveWild() {
-        Set<ChunkAt> due = new LinkedHashSet<>(liveSaved.values());
-        for (UUID worldId : wildStore.worlds())
-            for (long chunk : wildStore.chunks(worldId)) due.add(new ChunkAt(worldId, (int) (chunk >> 32), (int) chunk));
+    void saveWild(World saved) {
+        UUID only = saved == null ? null : saved.getUID();
+        // One walk over the live pets for all chunks: writeChunk(Chunk) would walk them again for each.
+        Map<ChunkAt, List<PetControl>> live = new LinkedHashMap<>();
         for (PetControl control : wildLive) {
             ChunkAt at = liveChunk(control);
-            if (at != null) due.add(at);
+            if (at != null) live.computeIfAbsent(at, ignored -> new ArrayList<>()).add(control);
         }
-        syncChunks(due);
+        Set<ChunkAt> due = new LinkedHashSet<>(liveSaved.values());
+        due.addAll(live.keySet());
+        for (UUID worldId : wildStore.worlds())
+            for (long chunk : wildStore.chunks(worldId)) due.add(new ChunkAt(worldId, (int) (chunk >> 32), (int) chunk));
+        for (ChunkAt at : due) {
+            if (only != null && !only.equals(at.world())) continue;
+            World world = Bukkit.getWorld(at.world());
+            if (world != null && world.isChunkLoaded(at.cx(), at.cz()))
+                writeChunk(world.getChunkAt(at.cx(), at.cz()), at, live.getOrDefault(at, List.of()));
+        }
     }
 
     private void syncChunks(Collection<ChunkAt> chunks) {
@@ -1699,11 +1713,15 @@ public final class PetManager {
         if (toRead.remove(at)) readChunk(chunk);
         liveSaved.values().removeIf(at::equals);
         List<WildPetStore.Entry> entries = new ArrayList<>(wildStore.peek(at.world(), at.cx(), at.cz()));
+        Set<ChunkAt> left = new LinkedHashSet<>();
         for (PetControl control : live) {
-            liveSaved.put(control, at);
+            ChunkAt before = liveSaved.put(control, at);
+            if (before != null) left.add(before);
             entries.add(entry(control));
         }
         writeChunk(chunk.getPersistentDataContainer(), wildKey, entries);
+        // A pet that came from another chunk is still listed there, and nothing else remembers that it is.
+        syncChunks(left);
     }
 
     /** {@link #writeChunk(Chunk)}'s rule for one chunk's data, key and waiting pets. */

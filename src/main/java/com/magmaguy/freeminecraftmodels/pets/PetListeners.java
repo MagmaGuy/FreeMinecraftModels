@@ -330,7 +330,7 @@ public final class PetListeners implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldSave(WorldSaveEvent event) {
         PetManager manager = PetManager.get();
-        if (manager != null) manager.saveWild();
+        if (manager != null) manager.saveWild(event.getWorld());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
