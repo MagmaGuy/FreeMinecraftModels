@@ -287,6 +287,8 @@ public class SkeletonWatchers {
         double maxViewDistanceSquared = (double) effectiveViewDistance * effectiveViewDistance;
         double keepViewDistance = reachFor(effectiveViewDistance, true);
         double keepViewDistanceSquared = keepViewDistance * keepViewDistance;
+        // Nobody past this is shown the model outside filmic mode, viewer or not.
+        double farthestSquared = Math.max(MIN_VIEW_DISTANCE_SQUARED, Math.max(maxViewDistanceSquared, keepViewDistanceSquared));
 
         // Pseudo load balancer: only honor the close-range proximity override (always-show
         // within MIN_VIEW_DISTANCE, skipping the raytrace) when this world isn't crowded.
@@ -314,21 +316,27 @@ public class SkeletonWatchers {
 
         PlayerPositions.InWorld inWorld = players.of(currentLocation.getWorld());
         double centerX = currentLocation.getX(), centerY = currentLocation.getY(), centerZ = currentLocation.getZ();
-        for (int index = 0; index < inWorld.size(); index++) {
-            Player player = inWorld.player(index);
-            // Left out of newPlayers, a hidden player who is still a viewer gets dropped below.
-            if (hidden.contains(player.getUniqueId())) continue;
+        // A viewer who went too far, or whom the model is hidden from, is left out of newPlayers and dropped below.
+        int candidates = filmicMode ? inWorld.size() : inWorld.search(centerX, centerY, centerZ, farthestSquared);
+        for (int candidate = 0; candidate < candidates; candidate++) {
+            int index = filmicMode ? candidate : inWorld.found(candidate);
             double distance = inWorld.distanceSquared(index, centerX, centerY, centerZ);
+            Player player = inWorld.player(index);
+            if (hidden.contains(player.getUniqueId())) continue;
             boolean viewing = viewers.contains(player.getUniqueId());
             double reachSquared = viewing ? keepViewDistanceSquared : maxViewDistanceSquared;
 
-            boolean visible = filmicMode
-                    ? distance < reachSquared
-                            || FilmicMode.isWithinSentChunks(player, currentLocation, worldViewDistance)
-                    : (proximityOverride && distance < MIN_VIEW_DISTANCE_SQUARED)
-                            || (distance < reachSquared && isModelInSight(player, currentLocation));
-            if (visible && bodyLocation != null)
-                visible = withinBodyTracking(adapter, riddenBody, bodyLocation, player);
+            boolean visible;
+            if (filmicMode) {
+                visible = distance < reachSquared
+                        || FilmicMode.isWithinSentChunks(player, currentLocation, worldViewDistance);
+            } else {
+                boolean near = proximityOverride && distance < MIN_VIEW_DISTANCE_SQUARED;
+                // The sight rays are by far the dearest check, so they go last.
+                visible = (near || distance < reachSquared)
+                        && (bodyLocation == null || withinBodyTracking(adapter, riddenBody, bodyLocation, player))
+                        && (near || isModelInSight(player, currentLocation));
+            }
             if (visible) {
                 newPlayers.add(player.getUniqueId());
                 if (!viewing) displayTo(player);
