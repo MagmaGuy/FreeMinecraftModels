@@ -63,8 +63,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class FreeMinecraftModels extends JavaPlugin {
-    private final AtomicBoolean importedContentReloadInProgress =
-            new AtomicBoolean(false);
+    private final ContentReloadRequests reloadRequests = new ContentReloadRequests();
     private MagicWeaponRuntime magicWeaponRuntime;
     private MagicEnchantmentCatalog magicEnchantmentCatalog;
     private volatile ItemScriptManager.ItemCatalog pendingItemCatalog;
@@ -119,7 +118,6 @@ public final class FreeMinecraftModels extends JavaPlugin {
 
                     @Override
                     public void onInitializationSuccess() {
-                        importedContentReloadInProgress.set(false);
                         Bukkit.getLogger().info("[FreeMinecraftModels] Fully initialized!");
                         notifyResourcePackManager();
                         // A tick later the worlds are loaded on a first start; see ColdPathWarmup.
@@ -132,6 +130,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         // is a harmless no-op for them.
                         Bukkit.getScheduler().runTaskLater(FreeMinecraftModels.this, () ->
                                 Bukkit.getPluginManager().callEvent(new com.magmaguy.freeminecraftmodels.api.FmmReloadedEvent()), 40L);
+                        endContentLoad();
                     }
 
                     @Override
@@ -141,7 +140,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                         pendingRecipes = null;
                         if (magicEnchantmentCatalog != null) magicEnchantmentCatalog.close();
                         magicEnchantmentCatalog = null;
-                        importedContentReloadInProgress.set(false);
+                        reloadRequests.abandon();
                         throwable.printStackTrace();
                     }
                 });
@@ -403,7 +402,10 @@ public final class FreeMinecraftModels extends JavaPlugin {
             Bukkit.getScheduler().runTask(this, () -> reloadImportedContent(sender));
             return;
         }
-        if (!beginContentReload(sender)) return;
+        if (beginContentReload(false, sender)) startImportedContentReload(sender);
+    }
+
+    private void startImportedContentReload(CommandSender sender) {
         AtomicBoolean registriesCleared = new AtomicBoolean(false);
         // Use the same tracked lifecycle as startup: consumers must observe INITIALIZING
         // before this method returns, and shutdown must await the model worker.
@@ -464,8 +466,8 @@ public final class FreeMinecraftModels extends JavaPlugin {
                 () -> {
                     notifyResourcePackManager();
                     Bukkit.getPluginManager().callEvent(new com.magmaguy.freeminecraftmodels.api.FmmReloadedEvent());
-                    importedContentReloadInProgress.set(false);
                     if (sender != null) com.magmaguy.magmacore.util.Logger.sendMessage(sender, "Reloaded!");
+                    endContentLoad();
                 },
                 failure -> {
                     pendingEnchantmentCatalog = null;
@@ -478,18 +480,14 @@ public final class FreeMinecraftModels extends JavaPlugin {
 
     /** Validates item content before the public full plugin reload clears its live state. */
     public void reloadPlugin(CommandSender sender) {
-        prepareFullReload(sender);
-    }
-
-    private void prepareFullReload(CommandSender sender) {
         if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(
-                    this,
-                    () -> prepareFullReload(sender));
+            Bukkit.getScheduler().runTask(this, () -> reloadPlugin(sender));
             return;
         }
-        if (!beginContentReload(sender)) return;
+        if (beginContentReload(true, sender)) startFullReload(sender);
+    }
 
+    private void startFullReload(CommandSender sender) {
         MagmaCore.startInitialization(this,
                 new PluginInitializationConfig("FreeMinecraftModels", "freeminecraftmodels.*", 4, List.of()),
                 context -> {
@@ -513,7 +511,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
                     pendingRecipes = recipes;
                 }, context -> {},
                 () -> Bukkit.getScheduler().runTask(this, () -> {
-                    if (isEnabled() && !MagmaCore.isShutdownRequested(this) && importedContentReloadInProgress.get())
+                    if (isEnabled() && !MagmaCore.isShutdownRequested(this) && reloadRequests.busy())
                         NightbreakPluginBootstrap.reloadPlugin(this, sender);
                 }),
                 failure -> {
@@ -526,25 +524,39 @@ public final class FreeMinecraftModels extends JavaPlugin {
     }
 
     public boolean contentReloading() {
-        return importedContentReloadInProgress.get()
+        return reloadRequests.busy()
                 || MagmaCore.getInitializationState(getName()) == PluginInitializationState.INITIALIZING;
     }
 
-    private boolean beginContentReload(CommandSender sender) {
-        if (!isEnabled() || MagmaCore.getInitializationState(getName()) == PluginInitializationState.INITIALIZING
-                || !importedContentReloadInProgress.compareAndSet(false, true)) {
-            if (sender != null) com.magmaguy.magmacore.util.Logger.sendMessage(sender,
-                    "&eA FreeMinecraftModels initialization or content reload is already running.");
-            return false;
-        }
-        return true;
+    /** Whether the reload may start now. Otherwise it is remembered, and {@link #endContentLoad()} answers it. */
+    private boolean beginContentReload(boolean full, CommandSender sender) {
+        if (!isEnabled()) return false;
+        if (reloadRequests.start(new ContentReloadRequests.Request(full, sender),
+                MagmaCore.getInitializationState(getName()) == PluginInitializationState.INITIALIZING)) return true;
+        if (sender != null) com.magmaguy.magmacore.util.Logger.sendMessage(sender,
+                "&eStill loading. The content reloads once more right after, so your change is included.");
+        return false;
+    }
+
+    /**
+     * Ends a content load and starts the one reload that answers every request made during it. It starts a tick
+     * later, because the state of the ending load is published only after its callback.
+     */
+    private void endContentLoad() {
+        ContentReloadRequests.Request next = reloadRequests.end();
+        if (next == null) return;
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (next.full()) startFullReload(next.sender());
+            else startImportedContentReload(next.sender());
+        });
     }
 
     private void rejectContentReload(CommandSender sender, Throwable failure) {
-        importedContentReloadInProgress.set(false);
         getLogger().warning("Content reload rejected; the current catalog remains active: " + failure.getMessage());
         if (sender != null) com.magmaguy.magmacore.util.Logger.sendMessage(sender,
                 "&cContent reload rejected; the current catalog remains active. " + failure.getMessage() + " Check the console.");
+        // A waiting request may have brought the missing piece.
+        endContentLoad();
     }
 
     private void clearContentRegistries() {
@@ -580,7 +592,7 @@ public final class FreeMinecraftModels extends JavaPlugin {
     private void failImportedContentReload(
             CommandSender sender,
             Throwable throwable) {
-        importedContentReloadInProgress.set(false);
+        reloadRequests.abandon();
         Bukkit.getLogger().severe(
                 "[FreeMinecraftModels] Imported-content reload failed; "
                         + "disabling the plugin rather than running with empty "
