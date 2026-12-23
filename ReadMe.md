@@ -13,10 +13,9 @@
   </a>
 </p>
  
-<div align="center">
-<iframe width="560" height="315" src="https://www.youtube.com/embed/Me4-qX8eRtc?si=dOA2M4pMkdwmwSZd" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-  <p>Note: FreeMinecraftModels trailer coming soon, for now here's Yggdrasil, the biggest project we've made using FreeMinecraftModels!</p>
-</div>
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=4HTaN3sbqAs"><img src="https://nightbreak.io/shared/posters/4HTaN3sbqAs.webp" alt="Watch the Winter Advent video" width="800"></a>
+</p>
  
  
 # 🟠 Main Features:
