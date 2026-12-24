@@ -153,7 +153,7 @@ public class PropEntity extends StaticEntity {
         List<PropEntity> restored = new ArrayList<>();
         try {
             for (Entity entity : snapshot) {
-                if (!(entity instanceof ArmorStand stand) || !stand.isValid()) continue;
+                if (!(entity instanceof ArmorStand stand) || !isStanding(stand)) continue;
                 String modelId = getPropEntityID(stand);
                 if (modelId == null) continue;
                 LuaPropTable.rescueLongTexts(stand);
@@ -162,9 +162,26 @@ public class PropEntity extends StaticEntity {
                 if (prop != null && prop != previous) restored.add(prop);
             }
         } finally {
-            for (PropEntity prop : restored)
-                if (!prop.isRemoved() && prop.getUnderlyingEntity().isValid()) PropScriptManager.onPropSpawn(prop);
+            for (PropEntity prop : restored) {
+                if (prop.getUnderlyingEntity().isValid()) startScripts(prop);
+                // The chunk is still loading, and a script may not touch the world inside that.
+                else Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> startScripts(prop));
+            }
         }
+    }
+
+    private static void startScripts(PropEntity prop) {
+        if (!prop.isRemoved() && isStanding(prop.getUnderlyingEntity())) PropScriptManager.onPropSpawn(prop);
+    }
+
+    /**
+     * Whether the server has this stand, also while its chunk is still loading. Not isValid: on Spigot a stand turns
+     * valid only once its chunk is tracked, and a plugin that reads the entities of a chunk as it loads, as EliteMobs
+     * does, has them loaded before that. A stand that is only being spawned can still be refused and is not in the
+     * world yet.
+     */
+    private static boolean isStanding(Entity stand) {
+        return stand.isInWorld() && !stand.isDead();
     }
 
     public static void shutdown() {
@@ -179,7 +196,12 @@ public class PropEntity extends StaticEntity {
         if (spawnLocation != null && spawnLocation.getWorld() != null) {
             removeDuplicatePropsInChunk(spawnLocation.getChunk());
         }
-        if (hasLoadedPropOnSameBlock(entityID, spawnLocation)) {
+        ArmorStand present = findLoadedPropOnSameBlock(entityID, spawnLocation, null, null);
+        if (present != null) {
+            // While the chunk is still loading, a plugin that keeps a prop of its own, as ResurrectionChest does, does
+            // not find the saved stand and asks for a new prop. Hand it the saved one instead of a second on top.
+            PropEntity saved = present.isValid() ? null : propEntities.get(present.getUniqueId());
+            if (saved != null && !saved.isRemoved()) return saved;
             Logger.warn("[FMM Props] Prevented duplicate prop spawn for model '" + entityID + "' at "
                     + formatBlockLocation(spawnLocation) + ".");
             return null;
@@ -259,7 +281,7 @@ public class PropEntity extends StaticEntity {
         List<ArmorStand> allPropStands = new ArrayList<>();
 
         for (Entity entity : entities) {
-            if (!(entity instanceof ArmorStand armorStand) || !armorStand.isValid()) continue;
+            if (!(entity instanceof ArmorStand armorStand) || !isStanding(armorStand)) continue;
 
             String propEntityID = getPropEntityID(armorStand);
             if (propEntityID == null) continue;
@@ -304,10 +326,10 @@ public class PropEntity extends StaticEntity {
         final double maxDistanceSquared = 0.1 * 0.1;
         for (int first = 0; first < propStands.size(); first++) {
             ArmorStand firstStand = propStands.get(first);
-            if (!firstStand.isValid()) continue;
+            if (!isStanding(firstStand)) continue;
             for (int second = first + 1; second < propStands.size(); second++) {
                 ArmorStand secondStand = propStands.get(second);
-                if (!secondStand.isValid()) continue;
+                if (!isStanding(secondStand)) continue;
                 if (firstStand.getLocation().distanceSquared(secondStand.getLocation()) > maxDistanceSquared)
                     continue;
                 Logger.warn("[FMM Props] STACKED PROPS DETECTED: prop '" + getPropEntityID(firstStand)
@@ -320,7 +342,7 @@ public class PropEntity extends StaticEntity {
     }
 
     private static boolean removeIfDuplicateProp(String entityID, ArmorStand armorStand, Collection<? extends Entity> knownChunkEntities) {
-        if (armorStand == null || !armorStand.isValid()) return true;
+        if (armorStand == null || !isStanding(armorStand)) return true;
 
         ArmorStand existing = findLoadedPropOnSameBlock(entityID, armorStand.getLocation(), armorStand.getUniqueId(), knownChunkEntities);
         if (existing == null) return false;
@@ -346,7 +368,7 @@ public class PropEntity extends StaticEntity {
                 : Arrays.asList(location.getChunk().getEntities());
 
         for (Entity entity : candidates) {
-            if (!(entity instanceof ArmorStand armorStand) || !armorStand.isValid()) continue;
+            if (!(entity instanceof ArmorStand armorStand) || !isStanding(armorStand)) continue;
             if (ignoredUuid != null && ignoredUuid.equals(armorStand.getUniqueId())) continue;
             if (!entityID.equals(getPropEntityID(armorStand))) continue;
             if (!isSameBlock(location, armorStand.getLocation())) continue;
