@@ -145,6 +145,11 @@ public class PropEntity extends StaticEntity {
                 restoreProps(Arrays.asList(loadedChunk.getEntities()));
     }
 
+    /**
+     * The entities of a chunk that loaded, or is still loading when a plugin read them early, as EliteMobs does. Spigot
+     * calls a stand valid only once its chunk is tracked, and before 1.21.6 it says no sooner that it is in the world.
+     * A stand that is not dead is there, so neither is asked for.
+     */
     private static void restoreProps(Collection<? extends Entity> entities) {
         // Deduplicate once, bind the surviving bodies, then dispatch scripts. A spawn
         // script can move another prop without invalidating an unbound batch snapshot.
@@ -153,7 +158,7 @@ public class PropEntity extends StaticEntity {
         List<PropEntity> restored = new ArrayList<>();
         try {
             for (Entity entity : snapshot) {
-                if (!(entity instanceof ArmorStand stand) || !isStanding(stand)) continue;
+                if (!(entity instanceof ArmorStand stand) || stand.isDead()) continue;
                 String modelId = getPropEntityID(stand);
                 if (modelId == null) continue;
                 LuaPropTable.rescueLongTexts(stand);
@@ -171,17 +176,7 @@ public class PropEntity extends StaticEntity {
     }
 
     private static void startScripts(PropEntity prop) {
-        if (!prop.isRemoved() && isStanding(prop.getUnderlyingEntity())) PropScriptManager.onPropSpawn(prop);
-    }
-
-    /**
-     * Whether the server has this stand, also while its chunk is still loading. Not isValid: on Spigot a stand turns
-     * valid only once its chunk is tracked, and a plugin that reads the entities of a chunk as it loads, as EliteMobs
-     * does, has them loaded before that. A stand that is only being spawned can still be refused and is not in the
-     * world yet.
-     */
-    private static boolean isStanding(Entity stand) {
-        return stand.isInWorld() && !stand.isDead();
+        if (!prop.isRemoved() && !prop.getUnderlyingEntity().isDead()) PropScriptManager.onPropSpawn(prop);
     }
 
     public static void shutdown() {
@@ -281,7 +276,7 @@ public class PropEntity extends StaticEntity {
         List<ArmorStand> allPropStands = new ArrayList<>();
 
         for (Entity entity : entities) {
-            if (!(entity instanceof ArmorStand armorStand) || !isStanding(armorStand)) continue;
+            if (!(entity instanceof ArmorStand armorStand) || armorStand.isDead()) continue;
 
             String propEntityID = getPropEntityID(armorStand);
             if (propEntityID == null) continue;
@@ -326,10 +321,10 @@ public class PropEntity extends StaticEntity {
         final double maxDistanceSquared = 0.1 * 0.1;
         for (int first = 0; first < propStands.size(); first++) {
             ArmorStand firstStand = propStands.get(first);
-            if (!isStanding(firstStand)) continue;
+            if (firstStand.isDead()) continue;
             for (int second = first + 1; second < propStands.size(); second++) {
                 ArmorStand secondStand = propStands.get(second);
-                if (!isStanding(secondStand)) continue;
+                if (secondStand.isDead()) continue;
                 if (firstStand.getLocation().distanceSquared(secondStand.getLocation()) > maxDistanceSquared)
                     continue;
                 Logger.warn("[FMM Props] STACKED PROPS DETECTED: prop '" + getPropEntityID(firstStand)
@@ -342,7 +337,8 @@ public class PropEntity extends StaticEntity {
     }
 
     private static boolean removeIfDuplicateProp(String entityID, ArmorStand armorStand, Collection<? extends Entity> knownChunkEntities) {
-        if (armorStand == null || !isStanding(armorStand)) return true;
+        // A stand that is only being spawned can still be refused, and is not in the world yet.
+        if (armorStand == null || armorStand.isDead() || !armorStand.isInWorld()) return true;
 
         ArmorStand existing = findLoadedPropOnSameBlock(entityID, armorStand.getLocation(), armorStand.getUniqueId(), knownChunkEntities);
         if (existing == null) return false;
@@ -368,7 +364,7 @@ public class PropEntity extends StaticEntity {
                 : Arrays.asList(location.getChunk().getEntities());
 
         for (Entity entity : candidates) {
-            if (!(entity instanceof ArmorStand armorStand) || !isStanding(armorStand)) continue;
+            if (!(entity instanceof ArmorStand armorStand) || armorStand.isDead()) continue;
             if (ignoredUuid != null && ignoredUuid.equals(armorStand.getUniqueId())) continue;
             if (!entityID.equals(getPropEntityID(armorStand))) continue;
             if (!isSameBlock(location, armorStand.getLocation())) continue;

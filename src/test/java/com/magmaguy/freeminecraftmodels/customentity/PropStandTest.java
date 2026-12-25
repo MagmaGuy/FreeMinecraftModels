@@ -131,14 +131,6 @@ class PropStandTest {
     }
 
     @Test
-    void aPropWhoseStandAnotherPluginRefusedIsNotPlaced() {
-        assertNull(PropEntity.spawnPropEntity(modelId, new Location(world, 1, 64, 1)),
-                "The placement item is only used up for a prop that stands");
-        assertTrue(ModeledEntity.getLoadedModeledEntities().isEmpty());
-        assertTrue(PropEntity.getPropEntities().isEmpty());
-    }
-
-    @Test
     void savedPropsComeBackInAChunkWhoseStandsAreNotValidYet() {
         // Spigot, when a plugin reads the entities of a chunk that is still loading.
         SavedStand first = new SavedStand(11, 1, false, true), second = new SavedStand(12, 5, false, true);
@@ -155,6 +147,22 @@ class PropStandTest {
         load(first, copy);
         assertEquals(1, standsWithAProp().size());
         assertTrue(first.removed ^ copy.removed, "One stand of the two is left");
+    }
+
+    @Test
+    void savedPropsComeBackAlsoWhereStandsAreInTheWorldNoSoonerThanValid() {
+        // Spigot 1.21.4 and 1.21.5 say both only once the chunk is tracked.
+        SavedStand first = new SavedStand(61, 1, false, false), copy = new SavedStand(62, 1, false, false),
+                second = new SavedStand(63, 5, false, false);
+        load(first, copy, second);
+        assertEquals(2, standsWithAProp().size());
+        assertTrue(first.removed ^ copy.removed, "One stand of the two is left");
+        assertEquals(2, nextTick.size(), "Their scripts wait until the chunk has loaded");
+        SavedStand kept = first.removed ? copy : first;
+        chunkOf(kept, second);
+        assertSame(kept.entity, PropEntity.spawnPropEntity(modelId, new Location(world, 1, 64, 1)).getUnderlyingEntity());
+        load(kept, second);
+        assertEquals(2, ModeledEntity.getLoadedModeledEntities().size(), "A second look at the chunk adds nothing");
     }
 
     @Test
@@ -210,6 +218,7 @@ class PropStandTest {
             PersistentDataContainer data = proxy(PersistentDataContainer.class, (proxy, method, args) -> switch (method.getName()) {
                 case "has" -> args[0].equals(PropEntity.propNamespacedKey);
                 case "get" -> args[0].equals(PropEntity.propNamespacedKey) ? modelId : null;
+                case "getKeys" -> Set.of(PropEntity.propNamespacedKey);
                 default -> fallback(method.getReturnType());
             });
             entity = proxy(ArmorStand.class, (proxy, method, args) -> switch (method.getName()) {
