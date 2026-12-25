@@ -1,6 +1,8 @@
 package com.magmaguy.freeminecraftmodels.pets;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
+import com.magmaguy.freeminecraftmodels.utils.LongText;
+import com.magmaguy.freeminecraftmodels.utils.SavedData;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -8,7 +10,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,9 +37,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class WildPetSaveTest {
     private static final UUID WORLD = new UUID(0, 9);
+    private static final NamespacedKey KEY = new NamespacedKey("freeminecraftmodels", "wild_pets");
     @TempDir
     File folder;
-    private final Map<Long, String> chunkData = new HashMap<>();
+    private final Map<Long, SavedData> chunkData = new HashMap<>();
     private final World world = proxy(World.class, (proxy, method, args) -> switch (method.getName()) {
         case "getUID" -> WORLD;
         case "isChunkLoaded" -> loaded();
@@ -72,7 +74,7 @@ class WildPetSaveTest {
                 method.getName().equals("getWorld") && worldLoaded && WORLD.equals(args[0]) ? world : null));
         keyField = field(PetManager.class, "wildKey");
         previousKey = keyField.get(null);
-        keyField.set(null, new NamespacedKey("freeminecraftmodels", "wild_pets"));
+        keyField.set(null, KEY);
         Constructor<PetManager> constructor = PetManager.class.getDeclaredConstructor();
         constructor.setAccessible(true);
         manager = constructor.newInstance();
@@ -90,7 +92,7 @@ class WildPetSaveTest {
         live();
         manager.saveWild();
         assertEquals(Map.of(0L, 1), pets());
-        WildPetStore.Entry saved = WildPetStore.decodeAll(chunkData.get(0L)).getFirst();
+        WildPetStore.Entry saved = saved(0L).getFirst();
         assertEquals("jellyfish", saved.species());
         assertEquals(5D, saved.health());
     }
@@ -164,6 +166,21 @@ class WildPetSaveTest {
     }
 
     @Test
+    void aThousandPetsInOneChunkComeBack() throws Exception {
+        for (int i = 1; i <= 1000; i++) live(i, () -> 8D);
+        manager.saveWild();
+        assertEquals(Map.of(0L, 1000), pets());
+        chunkData.get(0L).saveAndLoad();
+        assertEquals(Map.of(0L, 1000), pets());
+        // The server starts again: nothing but the chunk's data knows them.
+        createManager();
+        manager.chunkLoaded(chunk(0, 0));
+        call("workChunks");
+        manager.saveWild();
+        assertEquals(Map.of(0L, 1000), pets());
+    }
+
+    @Test
     void aPetWhoseBodyIsGoneIsNoLongerListed() throws Exception {
         live();
         manager.saveWild();
@@ -179,8 +196,12 @@ class WildPetSaveTest {
     /** How many pets each chunk's data lists. */
     private Map<Long, Integer> pets() {
         Map<Long, Integer> pets = new HashMap<>();
-        chunkData.forEach((chunk, data) -> pets.put(chunk, WildPetStore.decodeAll(data).size()));
+        for (long chunk : chunkData.keySet()) if (!saved(chunk).isEmpty()) pets.put(chunk, saved(chunk).size());
         return pets;
+    }
+
+    private List<WildPetStore.Entry> saved(long chunk) {
+        return WildPetStore.decodeAll(String.join("\n", LongText.all(chunkData.get(chunk).container, KEY)));
     }
 
     private PetControl live() throws Exception {
@@ -220,19 +241,12 @@ class WildPetSaveTest {
 
     private Chunk chunk(int cx, int cz) {
         long key = WildSpawner.chunkKey(cx, cz);
-        PersistentDataContainer container = proxy(PersistentDataContainer.class, (proxy, method, args) ->
-                switch (method.getName()) {
-                    case "has" -> chunkData.containsKey(key);
-                    case "get" -> chunkData.get(key);
-                    case "set" -> chunkData.put(key, (String) args[2]);
-                    case "remove" -> chunkData.remove(key);
-                    default -> throw new UnsupportedOperationException(method.getName());
-                });
+        SavedData container = chunkData.computeIfAbsent(key, ignored -> new SavedData());
         return proxy(Chunk.class, (proxy, method, args) -> switch (method.getName()) {
             case "getWorld" -> world;
             case "getX" -> cx;
             case "getZ" -> cz;
-            case "getPersistentDataContainer" -> container;
+            case "getPersistentDataContainer" -> container.container;
             default -> throw new UnsupportedOperationException(method.getName());
         });
     }

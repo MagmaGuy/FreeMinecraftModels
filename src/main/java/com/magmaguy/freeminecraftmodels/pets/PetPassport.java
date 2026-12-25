@@ -85,7 +85,7 @@ public final class PetPassport {
                 owner.getName(), health, maxHealth, stats, species.statCap(),
                 species.stingSetting(record.model, "damage") * share,
                 Double.isNaN(durationTicks) ? Double.NaN : durationTicks / 20D * share, effect,
-                PetStats.size(stats, species.statCap()), record.baby, growsUp, status(record), babies.size(),
+                PetStats.size(stats, species.statCap()), record.baby, growsUp, status(record), record.babyTotal(),
                 record.baby ? -1L : breeds, family, record.family == null && record.parents != null ? record.parents : List.of(),
                 babies);
     }
@@ -180,7 +180,8 @@ public final class PetPassport {
         java.util.Collections.reverse(babies);
         for (int start = 0; start < babies.size(); start += BABIES_PER_PAGE) {
             List<String> lines = new ArrayList<>();
-            lines.add("§lBabies §8(" + babies.size() + ")");
+            lines.add("§lBabies §8(" + facts.babyCount() + ")");
+            if (facts.babyCount() > babies.size()) lines.add("§8The last " + babies.size() + ":");
             for (Kin baby : babies.subList(start, Math.min(babies.size(), start + BABIES_PER_PAGE)))
                 lines.add("§1" + baby.name() + (baby.name().equals(baby.colour()) ? "" : " §8" + baby.colour()));
             pages.add(String.join("\n", lines));

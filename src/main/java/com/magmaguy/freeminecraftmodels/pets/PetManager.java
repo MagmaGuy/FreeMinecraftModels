@@ -14,6 +14,7 @@ import com.magmaguy.freeminecraftmodels.pets.behavior.PetFailureLog;
 import com.magmaguy.freeminecraftmodels.pets.behavior.PetPrograms;
 import com.magmaguy.freeminecraftmodels.pets.interactions.PetInteractionRuntime;
 import com.magmaguy.freeminecraftmodels.pets.interactions.PetInteractions;
+import com.magmaguy.freeminecraftmodels.utils.LongText;
 import com.magmaguy.magmacore.ai.MindBodyLocomotion;
 import com.magmaguy.magmacore.ai.MindBodyProfile;
 import com.magmaguy.magmacore.ai.MindHandle;
@@ -1439,10 +1440,8 @@ public final class PetManager {
         baby.origin = model.equals(mum.model) || model.equals(dad.model) ? PetRecord.BRED : PetRecord.MUTATED;
         baby.family = List.of(asParent(mum), asParent(dad));
         PetRecord.Relative born = new PetRecord.Relative(baby.id, null, baby.model, null);
-        for (PetRecord parent : List.of(mum, dad)) {
-            if (parent.babies == null) parent.babies = new ArrayList<>();
-            parent.babies.add(born);
-        }
+        mum.addBaby(born);
+        dad.addBaby(born);
         PetCollection collection = collection(owner);
         int limit = PetsConfig.maxEquippedPets;
         if (limit > 0 && collection.equipped().size() >= limit) baby.equipped = false;
@@ -1727,12 +1726,11 @@ public final class PetManager {
     /** {@link #writeChunk(Chunk)}'s rule for one chunk's data, key and waiting pets. */
     static void writeChunk(PersistentDataContainer data, NamespacedKey key, List<WildPetStore.Entry> entries) {
         if (entries.isEmpty()) {
-            if (data.has(key)) data.remove(key);
+            if (LongText.has(data, key)) LongText.remove(data, key);
             return;
         }
         String encoded = WildPetStore.encodeAll(entries);
-        if (!data.has(key, PersistentDataType.STRING) || !encoded.equals(data.get(key, PersistentDataType.STRING)))
-            data.set(key, PersistentDataType.STRING, encoded);
+        if (!LongText.all(data, key).equals(List.of(encoded))) LongText.write(data, key, encoded);
     }
 
     /** Keeps a loaded chunk's persistent data in step after its waiting pets changed; an unloaded one waits. */
@@ -1752,8 +1750,8 @@ public final class PetManager {
      */
     private void readChunk(Chunk chunk) {
         UUID worldId = chunk.getWorld().getUID();
-        List<WildPetStore.Entry> saved = WildPetStore.decodeAll(
-                chunk.getPersistentDataContainer().get(wildKey, PersistentDataType.STRING));
+        List<WildPetStore.Entry> saved = new ArrayList<>();
+        for (String stored : LongText.all(chunk.getPersistentDataContainer(), wildKey)) saved.addAll(WildPetStore.decodeAll(stored));
         List<WildPetStore.Entry> pending = wildStore.take(worldId, chunk.getX(), chunk.getZ());
         if (saved.isEmpty() && pending.isEmpty()) return;
         for (WildPetStore.Entry entry : saved) wildStore.put(worldId, entry);

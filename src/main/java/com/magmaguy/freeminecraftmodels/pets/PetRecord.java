@@ -1,5 +1,6 @@
 package com.magmaguy.freeminecraftmodels.pets;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,10 +30,15 @@ public final class PetRecord {
     public String origin;
     /** Its parents as they were at its birth, each with their own parents under them; null unless bred since kept. */
     public List<Relative> family;
-    /** The babies it has had, oldest first. */
+    /** The last {@link #BABIES_KEPT} babies it has had, oldest first; the pet's passport is all that lists them. */
     public List<Relative> babies;
+    /** How many babies it has had in all; 0 in records from before, which list every one. */
+    public int babyCount;
     /** Whether it wears a saddle its owner gave it, which shears take back and which drops when it dies or goes free. */
     public boolean saddled;
+
+    /** Two pages of a passport. A pair can have hundreds, and each parent writes its own list on every save. */
+    static final int BABIES_KEPT = 24;
 
     public static final String TAMED = "tamed", BRED = "bred", MUTATED = "mutated", GIVEN = "given";
 
@@ -93,6 +99,25 @@ public final class PetRecord {
     /** The generation to show: a record from before generations were kept counts as a first one. */
     public int generationOrFirst() {
         return Math.max(1, generation);
+    }
+
+    /** How many babies it has had, those no longer listed among them. */
+    int babyTotal() {
+        return Math.max(babyCount, babies == null ? 0 : babies.size());
+    }
+
+    void addBaby(Relative born) {
+        babyCount = babyTotal() + 1;
+        if (babies == null) babies = new ArrayList<>();
+        babies.add(born);
+        forgetOldestBabies();
+    }
+
+    /** Shortens a list from before it had a limit; the total stays. */
+    void forgetOldestBabies() {
+        if (babies == null || babies.size() <= BABIES_KEPT) return;
+        babyCount = babyTotal();
+        babies = new ArrayList<>(babies.subList(babies.size() - BABIES_KEPT, babies.size()));
     }
 
     /** The generation of a baby of these two parents. */

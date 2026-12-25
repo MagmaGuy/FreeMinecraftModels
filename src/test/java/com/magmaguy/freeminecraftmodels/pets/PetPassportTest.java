@@ -2,6 +2,7 @@ package com.magmaguy.freeminecraftmodels.pets;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,8 +45,13 @@ class PetPassportTest {
 
     private static PetPassport.Facts facts(List<PetPassport.Parent> family, List<String> legacy, List<PetPassport.Kin> babies,
                                            String origin) {
+        return facts(family, legacy, babies, origin, 3);
+    }
+
+    private static PetPassport.Facts facts(List<PetPassport.Parent> family, List<String> legacy, List<PetPassport.Kin> babies,
+                                           String origin, int babyCount) {
         return new PetPassport.Facts("Bubbles", "Driftjelly", "Tidesurge", "common", 3, origin, "29 Oct 2026", "MagmaGuy",
-                18D, 27D, new PetStats(1.35D, 1.04D, 1.2D, 1.2D), 2D, 4D, 5D, "POISON", 1.1D, false, 0L, "With you", 3, 0L,
+                18D, 27D, new PetStats(1.35D, 1.04D, 1.2D, 1.2D), 2D, 4D, 5D, "POISON", 1.1D, false, 0L, "With you", babyCount, 0L,
                 family, legacy, babies);
     }
 
@@ -74,6 +80,17 @@ class PetPassportTest {
                 .contains("Bred before family"));
         assertTrue(PetPassport.pages(facts(List.of(), List.of(), List.of(), "Tamed")).get(3).contains("Tamed in the wild:"));
         assertEquals(4, PetPassport.pages(facts(List.of(), List.of(), List.of(), "Given")).size(), "no babies, no babies page");
+    }
+
+    @Test
+    void aPetWithMoreBabiesThanItListsShowsTheirNumber() {
+        List<PetPassport.Kin> last = Collections.nCopies(24, new PetPassport.Kin("Pip", "Frostveil"));
+        List<String> pages = PetPassport.pages(facts(List.of(), List.of(), last, "Bred", 500));
+        assertTrue(pages.get(4).startsWith("§lBabies §8(500)\n§8The last 24:\n§1Pip"), pages.get(4));
+        assertEquals(6, pages.size());
+        assertEquals(14, pages.get(4).lines().count(), "a book page has fourteen lines");
+        pages = PetPassport.pages(facts(List.of(), List.of(), last, "Bred", 24));
+        assertTrue(pages.get(4).startsWith("§lBabies §8(24)\n§1Pip"), pages.get(4));
     }
 
     @Test

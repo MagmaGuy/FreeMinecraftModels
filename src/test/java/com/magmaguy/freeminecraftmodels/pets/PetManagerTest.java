@@ -37,6 +37,8 @@ class PetManagerTest {
 
         @Override
         public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+            // A long list goes under a second key, and a short one clears that key.
+            if (((org.bukkit.NamespacedKey) args[0]).getKey().endsWith("/long")) return method.getName().equals("has") ? false : null;
             return switch (method.getName()) {
                 case "has" -> stored != null;
                 case "get" -> stored;
