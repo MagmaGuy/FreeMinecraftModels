@@ -448,8 +448,20 @@ public final class LuaPropTable {
             player.getWorld().dropItemNaturally(player.getLocation(), overflow);
     }
 
+    private static final String SCRIPT_KEY = "fmm_lua_";
+
     private static NamespacedKey scriptKey(String key) {
-        return new NamespacedKey(MetadataHandler.PLUGIN, "fmm_lua_" + key);
+        return new NamespacedKey(MetadataHandler.PLUGIN, SCRIPT_KEY + key);
+    }
+
+    /** Keeps what 2.20.2 or older wrote to a loaded prop and Minecraft would lose at the next save. */
+    public static void rescueLongTexts(ArmorStand armorStand) {
+        PersistentDataContainer data = armorStand.getPersistentDataContainer();
+        LongText.rescue(data, INVENTORY_KEY);
+        LongText.rescue(data, BOOK_KEY);
+        for (NamespacedKey key : data.getKeys())
+            if (key.getNamespace().equals(INVENTORY_KEY.getNamespace()) && key.getKey().startsWith(SCRIPT_KEY))
+                LongText.rescue(data, key);
     }
 
     /** False when the value is too long, which leaves the old one. */

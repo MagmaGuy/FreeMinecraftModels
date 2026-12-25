@@ -110,6 +110,33 @@ class PetCollectionSaveTest {
     }
 
     @Test
+    void petsStillWholeInMemoryAreSafeOnceTheyWereRead() {
+        // The update came without a restart: 2.20.2 wrote this for a player who is still online.
+        List<PetRecord> old = new ArrayList<>();
+        for (int i = 0; i < 250; i++) old.add(pet());
+        data.values.put(KEY, new Gson().toJson(old));
+        PetCollection.load(player);
+        data.saveAndLoad();
+        assertEquals(old.stream().map(pet -> pet.id).toList(), ids());
+    }
+
+    @Test
+    void aSecondLongListInMemoryJoinsTheFirst() {
+        List<String> expected = tame(300);
+        List<PetRecord> later = new ArrayList<>();
+        for (int i = 0; i < 250; i++) later.add(pet());
+        later.forEach(pet -> expected.add(pet.id));
+        data.values.put(KEY, new Gson().toJson(later));
+        PetCollection.load(player);
+        data.saveAndLoad();
+        assertEquals(expected, ids());
+        PetCollection.load(player).save();
+        assertEquals(List.of(KEY + "/long"), List.copyOf(data.values.keySet()), "One list again after the next change");
+        data.saveAndLoad();
+        assertEquals(expected, ids());
+    }
+
+    @Test
     void aCollectionThatShrinksAgainIsOneTextAgain() {
         tame(300);
         PetCollection collection = PetCollection.load(player);
@@ -134,9 +161,15 @@ class PetCollectionSaveTest {
         assertTrue(data.values.values().stream().anyMatch(PetCollectionSaveTest::isBroken), data.values.toString());
         assertEquals(1, console.size(), console.toString());
         assertTrue(console.getFirst().contains("Tester"), console.toString());
-        int kept = data.values.size();
-        PetCollection.load(player).save();
-        assertEquals(kept, data.values.size(), "It is put aside once");
+        assertEquals(2, data.values.size(), "It is put aside once");
+    }
+
+    @Test
+    void aCollectionThatCannotBeReadIsNotPutAsideAtEveryJoin() {
+        data.values.put(KEY, "[{\"id\":\"broken");
+        for (int join = 0; join < 5; join++) PetCollection.load(player);
+        assertEquals(1, data.values.size(), data.values.keySet().toString());
+        assertEquals(1, console.size(), console.toString());
     }
 
     private static boolean isBroken(Object value) {

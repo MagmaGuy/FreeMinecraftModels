@@ -1750,6 +1750,7 @@ public final class PetManager {
      */
     private void readChunk(Chunk chunk) {
         UUID worldId = chunk.getWorld().getUID();
+        LongText.rescue(chunk.getPersistentDataContainer(), wildKey);
         List<WildPetStore.Entry> saved = new ArrayList<>();
         for (String stored : LongText.all(chunk.getPersistentDataContainer(), wildKey)) saved.addAll(WildPetStore.decodeAll(stored));
         List<WildPetStore.Entry> pending = wildStore.take(worldId, chunk.getX(), chunk.getZ());

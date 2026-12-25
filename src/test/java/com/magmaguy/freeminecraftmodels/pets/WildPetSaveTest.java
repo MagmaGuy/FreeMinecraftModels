@@ -181,6 +181,21 @@ class WildPetSaveTest {
     }
 
     @Test
+    void wildPetsStillWholeInMemoryAreSafeOnceTheirChunkWasRead() throws Exception {
+        for (int i = 1; i <= 1000; i++) live(i, () -> 8D);
+        manager.saveWild();
+        // The update came without a restart: 2.20.2 wrote them as a text, and nothing about them changes.
+        String text = WildPetStore.encodeAll(saved(0L));
+        chunkData.get(0L).values.clear();
+        chunkData.get(0L).values.put(KEY.toString(), text);
+        createManager();
+        manager.chunkLoaded(chunk(0, 0));
+        call("workChunks");
+        chunkData.get(0L).saveAndLoad();
+        assertEquals(Map.of(0L, 1000), pets());
+    }
+
+    @Test
     void aPetWhoseBodyIsGoneIsNoLongerListed() throws Exception {
         live();
         manager.saveWild();

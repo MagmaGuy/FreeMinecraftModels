@@ -156,6 +156,7 @@ public class PropEntity extends StaticEntity {
                 if (!(entity instanceof ArmorStand stand) || !stand.isValid()) continue;
                 String modelId = getPropEntityID(stand);
                 if (modelId == null) continue;
+                LuaPropTable.rescueLongTexts(stand);
                 PropEntity previous = propEntities.get(stand.getUniqueId());
                 PropEntity prop = attachRestoredProp(modelId, stand, false);
                 if (prop != null && prop != previous) restored.add(prop);

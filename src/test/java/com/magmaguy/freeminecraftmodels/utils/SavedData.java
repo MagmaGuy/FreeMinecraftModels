@@ -24,6 +24,7 @@ public final class SavedData {
                     case "set" -> values.put(key, type(args[1]).cast(args[2]));
                     case "remove" -> values.remove(key);
                     case "isEmpty" -> values.isEmpty();
+                    case "getKeys" -> values.keySet().stream().map(NamespacedKey::fromString).collect(java.util.stream.Collectors.toSet());
                     default -> throw new UnsupportedOperationException(method.getName());
                 };
             });

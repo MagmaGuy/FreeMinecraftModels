@@ -44,6 +44,7 @@ public final class PetCollection {
 
     public static PetCollection load(Player player) {
         PersistentDataContainer data = player.getPersistentDataContainer();
+        LongText.rescue(data, key());
         if (LongText.lost(data, key())) {
             data.remove(key());
             Logger.warn("The pets of " + player.getName() + " (" + player.getUniqueId() + ") are gone. FreeMinecraftModels "
@@ -54,8 +55,13 @@ public final class PetCollection {
         // Two lists after 2.20.2 ran on a long one, which it could not see: the pets tamed there are in the second.
         List<String> unreadable = new ArrayList<>();
         for (String json : LongText.all(data, key())) if (!read(json, pets)) unreadable.add(json);
-        for (String json : unreadable) keepAside(player, json);
-        return new PetCollection(player, new ArrayList<>(pets.values()));
+        PetCollection collection = new PetCollection(player, new ArrayList<>(pets.values()));
+        if (!unreadable.isEmpty()) {
+            for (String json : unreadable) keepAside(player, json);
+            // Without what could not be read, or it would be put aside again at every join.
+            collection.save();
+        }
+        return collection;
     }
 
     /** Adds the pets a list holds. False when some of it could not be read; the rest is added all the same. */

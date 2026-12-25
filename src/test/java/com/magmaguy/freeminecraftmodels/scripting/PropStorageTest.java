@@ -1,17 +1,21 @@
 package com.magmaguy.freeminecraftmodels.scripting;
 
 import com.magmaguy.freeminecraftmodels.MetadataHandler;
+import com.magmaguy.freeminecraftmodels.customentity.PropEntity;
 import com.magmaguy.freeminecraftmodels.utils.LongText;
 import com.magmaguy.freeminecraftmodels.utils.SavedData;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
@@ -52,6 +56,7 @@ class PropStorageTest {
     private final List<ItemStack> dropped = new ArrayList<>();
     private final World world = proxy(World.class, (proxy, method, args) -> switch (method.getName()) {
         case "getName" -> "world";
+        case "getUID" -> new UUID(0, 5);
         case "dropItemNaturally" -> {
             dropped.add((ItemStack) args[1]);
             yield null;
@@ -62,6 +67,8 @@ class PropStorageTest {
     private final ArmorStand stand = proxy(ArmorStand.class, (proxy, method, args) -> switch (method.getName()) {
         case "getPersistentDataContainer" -> data.container;
         case "isValid" -> true;
+        case "isDead" -> false;
+        case "getWorld" -> world;
         case "getLocation" -> new Location(world, 3, 64, 5);
         case "getUniqueId" -> new UUID(0, 7);
         case "hashCode" -> 7;
@@ -165,6 +172,28 @@ class PropStorageTest {
         assertFalse(data.values.containsKey(ITEMS), "Both are one again before anyone can take something");
         close();
         assertEquals(expected, stored());
+    }
+
+    @Test
+    void whatIsStillWholeInMemoryIsSafeOnceItsChunkWasLookedAt() {
+        // The update came without a restart: 2.20.2 wrote these for a prop in a loaded chunk, and nobody opens it. Its pack
+        // is not even installed any more.
+        ItemStack[] slots = items(10, 9_000).toArray(new ItemStack[27]);
+        data.values.put(ITEMS, LuaPropTable.serializeInventory(inventory(Inventory.class, slots)));
+        data.values.put(BOOK, LuaPropTable.serializeItem(new TestItem(Material.WRITTEN_BOOK, "story", 80_000)));
+        data.values.put("freeminecraftmodels:fmm_lua_notes", "x".repeat(70_000));
+        data.values.put("freeminecraftmodels:fmm_lua_mood", "happy");
+        data.values.put("otherplugin:text", "y".repeat(64_000));
+        data.values.put("freeminecraftmodels:prop", "closet_of_an_uninstalled_pack");
+        new PropEntity.PropEntityEvents().onEntitiesLoadEvent(new EntitiesLoadEvent(proxy(Chunk.class,
+                (proxy, method, args) -> null), List.of(stand)));
+        data.saveAndLoad();
+        assertEquals(names(items(10, 9_000)), stored());
+        LuaPropTable.takeBook(player, stand);
+        assertEquals(List.of("story"), names(Arrays.asList(carried)));
+        assertEquals("x".repeat(70_000), LongText.read(data.container, new NamespacedKey("freeminecraftmodels", "fmm_lua_notes")));
+        assertEquals("happy", data.values.get("freeminecraftmodels:fmm_lua_mood"));
+        assertEquals("y".repeat(64_000), data.values.get("otherplugin:text"), "Not ours to move");
     }
 
     @Test
