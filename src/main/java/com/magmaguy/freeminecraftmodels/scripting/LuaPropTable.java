@@ -6,27 +6,35 @@ import com.magmaguy.freeminecraftmodels.customentity.PropEntity;
 import com.magmaguy.freeminecraftmodels.customentity.core.MountPointManager;
 import com.magmaguy.freeminecraftmodels.customentity.core.MountSeat;
 import com.magmaguy.freeminecraftmodels.thirdparty.EliteMobsBossSpawner;
+import com.magmaguy.freeminecraftmodels.utils.LongText;
 import com.magmaguy.magmacore.scripting.tables.LuaEntityTable;
 import com.magmaguy.magmacore.scripting.tables.LuaLivingEntityTable;
 import com.magmaguy.magmacore.scripting.tables.LuaTableSupport;
+import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.persistence.PersistentDataContainer;
 import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
 import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Base64;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -48,6 +56,8 @@ public final class LuaPropTable {
     // invocation (the async ModeledEntitiesClock can call this every tick). All mutable
     // fields inside are exposed via __index lazy lookups so reads always see fresh data.
     private static final ConcurrentMap<UUID, LuaTable> CACHE = new ConcurrentHashMap<>();
+
+    private static final Set<String> REFUSED_KEYS = ConcurrentHashMap.newKeySet();
 
     private LuaPropTable() {}
 
@@ -237,23 +247,7 @@ public final class LuaPropTable {
             Player player = Bukkit.getPlayer(uuid);
             if (player == null || !(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
 
-            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
-                ItemStack held = player.getInventory().getItemInMainHand();
-                if (held.getType() != Material.WRITTEN_BOOK && held.getType() != Material.WRITABLE_BOOK) return;
-
-                // Check if prop already has a book
-                if (armorStand.getPersistentDataContainer().has(BOOK_KEY, PersistentDataType.STRING)) return;
-
-                // Serialize and store one book of the held stack
-                ItemStack placed = held.clone();
-                placed.setAmount(1);
-                String bookData = serializeItem(placed);
-                if (bookData == null) return;
-                armorStand.getPersistentDataContainer().set(BOOK_KEY, PersistentDataType.STRING, bookData);
-
-                // Remove from player's hand
-                held.setAmount(held.getAmount() - 1);
-            });
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> placeBook(player, armorStand));
             return LuaValue.TRUE;
         }));
 
@@ -265,11 +259,10 @@ public final class LuaPropTable {
             if (player == null || !(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
 
             Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
-                String bookData = armorStand.getPersistentDataContainer()
-                        .get(BOOK_KEY, PersistentDataType.STRING);
-                if (bookData == null) return;
+                List<String> books = LongText.all(armorStand.getPersistentDataContainer(), BOOK_KEY);
+                if (books.isEmpty()) return;
 
-                ItemStack book = deserializeItem(bookData);
+                ItemStack book = deserializeItem(books.getLast());
                 if (book == null || book.getType() != Material.WRITTEN_BOOK) return;
 
                 player.openBook(book);
@@ -284,25 +277,14 @@ public final class LuaPropTable {
             Player player = Bukkit.getPlayer(uuid);
             if (player == null || !(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
 
-            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
-                String bookData = armorStand.getPersistentDataContainer()
-                        .get(BOOK_KEY, PersistentDataType.STRING);
-                if (bookData == null) return;
-
-                ItemStack book = storedBook(bookData);
-                if (book == null) return;
-
-                armorStand.getPersistentDataContainer().remove(BOOK_KEY);
-                for (ItemStack overflow : player.getInventory().addItem(book).values())
-                    player.getWorld().dropItemNaturally(player.getLocation(), overflow);
-            });
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> takeBook(player, armorStand));
             return LuaValue.TRUE;
         }));
 
         // has_book() — returns whether a book is stored on this prop
         table.set("has_book", LuaTableSupport.tableMethod(table, args -> {
             if (!(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
-            return LuaValue.valueOf(armorStand.getPersistentDataContainer().has(BOOK_KEY, PersistentDataType.STRING));
+            return LuaValue.valueOf(hasBook(armorStand));
         }));
 
         // drop_inventory() — drops all stored inventory contents at the prop location and clears storage
@@ -330,22 +312,20 @@ public final class LuaPropTable {
             return LuaValue.valueOf(PropInventoryListener.isViewingInventory(uuid, armorStand));
         }));
 
-        // set_persistent_data(key, value) — stores a string value on the prop's armor stand PDC
+        // set_persistent_data(key, value) — stores a string value on the prop's armor stand PDC. False when the value is
+        // longer than LongText.LONGEST: the old one stays
         table.set("set_persistent_data", LuaTableSupport.tableMethod(table, args -> {
             String key = args.checkjstring(1);
             String value = args.checkjstring(2);
             if (!(underlying instanceof ArmorStand armorStand)) return LuaValue.FALSE;
-            NamespacedKey nsKey = new NamespacedKey(MetadataHandler.PLUGIN, "fmm_lua_" + key);
-            armorStand.getPersistentDataContainer().set(nsKey, PersistentDataType.STRING, value);
-            return LuaValue.TRUE;
+            return LuaValue.valueOf(setPersistentData(armorStand, key, value));
         }));
 
         // get_persistent_data(key) — retrieves a string value from the prop's armor stand PDC
         table.set("get_persistent_data", LuaTableSupport.tableMethod(table, args -> {
             String key = args.checkjstring(1);
             if (!(underlying instanceof ArmorStand armorStand)) return LuaValue.NIL;
-            NamespacedKey nsKey = new NamespacedKey(MetadataHandler.PLUGIN, "fmm_lua_" + key);
-            String value = armorStand.getPersistentDataContainer().get(nsKey, PersistentDataType.STRING);
+            String value = LongText.read(armorStand.getPersistentDataContainer(), scriptKey(key));
             return value != null ? LuaValue.valueOf(value) : LuaValue.NIL;
         }));
 
@@ -362,43 +342,127 @@ public final class LuaPropTable {
         PropInventoryListener.closeAndUntrackAll(armorStand);
 
         // 2. Load stored contents from PDC
-        String savedData = armorStand.getPersistentDataContainer()
-                .get(INVENTORY_KEY, PersistentDataType.STRING);
-        if (savedData == null) return;
-
-        ItemStack[] items = deserializeInventory(savedData);
+        List<String> stored = LongText.all(armorStand.getPersistentDataContainer(), INVENTORY_KEY);
 
         // 3. Clear PDC data BEFORE dropping to prevent duplication on double-destroy
-        armorStand.getPersistentDataContainer().remove(INVENTORY_KEY);
+        clear(armorStand, INVENTORY_KEY, "The items");
 
         // 4. Drop items at prop location
-        if (items != null) {
-            Location dropLoc = armorStand.getLocation();
-            if (dropLoc.getWorld() != null) {
-                for (ItemStack item : items) {
-                    if (item != null && item.getType() != Material.AIR) {
-                        dropLoc.getWorld().dropItemNaturally(dropLoc, item);
-                    }
-                }
-            }
+        for (String savedData : stored) {
+            ItemStack[] items = deserializeInventory(savedData);
+            if (items == null) keepAside(armorStand, "items", savedData);
+            else for (ItemStack item : items) drop(armorStand, item);
         }
     }
 
     /** Drops the stored book at the stand and clears it. Primary thread. */
     public static void dropBook(ArmorStand armorStand) {
-        String bookData = armorStand.getPersistentDataContainer()
-                .get(BOOK_KEY, PersistentDataType.STRING);
-        if (bookData == null) return;
-
-        armorStand.getPersistentDataContainer().remove(BOOK_KEY);
-
-        ItemStack book = storedBook(bookData);
-        if (book != null) {
-            Location dropLoc = armorStand.getLocation();
-            if (dropLoc.getWorld() != null) {
-                dropLoc.getWorld().dropItemNaturally(dropLoc, book);
-            }
+        List<String> stored = LongText.all(armorStand.getPersistentDataContainer(), BOOK_KEY);
+        clear(armorStand, BOOK_KEY, "The book");
+        for (String bookData : stored) {
+            ItemStack book = storedBook(bookData);
+            if (book == null) keepAside(armorStand, "book", bookData);
+            else drop(armorStand, book);
         }
+    }
+
+    static void drop(ArmorStand armorStand, ItemStack item) {
+        if (item == null || item.getType() == Material.AIR) return;
+        Location at = armorStand.getLocation();
+        if (at.getWorld() != null) at.getWorld().dropItemNaturally(at, item);
+    }
+
+    /** Removes what a key holds, and says so once when 2.20.2 or older had let it grow until Minecraft saved nothing. */
+    static void clear(ArmorStand armorStand, NamespacedKey key, String what) {
+        PersistentDataContainer data = armorStand.getPersistentDataContainer();
+        if (!LongText.has(data, key)) return;
+        if (LongText.lost(data, key))
+            Logger.warn(what + " in the prop at " + where(armorStand) + " are gone. FreeMinecraftModels 2.20.2 and older kept "
+                    + "them in one text, and Minecraft saves a text above 65535 bytes as an empty one. Only a backup of the "
+                    + "world brings them back. This version has no such limit.");
+        LongText.remove(data, key);
+    }
+
+    /** A broken prop takes its data with it, so what could not be read goes into a file. */
+    private static void keepAside(ArmorStand armorStand, String what, String stored) {
+        File file = new File(MetadataHandler.PLUGIN.getDataFolder(), "data" + File.separator + "unreadable_props"
+                + File.separator + what + "_" + armorStand.getUniqueId() + "_" + System.currentTimeMillis() + ".txt");
+        try {
+            Files.createDirectories(file.getParentFile().toPath());
+            Files.writeString(file.toPath(), stored);
+            Logger.warn("Could not read the " + what + " the broken prop at " + where(armorStand) + " held. It is kept in "
+                    + file.getPath() + ". Please report this with that file.");
+        } catch (IOException failure) {
+            Logger.warn("Could not read the " + what + " the broken prop at " + where(armorStand) + " held, nor keep it in "
+                    + file.getPath() + ": " + failure);
+        }
+    }
+
+    static String where(ArmorStand armorStand) {
+        Location at = armorStand.getLocation();
+        return (at.getWorld() == null ? "an unloaded world" : at.getWorld().getName()) + " " + at.getBlockX() + ","
+                + at.getBlockY() + "," + at.getBlockZ();
+    }
+
+    private static boolean hasBook(ArmorStand armorStand) {
+        PersistentDataContainer data = armorStand.getPersistentDataContainer();
+        return LongText.has(data, BOOK_KEY) && !LongText.lost(data, BOOK_KEY);
+    }
+
+    /** Takes one book of the player's held stack and keeps it on the stand. Primary thread. */
+    static void placeBook(Player player, ArmorStand armorStand) {
+        ItemStack held = player.getInventory().getItemInMainHand();
+        if (held.getType() != Material.WRITTEN_BOOK && held.getType() != Material.WRITABLE_BOOK) return;
+        if (hasBook(armorStand)) return;
+
+        ItemStack placed = held.clone();
+        placed.setAmount(1);
+        String bookData = serializeItem(placed);
+        if (bookData == null) return;
+        if (!LongText.fits(bookData)) {
+            Logger.sendMessage(player, "&cThis book is too long to be kept here.");
+            return;
+        }
+        clear(armorStand, BOOK_KEY, "The pages of the book");
+        LongText.write(armorStand.getPersistentDataContainer(), BOOK_KEY, bookData);
+        held.setAmount(held.getAmount() - 1);
+    }
+
+    /** Gives the player the book the stand keeps. Primary thread. */
+    static void takeBook(Player player, ArmorStand armorStand) {
+        PersistentDataContainer data = armorStand.getPersistentDataContainer();
+        List<String> books = LongText.all(data, BOOK_KEY);
+        if (books.isEmpty()) return;
+
+        ItemStack book = storedBook(books.getLast());
+        if (book == null) return;
+
+        LongText.remove(data, BOOK_KEY);
+        // A second one lies under it when 2.20.2 did not see a long book and took another.
+        if (books.size() > 1) LongText.write(data, BOOK_KEY, books.getFirst());
+        giveOrDrop(player, List.of(book));
+    }
+
+    static void giveOrDrop(HumanEntity player, List<ItemStack> items) {
+        for (ItemStack overflow : player.getInventory().addItem(items.toArray(new ItemStack[0])).values())
+            player.getWorld().dropItemNaturally(player.getLocation(), overflow);
+    }
+
+    private static NamespacedKey scriptKey(String key) {
+        return new NamespacedKey(MetadataHandler.PLUGIN, "fmm_lua_" + key);
+    }
+
+    /** False when the value is too long, which leaves the old one. */
+    static boolean setPersistentData(ArmorStand armorStand, String key, String value) {
+        if (!LongText.fits(value)) {
+            if (REFUSED_KEYS.add(key))
+                Logger.warn("A prop script tried to keep more than " + LongText.LONGEST + " bytes under '" + key
+                        + "' with set_persistent_data, on the prop at " + where(armorStand) + ". The value was refused and "
+                        + "the old one stays. This is said once for each key.");
+            return false;
+        }
+        LongText.write(armorStand.getPersistentDataContainer(), scriptKey(key), value);
+        return true;
     }
 
     /** The one book a prop holds. Older props saved the whole held stack while taking one book. */
@@ -439,7 +503,7 @@ public final class LuaPropTable {
         }
     }
 
-    private static String serializeItem(ItemStack item) {
+    static String serializeItem(ItemStack item) {
         try {
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
             BukkitObjectOutputStream dataOutput = new BukkitObjectOutputStream(outputStream);

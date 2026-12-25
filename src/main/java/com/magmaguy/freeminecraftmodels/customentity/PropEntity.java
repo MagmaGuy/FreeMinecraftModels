@@ -12,6 +12,7 @@ import com.magmaguy.freeminecraftmodels.scripting.ItemScriptManager;
 import com.magmaguy.freeminecraftmodels.scripting.LuaPropTable;
 import com.magmaguy.freeminecraftmodels.scripting.PropScriptManager;
 import com.magmaguy.freeminecraftmodels.utils.ImmutableMapSnapshots;
+import com.magmaguy.freeminecraftmodels.utils.LongText;
 import com.magmaguy.freeminecraftmodels.utils.PlayerPlacementPermissionProbe;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
@@ -483,12 +484,15 @@ public class PropEntity extends StaticEntity {
         PropScriptManager.onPropSpawn(this);
     }
 
+    /** Keeps a text of up to {@link LongText#LONGEST} bytes with the prop. Read it with {@link #getCustomDataString} only. */
     public void setCustomDataString(NamespacedKey customNamespacedKey, String data) {
-        underlyingEntity.getPersistentDataContainer().set(customNamespacedKey, PersistentDataType.STRING, data);
+        if (!LongText.fits(data)) throw new IllegalArgumentException("A prop's custom data holds at most " + LongText.LONGEST
+                + " bytes; " + customNamespacedKey + " was given more");
+        LongText.write(underlyingEntity.getPersistentDataContainer(), customNamespacedKey, data);
     }
 
     public String getCustomDataString(NamespacedKey customNamespacedKey) {
-        return underlyingEntity.getPersistentDataContainer().get(customNamespacedKey, PersistentDataType.STRING);
+        return LongText.read(underlyingEntity.getPersistentDataContainer(), customNamespacedKey);
     }
 
     @Override
