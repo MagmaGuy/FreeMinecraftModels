@@ -1,5 +1,5 @@
 name: FreeMinecraftModels
-version: '2.20.3'
+version: '2.20.4'
 main: com.magmaguy.freeminecraftmodels.FreeMinecraftModels
 api-version: '1.21.4'
 prefix: FreeMinecraftModels
