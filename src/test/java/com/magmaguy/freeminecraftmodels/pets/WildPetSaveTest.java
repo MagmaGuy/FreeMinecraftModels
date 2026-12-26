@@ -23,6 +23,7 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +31,7 @@ import java.util.UUID;
 import java.util.function.DoubleSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * A live wild pet's body is never saved, so a world save lists the pet in the data of the chunk it is in. That copy is
@@ -41,10 +43,24 @@ class WildPetSaveTest {
     @TempDir
     File folder;
     private final Map<Long, SavedData> chunkData = new HashMap<>();
+    private boolean valid = true, worldLoaded = true;
+    /** The chunks that are not loaded, and how often one was loaded by asking for it. */
+    private final Set<Long> gone = new HashSet<>();
+    private int loads, asked;
+    /** While the server walks over its unloading chunks, no other may load. */
+    private boolean walking;
     private final World world = proxy(World.class, (proxy, method, args) -> switch (method.getName()) {
         case "getUID" -> WORLD;
-        case "isChunkLoaded" -> loaded();
-        case "getChunkAt" -> chunk((int) args[0], (int) args[1]);
+        case "isChunkLoaded" -> worldLoaded && !gone.contains(WildSpawner.chunkKey((int) args[0], (int) args[1]));
+        case "getChunkAt" -> {
+            long key = WildSpawner.chunkKey((int) args[0], (int) args[1]);
+            if (gone.contains(key)) {
+                assertFalse(walking, "The server is in the middle of its walk");
+                gone.remove(key);
+                loads++;
+            }
+            yield chunk((int) args[0], (int) args[1]);
+        }
         case "equals" -> proxy == args[0];
         case "hashCode" -> 9;
         default -> throw new UnsupportedOperationException(method.getName());
@@ -58,7 +74,6 @@ class WildPetSaveTest {
     private Object previousServer, previousKey;
     private PetManager manager;
     private double x = 8;
-    private boolean valid = true, worldLoaded = true, chunkLoaded = true;
 
     @BeforeEach
     void createManager() throws Exception {
@@ -75,6 +90,11 @@ class WildPetSaveTest {
         keyField = field(PetManager.class, "wildKey");
         previousKey = keyField.get(null);
         keyField.set(null, KEY);
+        restart();
+    }
+
+    /** A server that starts again: nothing but the chunks' data is left. */
+    private void restart() throws Exception {
         Constructor<PetManager> constructor = PetManager.class.getDeclaredConstructor();
         constructor.setAccessible(true);
         manager = constructor.newInstance();
@@ -157,9 +177,8 @@ class WildPetSaveTest {
     void anUnloadingChunkKeepsOnePet() throws Exception {
         live();
         manager.saveWild();
-        // The server no longer counts a chunk as loaded while it tells plugins that it unloads.
-        chunkLoaded = false;
         manager.chunkUnloading(chunk(0, 0));
+        gone.add(0L);
         assertEquals(Map.of(0L, 1), pets());
         manager.saveWild();
         assertEquals(Map.of(0L, 1), pets());
@@ -173,7 +192,7 @@ class WildPetSaveTest {
         chunkData.get(0L).saveAndLoad();
         assertEquals(Map.of(0L, 1000), pets());
         // The server starts again: nothing but the chunk's data knows them.
-        createManager();
+        restart();
         manager.chunkLoaded(chunk(0, 0));
         call("workChunks");
         manager.saveWild();
@@ -188,7 +207,7 @@ class WildPetSaveTest {
         String text = WildPetStore.encodeAll(saved(0L));
         chunkData.get(0L).values.clear();
         chunkData.get(0L).values.put(KEY.toString(), text);
-        createManager();
+        restart();
         manager.chunkLoaded(chunk(0, 0));
         call("workChunks");
         chunkData.get(0L).saveAndLoad();
@@ -204,8 +223,205 @@ class WildPetSaveTest {
         assertEquals(Map.of(), pets());
     }
 
-    private boolean loaded() {
-        return worldLoaded && chunkLoaded;
+    @Test
+    void aChunkWithoutPetsIsNotAskedAsItUnloads() throws Exception {
+        manager.chunkLoaded(chunk(0, 0));
+        call("workChunks");
+        asked = 0;
+        manager.chunkUnloading(chunk(0, 0));
+        assertEquals(0, asked);
+        // Nor is one that unloads before it was read, with a pet in it.
+        chunkData.get(0L).values.put(KEY.toString(), WildPetStore.encodeAll(List.of(entry(8))));
+        manager.chunkLoaded(chunk(0, 0));
+        manager.chunkUnloading(chunk(0, 0));
+        assertEquals(0, asked);
+        gone.add(0L);
+        call("workChunks");
+        assertEquals(0, asked);
+        assertEquals(0, inMemory());
+        load(0);
+        assertEquals(1, inMemory());
+        assertEquals(Map.of(0L, 1), pets());
+    }
+
+    @Test
+    void aLivePetInAChunkThatIsGoneAlreadyIsWrittenOnTheNextTick() throws Exception {
+        live();
+        manager.saveWild();
+        x = 12;
+        unloadLate(0);
+        assertEquals(1, inMemory());
+        call("workChunks");
+        assertEquals(1, loads);
+        assertEquals(Map.of(0L, 1), pets(), "Were the server to crash now");
+        assertEquals(12D, saved(0L).getFirst().x());
+        unloadLate(0);
+        call("workChunks");
+        assertEquals(1, loads, "Its data was right this time");
+        assertEquals(0, inMemory());
+        load(0);
+        assertEquals(1, inMemory());
+        assertEquals(Map.of(0L, 1), pets());
+    }
+
+    @Test
+    void aPetWhoseGoneChunkHasItRightStaysInItsData() throws Exception {
+        for (boolean waiting : new boolean[]{true, false}) {
+            restart();
+            valid = true;
+            loads = 0;
+            PetControl pet = live();
+            if (waiting) call("store", PetControl.class, pet);
+            else manager.saveWild();
+            unloadLate(0);
+            call("workChunks");
+            assertEquals(0, loads);
+            assertEquals(0, inMemory());
+            load(0);
+            assertEquals(1, inMemory());
+            assertEquals(Map.of(0L, 1), pets());
+            chunkData.clear();
+        }
+    }
+
+    @Test
+    void aPetThatCrossedTheBorderBetweenTwoGoneChunksStaysOne() throws Exception {
+        for (boolean both : new boolean[]{false, true}) {
+            restart();
+            chunkData.clear();
+            valid = true;
+            x = 15.9;
+            live();
+            manager.saveWild();
+            x = 16.1;
+            if (both) gone.add(1L << 32);
+            unloadLate(0);
+            if (both) unloadLate(1);
+            call("workChunks");
+            if (!both) manager.saveWild();
+            assertEquals(Map.of(1L << 32, 1), pets());
+            assertEquals(1, inMemory() + manager.wildPets().size());
+            gone.clear();
+        }
+    }
+
+    @Test
+    void aChunkThatIsGoneBeforeItWasReadKeepsItsPetsAndGetsTheNewOne() throws Exception {
+        live(2, () -> 40D);
+        chunk(0, 0);
+        chunkData.get(0L).values.put(KEY.toString(), WildPetStore.encodeAll(List.of(entry(3))));
+        manager.chunkLoaded(chunk(0, 0));
+        live();
+        unloadLate(0);
+        assertEquals(Map.of(0L, 1), pets());
+        call("workChunks");
+        assertEquals(Map.of(0L, 2), pets());
+        assertEquals(List.of(3D, 8D), saved(0L).stream().map(WildPetStore.Entry::x).toList());
+        assertEquals(2, inMemory());
+    }
+
+    @Test
+    void aChunkThatIsBackBeforeTheServerTellsOfItsUnloadKeepsOnePet() throws Exception {
+        live();
+        manager.saveWild();
+        x = 12;
+        // Gone and loaded again, and then both events.
+        manager.chunkUnloading(chunk(0, 0));
+        manager.chunkLoaded(chunk(0, 0));
+        call("workChunks");
+        assertEquals(1, inMemory());
+        assertEquals(Map.of(0L, 1), pets());
+        // The same the other way round.
+        manager.chunkLoaded(chunk(0, 0));
+        manager.chunkUnloading(chunk(0, 0));
+        call("workChunks");
+        assertEquals(1, inMemory(), "It waits for a player to come near");
+        assertEquals(Map.of(0L, 1), pets());
+    }
+
+    @Test
+    void aPetWhoseChunkIsBackWithItsLastSaveIsNoSecondOne() throws Exception {
+        PetControl pet = live();
+        manager.saveWild();
+        x = 12;
+        // The chunk is gone, its body with it, and no event tells of it yet.
+        gone.add(0L);
+        call("store", PetControl.class, pet);
+        load(0);
+        assertEquals(1, inMemory());
+        assertEquals(Map.of(0L, 1), pets());
+        assertEquals(12D, saved(0L).getFirst().x());
+    }
+
+    @Test
+    void aWorldThatLoadsAgainIsReadAnew() throws Exception {
+        PetControl pet = live();
+        live(2, () -> 40D);
+        call("store", PetControl.class, pet);
+        manager.saveWild();
+        assertEquals(Map.of(0L, 1, WildSpawner.chunkKey(2, 0), 1), pets());
+        // No event told of its chunks, and the body of the second is lost with it.
+        valid = false;
+        manager.worldLoaded(world);
+        for (int cx : new int[]{0, 2}) load(cx);
+        assertEquals(2, inMemory());
+        assertEquals(Map.of(0L, 1, WildSpawner.chunkKey(2, 0), 1), pets());
+    }
+
+    @Test
+    void aStopKeepsThePetsOfGoneChunks() throws Exception {
+        live();
+        manager.saveWild();
+        x = 12;
+        unloadLate(0);
+        call("flushWild");
+        assertEquals(Map.of(0L, 1), pets());
+        assertEquals(12D, saved(0L).getFirst().x());
+        assertEquals(0, inMemory());
+    }
+
+    @Test
+    void aStopBeforeTheServerToldOfAGoneChunkKeepsOnePet() throws Exception {
+        PetControl pet = live();
+        manager.saveWild();
+        x = 40;
+        gone.add(0L);
+        call("store", PetControl.class, pet);
+        call("flushWild");
+        assertEquals(Map.of(WildSpawner.chunkKey(2, 0), 1), pets());
+    }
+
+    @Test
+    void aStopAddsAPetToAnUnloadedChunkThatHasOthers() throws Exception {
+        chunk(0, 0);
+        chunkData.get(0L).values.put(KEY.toString(), WildPetStore.encodeAll(List.of(entry(3))));
+        gone.add(0L);
+        call("store", PetControl.class, live());
+        // The plugin is being disabled and hears of no load event.
+        call("flushWild");
+        assertEquals(Map.of(0L, 2), pets());
+    }
+
+    /** Spigot tells of an unload when the chunk is gone, in the middle of its walk over all that unload. */
+    private void unloadLate(int cx) {
+        gone.add(WildSpawner.chunkKey(cx, 0));
+        walking = true;
+        manager.chunkUnloading(chunk(cx, 0));
+        walking = false;
+    }
+
+    private void load(int cx) throws Exception {
+        gone.remove(WildSpawner.chunkKey(cx, 0));
+        manager.chunkLoaded(chunk(cx, 0));
+        call("workChunks");
+    }
+
+    private int inMemory() throws Exception {
+        return ((WildPetStore) field(PetManager.class, "wildStore").get(manager)).size();
+    }
+
+    private static WildPetStore.Entry entry(double x) {
+        return new WildPetStore.Entry("jellyfish", "em_pet_jellyfish", false, x, 70, 8, x, 70, 8);
     }
 
     /** How many pets each chunk's data lists. */
@@ -261,7 +477,11 @@ class WildPetSaveTest {
             case "getWorld" -> world;
             case "getX" -> cx;
             case "getZ" -> cz;
-            case "getPersistentDataContainer" -> container.container;
+            case "getPersistentDataContainer" -> {
+                asked++;
+                assertFalse(walking && gone.contains(key), "Asking a chunk that is gone loads it again");
+                yield container.container;
+            }
             default -> throw new UnsupportedOperationException(method.getName());
         });
     }

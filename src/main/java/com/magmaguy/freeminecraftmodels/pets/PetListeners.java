@@ -35,6 +35,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldSaveEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
@@ -325,6 +326,12 @@ public final class PetListeners implements Listener {
     public void onRemove(EntityRemoveEvent event) {
         PetManager manager = PetManager.get();
         if (manager != null && event.getCause() == EntityRemoveEvent.Cause.PLUGIN) manager.bodyRemovedByPlugin(event.getEntity());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldLoad(WorldLoadEvent event) {
+        PetManager manager = PetManager.get();
+        if (manager != null) manager.worldLoaded(event.getWorld());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

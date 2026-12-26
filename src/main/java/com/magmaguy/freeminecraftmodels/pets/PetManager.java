@@ -124,6 +124,13 @@ public final class PetManager {
     private final WildPetStore wildStore = new WildPetStore();
     /** The chunk whose persistent data lists each live wild pet, which may have left it or died since. */
     private final Map<PetControl, ChunkAt> liveSaved = new HashMap<>();
+    /**
+     * What each chunk's persistent data lists, for the chunks that list any pets, from when they are read until they are
+     * let go as they unload. For those, memory knows better than their data. The others need not be asked for it.
+     */
+    private final Map<ChunkAt, String> inChunks = new HashMap<>();
+    /** Chunks that were gone before their data had the last changes to their pets. They get them on the next tick. */
+    private final Set<ChunkAt> overdue = new LinkedHashSet<>();
     // One Location for bodyTicks, asked for every member of every flock each tick.
     private final Location tickingProbe = new Location(null, 0D, 0D, 0D);
     private final PetRides rides = new PetRides(this);
@@ -1676,19 +1683,19 @@ public final class PetManager {
      */
     private void flushWild() {
         // Every pet waits by now: the data of a chunk a pet has left since the last world save must not list it too.
-        syncChunks(Set.copyOf(liveSaved.values()));
+        Set<ChunkAt> due = new LinkedHashSet<>(inChunks.keySet());
+        due.addAll(overdue);
+        for (UUID worldId : wildStore.worlds())
+            for (long chunk : wildStore.chunks(worldId)) due.add(new ChunkAt(worldId, (int) (chunk >> 32), (int) chunk));
         boolean all = true;
-        for (UUID worldId : wildStore.worlds()) {
-            World world = Bukkit.getWorld(worldId);
+        for (ChunkAt at : due) {
+            World world = Bukkit.getWorld(at.world());
             if (world == null) {
-                all = false;
+                all &= !wildStore.has(at.world(), at.cx(), at.cz());
                 continue;
             }
-            for (long chunk : wildStore.chunks(worldId)) {
-                Chunk loaded = world.getChunkAt((int) (chunk >> 32), (int) chunk);
-                writeChunk(loaded);
-                wildStore.take(worldId, loaded.getX(), loaded.getZ());
-            }
+            if (world.isChunkLoaded(at.cx(), at.cz()) || changed(at)) writeChunk(world.getChunkAt(at.cx(), at.cz()));
+            wildStore.take(at.world(), at.cx(), at.cz());
         }
         if (all && legacyWildFile.isFile() && !legacyWildFile.delete())
             Logger.warn("Could not delete " + legacyWildFile + "; its wild pets are in chunk data now, so delete it by hand.");
@@ -1698,7 +1705,7 @@ public final class PetManager {
      * Writes a loaded chunk's waiting and live wild pets into its persistent data, or clears it when it has none. It
      * touches the data only when the stored value changes: the server counts a chunk as unsaved after any set or remove, even
      * one that changes nothing or removes a key the chunk never had, and then writes that chunk to disk as it unloads
-     * and on autosaves. Every chunk unload comes through here, on servers without any pets too.
+     * and on autosaves.
      */
     private void writeChunk(Chunk chunk) {
         ChunkAt at = new ChunkAt(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
@@ -1709,7 +1716,8 @@ public final class PetManager {
 
     private void writeChunk(Chunk chunk, ChunkAt at, List<PetControl> live) {
         // A chunk whose data is still unread is read first, so its saved wild pets are kept rather than overwritten.
-        if (toRead.remove(at)) readChunk(chunk);
+        if (toRead.remove(at) || !inChunks.containsKey(at) && !LongText.all(chunk.getPersistentDataContainer(), wildKey).isEmpty())
+            readChunk(chunk);
         liveSaved.values().removeIf(at::equals);
         List<WildPetStore.Entry> entries = new ArrayList<>(wildStore.peek(at.world(), at.cx(), at.cz()));
         Set<ChunkAt> left = new LinkedHashSet<>();
@@ -1719,6 +1727,8 @@ public final class PetManager {
             entries.add(entry(control));
         }
         writeChunk(chunk.getPersistentDataContainer(), wildKey, entries);
+        if (entries.isEmpty()) inChunks.remove(at);
+        else inChunks.put(at, WildPetStore.encodeAll(entries));
         // A pet that came from another chunk is still listed there, and nothing else remembers that it is.
         syncChunks(left);
     }
@@ -1733,9 +1743,26 @@ public final class PetManager {
         if (!LongText.all(data, key).equals(List.of(encoded))) LongText.write(data, key, encoded);
     }
 
-    /** Keeps a loaded chunk's persistent data in step after its waiting pets changed; an unloaded one waits. */
+    /** Whether a chunk's persistent data does not list what waits there, as far as is known without asking for it. */
+    private boolean changed(ChunkAt at) {
+        return !WildPetStore.encodeAll(wildStore.peek(at.world(), at.cx(), at.cz())).equals(inChunks.getOrDefault(at, ""));
+    }
+
+    /** Loads the chunks that are {@link #overdue}, in one world or in all, and writes them. */
+    private void writeOverdue(World only) {
+        if (overdue.isEmpty()) return;
+        for (ChunkAt at : List.copyOf(overdue)) {
+            World world = Bukkit.getWorld(at.world());
+            if (world == null || only != null && only != world) continue;
+            overdue.remove(at);
+            writeChunk(world.getChunkAt(at.cx(), at.cz()));
+        }
+    }
+
+    /** Keeps a chunk's persistent data in step after its waiting pets changed; an unloaded one's on the next tick. */
     private void syncChunk(World world, int cx, int cz) {
         if (world.isChunkLoaded(cx, cz)) writeChunk(world.getChunkAt(cx, cz));
+        else overdue.add(new ChunkAt(world.getUID(), cx, cz));
     }
 
     /** A chunk loaded again; its persistent data is read on the next tick (see {@link #toRead}). */
@@ -1750,19 +1777,34 @@ public final class PetManager {
      */
     private void readChunk(Chunk chunk) {
         UUID worldId = chunk.getWorld().getUID();
+        ChunkAt here = new ChunkAt(worldId, chunk.getX(), chunk.getZ());
         LongText.rescue(chunk.getPersistentDataContainer(), wildKey);
+        List<String> stored = LongText.all(chunk.getPersistentDataContainer(), wildKey);
         List<WildPetStore.Entry> saved = new ArrayList<>();
-        for (String stored : LongText.all(chunk.getPersistentDataContainer(), wildKey)) saved.addAll(WildPetStore.decodeAll(stored));
+        // One that is back before it was let go has what was true at its last write. Its pets may have moved since.
+        boolean known = inChunks.containsKey(here);
+        if (!known) for (String text : stored) saved.addAll(WildPetStore.decodeAll(text));
+        if (!stored.isEmpty()) inChunks.put(here, String.join("\n", stored));
         List<WildPetStore.Entry> pending = wildStore.take(worldId, chunk.getX(), chunk.getZ());
-        if (saved.isEmpty() && pending.isEmpty()) return;
-        for (WildPetStore.Entry entry : saved) wildStore.put(worldId, entry);
-        for (WildPetStore.Entry entry : pending) wildStore.put(worldId, entry);
+        if (!known && saved.isEmpty() && pending.isEmpty()) return;
+        // A world that unloads can take its chunks along without a word, which leaves the pets waiting in them in memory
+        // as well as in the chunks' data. Such a pet is the same one, not a second.
+        Set<String> kept = new HashSet<>();
+        for (WildPetStore.Entry entry : saved) {
+            wildStore.put(worldId, entry);
+            kept.add(entry.encode());
+        }
+        for (WildPetStore.Entry entry : pending) if (!kept.contains(entry.encode())) wildStore.put(worldId, entry);
         writeChunk(chunk);
     }
 
     /**
      * A chunk is unloading: its live wild pets join the store, and its waiting pets go into its persistent data, saved
      * with it; they leave memory until it loads again.
+     * <p>
+     * Spigot sometimes tells of it late, when the chunk is gone already. Asking for its data then loads it again in the
+     * middle of the server's walk over its unloading chunks, and that breaks the walk and stops the server. So a chunk
+     * without pets is never asked, and one that is gone gets its pets on the next tick.
      */
     public void chunkUnloading(Chunk chunk) {
         wildSpawner.unloading(chunk);
@@ -1785,8 +1827,24 @@ public final class PetManager {
             despawn(control);
         }
         // The walk above left no live pet here.
-        writeChunk(chunk, new ChunkAt(world.getUID(), chunk.getX(), chunk.getZ()), List.of());
-        wildStore.take(world.getUID(), chunk.getX(), chunk.getZ());
+        ChunkAt here = new ChunkAt(world.getUID(), chunk.getX(), chunk.getZ());
+        if (!inChunks.containsKey(here) && !wildStore.has(here.world(), here.cx(), here.cz())) return;
+        if (world.isChunkLoaded(here.cx(), here.cz())) writeChunk(chunk, here, List.of());
+        else if (changed(here)) {
+            overdue.add(here);
+            return;
+        }
+        overdue.remove(here);
+        liveSaved.values().removeIf(here::equals);
+        inChunks.remove(here);
+        wildStore.take(here.world(), here.cx(), here.cz());
+        // Told late, it may be back by now. Then its pets are read again.
+        toRead.add(here);
+    }
+
+    /** A world loads, perhaps again: what its chunks list is read from them anew. */
+    public void worldLoaded(World world) {
+        inChunks.keySet().removeIf(at -> at.world().equals(world.getUID()));
     }
 
     /** At load: the old file's pets and those in the chunks already loaded (a reload keeps them) join the store. */
@@ -1806,6 +1864,7 @@ public final class PetManager {
                 if (world != null && world.isChunkLoaded(at.cx(), at.cz())) readChunk(world.getChunkAt(at.cx(), at.cz()));
             }
         }
+        writeOverdue(null);
     }
 
     /**
@@ -1843,6 +1902,7 @@ public final class PetManager {
             // Its world was unloaded around it: the chunk on disk keeps the pet, and a second one must not wait here.
             if (Bukkit.getWorld(body.getWorld().getUID()) != body.getWorld()) {
                 liveSaved.remove(control);
+                inChunks.remove(listed);
                 return;
             }
             syncChunks(List.of(listed));
